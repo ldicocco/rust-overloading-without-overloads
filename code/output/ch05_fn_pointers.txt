@@ -1,0 +1,4 @@
+[20, 30, 11, 10]
+double: 14
+triple: 21
+size of fn(i32) -> i32: 8 bytes

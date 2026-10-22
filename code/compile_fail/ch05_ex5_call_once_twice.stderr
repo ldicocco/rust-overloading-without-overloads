@@ -1,0 +1,18 @@
+error[E0382]: use of moved value: `consume`
+ --> compile_fail/ch05_ex5_call_once_twice.rs:8:18
+  |
+7 |     let first = consume();
+  |                 --------- `consume` moved due to this call
+8 |     let second = consume();
+  |                  ^^^^^^^ value used here after move
+  |
+note: closure cannot be invoked more than once because it moves the variable `greeting` out of its environment
+ --> compile_fail/ch05_ex5_call_once_twice.rs:6:27
+  |
+6 |     let consume = move || greeting;
+  |                           ^^^^^^^^
+note: this value implements `FnOnce`, which causes it to be moved when called
+ --> compile_fail/ch05_ex5_call_once_twice.rs:7:17
+  |
+7 |     let first = consume();
+  |                 ^^^^^^^

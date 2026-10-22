@@ -1,0 +1,6 @@
+frame 1: entity 0 at 1.0
+frame 1: entity 1 at 10.0
+count_runs has run 1 time(s)
+frame 2: entity 0 at 2.0
+frame 2: entity 1 at 10.0
+count_runs has run 2 time(s)

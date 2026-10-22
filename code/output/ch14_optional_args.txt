@@ -1,0 +1,4 @@
+3 hey  naive: hey hey hey
+3 hey  fixed: hey hey hey
+hey    naive: missing argument #2
+hey    fixed: hey

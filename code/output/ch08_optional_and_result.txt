@@ -1,0 +1,5 @@
+GET /items           -> 200 items, first page
+GET /items?page=2    -> 200 items, page 2
+GET /items?page=two  -> 400 bad query: "two" is not a page
+GET /agent           -> 200 hello, curl
+GET /agent           -> 200 hello, stranger (missing user agent)

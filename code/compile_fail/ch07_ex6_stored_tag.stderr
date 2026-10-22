@@ -1,0 +1,13 @@
+error[E0310]: the parameter type `T` may not live long enough
+  --> compile_fail/ch07_ex6_stored_tag.rs:34:5
+   |
+34 |     Box::new(move |msg| service.call(msg))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |     |
+   |     the parameter type `T` must be valid for the static lifetime...
+   |     ...so that the type `T` will meet its required lifetime bounds
+   |
+help: consider adding an explicit lifetime bound
+   |
+29 | pub fn erase<T: 'static, H: Handler<T>>(handler: H) -> BoxedHandler {
+   |               +++++++++

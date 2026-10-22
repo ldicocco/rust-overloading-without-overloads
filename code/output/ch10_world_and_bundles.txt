@@ -1,0 +1,6 @@
+gravity = 1.6
+Entity(0): name Some("a"), position None, health None
+Entity(1): name Some("b"), position Some((1, 2)), health None
+Entity(2): name Some("c"), position Some((3, 4)), health Some(9)
+Entity(3): name None, position None, health None
+4 entities

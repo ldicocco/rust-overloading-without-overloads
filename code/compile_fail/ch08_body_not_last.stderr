@@ -1,0 +1,17 @@
+error[E0277]: the trait bound `fn(String, Method) -> impl Future<Output = String> {echo}: Handler<_, _>` is not satisfied
+   --> compile_fail/ch08_body_not_last.rs:12:39
+    |
+ 12 |     Router::new().route("/echo", post(echo))
+    |                                  ---- ^^^^ the trait `Handler<_, _>` is not implemented for fn item `fn(String, Method) -> impl Future<Output = String> {echo}`
+    |                                  |
+    |                                  required by a bound introduced by this call
+    |
+    = note: every argument must be an extractor (`FromRequestParts`, and the last one may be `FromRequest`), the function must be `async` and return a type that implements `IntoResponse`, and it can take at most 16 arguments
+note: required by a bound in `post`
+   --> crates/mini-axum/src/routing.rs:200:8
+    |
+198 | pub fn post<H, T, S>(handler: H) -> MethodRouter<S>
+    |        ---- required by a bound in this function
+199 | where
+200 |     H: Handler<T, S>,
+    |        ^^^^^^^^^^^^^ required by this bound in `post`

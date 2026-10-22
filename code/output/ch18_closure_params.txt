@@ -1,0 +1,2 @@
+200 note 7
+score 42, positions add up to 3

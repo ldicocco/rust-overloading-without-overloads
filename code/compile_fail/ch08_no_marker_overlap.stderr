@@ -1,0 +1,10 @@
+error[E0119]: conflicting implementations of trait `FromRequest<_>` for type `String`
+  --> compile_fail/ch08_no_marker_overlap.rs:27:1
+   |
+20 | impl<S, T: FromRequestParts<S>> FromRequest<S> for T {
+   | ---------------------------------------------------- first implementation here
+...
+27 | impl<S> FromRequest<S> for String {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation for `String`
+   |
+   = note: downstream crates may implement trait `FromRequestParts<_>` for type `std::string::String`

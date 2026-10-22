@@ -1,0 +1,10 @@
+add 2 40               ok  42
+add 2                  ERR missing argument #2
+add 2 x                ERR argument #2: cannot parse "x"
+show 255 --base=16     ok  ff
+show 5 --base=2        ok  101
+show 5 --base=99       ERR no result
+echo a b c             ok  a b c
+echo --verbose a b c   ok  [3 words] a b c
+ping                   ok  pong
+pong                   ERR unknown command "pong"

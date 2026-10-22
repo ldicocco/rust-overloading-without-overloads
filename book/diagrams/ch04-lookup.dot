@@ -1,0 +1,24 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  recv  [label="receiver expression  (&&W(x)).describe()\ntype &&W<T>", fillcolor="#ffedd5", color="#c2410c"];
+  s1    [label="step 1 · by value: self type &&W<T>\nimpls for &W<T>:  ViaDisplay  (needs T: Display)", fillcolor="#dbeafe", color="#1d4ed8"];
+  s2    [label="step 2 · autoref: self type &&&W<T>\nimpls for &&W<T>:  ViaDebug  (needs T: Debug)", fillcolor="#dbeafe", color="#1d4ed8"];
+  s3    [label="step 3 · deref, by value: self type &W<T>\nimpls for W<T>:  ViaTypeName  (no bound)", fillcolor="#dbeafe", color="#1d4ed8"];
+  d1    [label="Display tier", fillcolor="#dcfce7", color="#15803d"];
+  d2    [label="Debug tier", fillcolor="#dcfce7", color="#15803d"];
+  d3    [label="type-name tier", fillcolor="#dcfce7", color="#15803d"];
+
+  recv -> s1;
+  s1 -> d1 [label=" bound holds"];
+  s1 -> s2 [label=" bound fails: skipped"];
+  s2 -> d2 [label=" bound holds"];
+  s2 -> s3 [label=" bound fails: skipped"];
+  s3 -> d3;
+  {rank=same; s1; d1}
+  {rank=same; s2; d2}
+  {rank=same; s3; d3}
+}

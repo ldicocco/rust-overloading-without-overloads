@@ -1,0 +1,21 @@
+error[E0277]: the trait bound `i32: IntoEndpoint` is not satisfied
+  --> compile_fail/ch03_ex3_two_integer_impls.rs:29:13
+   |
+29 |     connect(3000)
+   |     ------- ^^^^ the trait `IntoEndpoint` is not implemented for `i32`
+   |     |
+   |     required by a bound introduced by this call
+   |
+help: the following other types implement trait `IntoEndpoint`
+  --> compile_fail/ch03_ex3_two_integer_impls.rs:10:1
+   |
+10 | impl IntoEndpoint for u16 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^ `u16`
+...
+16 | impl IntoEndpoint for u32 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^ `u32`
+note: required by a bound in `connect`
+  --> compile_fail/ch03_ex3_two_integer_impls.rs:23:29
+   |
+23 | pub fn connect(target: impl IntoEndpoint) -> u16 {
+   |                             ^^^^^^^^^^^^ required by this bound in `connect`

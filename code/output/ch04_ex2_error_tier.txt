@@ -1,0 +1,4 @@
+Error    invalid digit found in string (source: none)
+Display  42
+Debug    [1, 2]
+TypeName ch04_ex2_error_tier::Opaque

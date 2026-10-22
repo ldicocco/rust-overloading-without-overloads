@@ -1,0 +1,7 @@
+frame 1: physics
+frame 1: animation
+frame 3: physics
+frame 3: animation
+frame 3: autosave
+frame 4: physics
+frame 4: animation

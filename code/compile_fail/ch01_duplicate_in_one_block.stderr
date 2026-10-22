@@ -1,0 +1,8 @@
+error[E0592]: duplicate definitions with name `scale`
+  --> compile_fail/ch01_duplicate_in_one_block.rs:16:5
+   |
+11 |     pub fn scale(&mut self, k: f64) {
+   |     ------------------------------- other definition for `scale`
+...
+16 |     pub fn scale(&mut self, kw: f64, kh: f64) {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ duplicate definitions for `scale`

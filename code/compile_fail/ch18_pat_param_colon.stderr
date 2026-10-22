@@ -1,0 +1,7 @@
+error: `$arg:pat_param` is followed by `:`, which is not allowed for `pat_param` fragments
+ --> compile_fail/ch18_pat_param_colon.rs:7:23
+  |
+7 |     ($($arg:pat_param : $ty:ty),*) => {};
+  |                       ^ not allowed after `pat_param` fragments
+  |
+  = note: allowed there are: `=>`, `,`, `=`, `|`, `if`, `if let` or `in`

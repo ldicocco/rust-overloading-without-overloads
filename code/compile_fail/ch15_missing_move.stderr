@@ -1,0 +1,17 @@
+error[E0373]: closure may outlive the current function, but it borrows `w`, which is owned by the current function
+ --> compile_fail/ch15_missing_move.rs:7:28
+  |
+7 |     let curried = |w: i64| |h: i64| w * h;
+  |                            ^^^^^^^^ - `w` is borrowed here
+  |                            |
+  |                            may outlive borrowed value `w`
+  |
+note: closure is returned here
+ --> compile_fail/ch15_missing_move.rs:7:28
+  |
+7 |     let curried = |w: i64| |h: i64| w * h;
+  |                            ^^^^^^^^^^^^^^
+help: to force the closure to take ownership of `w` (and any other referenced variables), use the `move` keyword
+  |
+7 |     let curried = |w: i64| move |h: i64| w * h;
+  |                            ++++

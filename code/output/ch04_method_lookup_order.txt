@@ -1,0 +1,7 @@
+&&&A -> impl for &&A
+&&&B -> impl for &&&B
+&&&C -> impl for &C
+&&&D -> impl for D
+&&W(42)      -> Display: 42
+&&W(vec![1]) -> no Display
+&W(42)       -> no Display

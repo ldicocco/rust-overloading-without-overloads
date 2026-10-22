@@ -1,0 +1,15 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=LR];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  f   [label="a function\nfn roll(Arg<u32>, Arg<u32>)\n→ String", fillcolor="#ffedd5", color="#c2410c"];
+  t   [label="its argument types\nas one tuple\n(Arg<u32>, Arg<u32>)", fillcolor="#dbeafe", color="#1d4ed8"];
+  i   [label="the blanket impl\nfor arity 2\n(one per arity, from a macro)", fillcolor="#dcfce7", color="#15803d"];
+  e   [label="erased\nBox<dyn Fn(&mut Message)\n→ Reply>", fillcolor="#ffedd5", color="#c2410c"];
+
+  f -> t [label="F: FnOnce(A1, A2) → R\nreads A1, A2"];
+  t -> i [label="tag T =\n(A1, A2)"];
+  i -> e [label="register:\nforget H and T"];
+}

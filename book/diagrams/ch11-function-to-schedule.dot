@@ -1,0 +1,23 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.4];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  f      [label="fn award(score: ResMut<Score>, time: Res<Time>)", fillcolor="#dcfce7", color="#15803d"];
+  marker [label="SystemParamFunction<fn(ResMut<Score>, Res<Time>)>\nParam = (ResMut<Score>, Res<Time>)", fillcolor="#dbeafe", color="#1d4ed8"];
+  into   [label="IntoSystem<(), (), (IsFunctionSystem, fn(..))>", fillcolor="#dbeafe", color="#1d4ed8"];
+  fs     [label="FunctionSystem { func, state, access }", fillcolor="#ffedd5", color="#c2410c"];
+  boxed  [label="Box<dyn System>\nin the schedule", fillcolor="#ffedd5", color="#c2410c"];
+  access [label="Access: reads Time, writes Score", fillcolor="#ffedd5", color="#c2410c"];
+  batch  [label="batches of compatible systems", fillcolor="#f1f5f9"];
+  run    [label="run: get_param, then call award", fillcolor="#dcfce7", color="#15803d"];
+
+  f -> marker [label="inference"];
+  marker -> into;
+  into -> fs [label="into_system"];
+  fs -> boxed [label="erasure"];
+  boxed -> access [label="initialize"];
+  access -> batch [label="conflict test"];
+  batch -> run;
+}

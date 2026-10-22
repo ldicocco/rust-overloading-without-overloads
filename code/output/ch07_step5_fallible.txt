@@ -1,0 +1,7 @@
+say: 2d6: between 2 and 12
+error: missing argument 2
+error: cannot read "two" as argument 1
+error: only admins can do that
+  (shutting down, as ada asked)
+say: bye
+(nothing)

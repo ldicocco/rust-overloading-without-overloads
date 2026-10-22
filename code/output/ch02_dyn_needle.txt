@@ -1,0 +1,4 @@
+mode=fast  -> Some(("mode", "fast"))
+lhs=>rhs   -> Some(("lhs", "rhs"))
+host:port  -> Some(("host", "port"))
+plain      -> None

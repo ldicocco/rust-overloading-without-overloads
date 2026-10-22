@@ -1,0 +1,6 @@
+every_frame: 0.00s since last run
+every_frame: 0.25s since last run
+every_other_frame: 0.00s since last run
+every_frame: 0.25s since last run
+every_frame: 0.25s since last run
+every_other_frame: 0.50s since last run

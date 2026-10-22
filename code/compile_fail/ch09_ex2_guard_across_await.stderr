@@ -1,0 +1,20 @@
+error: future cannot be sent between threads safely
+  --> compile_fail/ch09_ex2_guard_across_await.rs:23:18
+   |
+23 |     require_send(add_note(String::new()));
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^ future returned by `add_note` is not `Send`
+   |
+   = help: within `impl Future<Output = usize>`, the trait `Send` is not implemented for `std::sync::MutexGuard<'_, Vec<String>>`
+note: future is not `Send` as this value is used across an await
+  --> compile_fail/ch09_ex2_guard_across_await.rs:15:13
+   |
+13 |     let mut notes = NOTES.lock().unwrap();
+   |         --------- has type `std::sync::MutexGuard<'_, Vec<String>>` which is not `Send`
+14 |     notes.push(text);
+15 |     audit().await;
+   |             ^^^^^ await occurs here, with `mut notes` maybe used later
+note: required by a bound in `require_send`
+  --> compile_fail/ch09_ex2_guard_across_await.rs:20:29
+   |
+20 | fn require_send<F: Future + Send>(_: F) {}
+   |                             ^^^^ required by this bound in `require_send`

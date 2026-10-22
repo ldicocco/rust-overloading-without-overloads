@@ -1,0 +1,4 @@
+two_readers: ran
+reader_and_writer: panicked: system `reader_and_writer`: ResMut<Score> conflicts with Res<Score> in the same system
+aliasing_query: panicked: system `aliasing_query`: &mut Position conflicts with &Position in the same system
+two_queries: panicked: system `two_queries`: &mut Position conflicts with &Position in the same system

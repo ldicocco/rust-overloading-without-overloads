@@ -1,0 +1,10 @@
+error[E0282]: type annotations needed for `Vec<_>`
+ --> compile_fail/ch03_cannot_infer.rs:6:9
+  |
+6 |     let items = Vec::new();
+  |         ^^^^^   ---------- type must be known at this point
+  |
+help: consider giving `items` an explicit type, where the type for type parameter `T` is specified
+  |
+6 |     let items: Vec<T> = Vec::new();
+  |              ++++++++

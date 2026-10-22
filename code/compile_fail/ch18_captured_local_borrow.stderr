@@ -1,0 +1,17 @@
+error[E0597]: `motd` does not live long enough
+   --> compile_fail/ch18_captured_local_borrow.rs:10:26
+    |
+  9 |     let motd = String::from("welcome");
+    |         ---- binding `motd` declared here
+ 10 |     let motd_ref: &str = &motd;
+    |                          ^^^^^ borrowed value does not live long enough
+ 11 |     Router::new().route("/motd", get(move || async move { motd_ref.to_uppercase() }))
+    |                                  --------------------------------------------------- argument requires that `motd` is borrowed for `'static`
+ 12 | }
+    | - `motd` dropped here while still borrowed
+    |
+note: requirement that the value outlives `'static` introduced here
+   --> crates/mini-axum/src/routing.rs:189:8
+    |
+189 |     H: Handler<T, S>,
+    |        ^^^^^^^^^^^^^

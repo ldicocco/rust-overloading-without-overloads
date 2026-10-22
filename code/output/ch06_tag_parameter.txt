@@ -1,0 +1,4 @@
+one argument: 1
+two arguments: 1 and 2
+a closure got 1
+a closure got 3

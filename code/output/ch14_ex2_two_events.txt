@@ -1,0 +1,4 @@
+None
+None
+Some("Ada joined")
+Some("Bob left")

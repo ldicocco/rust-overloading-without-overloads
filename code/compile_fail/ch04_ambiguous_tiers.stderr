@@ -1,0 +1,26 @@
+error[E0034]: multiple applicable items in scope
+  --> compile_fail/ch04_ambiguous_tiers.rs:29:15
+   |
+29 |     (&&W(42)).describe()
+   |               ^^^^^^^^ multiple `describe` found
+   |
+note: candidate #1 is defined in an impl of the trait `ViaDebug` for the type `&W<T>`
+  --> compile_fail/ch04_ambiguous_tiers.rs:23:5
+   |
+23 |     fn describe(&self) -> String {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: candidate #2 is defined in an impl of the trait `ViaDisplay` for the type `&W<T>`
+  --> compile_fail/ch04_ambiguous_tiers.rs:12:5
+   |
+12 |     fn describe(&self) -> String {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: disambiguate the method for candidate #1
+   |
+29 -     (&&W(42)).describe()
+29 +     ViaDebug::describe(&(&&W(42)))
+   |
+help: disambiguate the method for candidate #2
+   |
+29 -     (&&W(42)).describe()
+29 +     ViaDisplay::describe(&(&&W(42)))
+   |

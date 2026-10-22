@@ -1,0 +1,2 @@
+HCons(3.0, HCons("two", HCons(1, HNil)))
+HCons<f64, HCons<&str, HCons<i32, HNil>>>

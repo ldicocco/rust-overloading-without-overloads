@@ -1,0 +1,24 @@
+error[E0525]: expected a closure that implements the `Fn` trait, but this closure only implements `FnOnce`
+  --> compile_fail/ch07_step6_fn_once.rs:29:14
+   |
+29 |     dispatch(move || motd, msg)
+   |     -------- ^^^^^^^-----
+   |     |        |       |
+   |     |        |       closure is `FnOnce` because it moves the variable `motd` out of its environment
+   |     |        this closure implements `FnOnce`, not `Fn`
+   |     |        the requirement to implement `Fn` derives from here
+   |     required by a bound introduced by this call
+   |
+note: required for `{closure@compile_fail/ch07_step6_fn_once.rs:29:14: 29:21}` to implement `Handler<()>`
+  --> compile_fail/ch07_step6_fn_once.rs:13:9
+   |
+13 | impl<F> Handler<()> for F
+   |         ^^^^^^^^^^^     ^
+14 | where
+15 |     F: Fn() -> String,
+   |        -------------- unsatisfied trait bound introduced here
+note: required by a bound in `dispatch`
+  --> compile_fail/ch07_step6_fn_once.rs:22:23
+   |
+22 | pub fn dispatch<T, H: Handler<T>>(handler: H, msg: &Message) -> String {
+   |                       ^^^^^^^^^^ required by this bound in `dispatch`

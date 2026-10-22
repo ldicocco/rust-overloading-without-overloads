@@ -1,0 +1,5 @@
+Display  42
+Display  hi
+Debug    [1, 2, 3]
+Debug    Point { x: 1, y: 2 }
+TypeName ch04_describe_tiers::Opaque

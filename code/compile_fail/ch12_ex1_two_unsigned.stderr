@@ -1,0 +1,64 @@
+error[E0277]: `pick` has no overload for the arguments `(i32,)`
+  --> compile_fail/ch12_ex1_two_unsigned.rs:15:5
+   |
+15 |     ov!(pick(300))
+   |     ^^^^^^^^^^^^^^
+   |     |
+   |     no overload of `pick` takes these arguments
+   |     required by a bound introduced by this call
+   |
+help: the trait `Overload<(i32,)>` is not implemented for `pick`
+  --> compile_fail/ch12_ex1_two_unsigned.rs:7:1
+   |
+ 7 | / overload! {
+ 8 | |     pub fn pick {
+ 9 | |         (n: u8) -> &'static str { "u8" }
+10 | |         (n: u16) -> &'static str { "u16" }
+11 | |     }
+12 | | }
+   | |_^
+help: `pick` implements trait `Overload<Args>`
+  --> compile_fail/ch12_ex1_two_unsigned.rs:7:1
+   |
+ 7 | / overload! {
+ 8 | |     pub fn pick {
+ 9 | |         (n: u8) -> &'static str { "u8" }
+10 | |         (n: u16) -> &'static str { "u16" }
+11 | |     }
+12 | | }
+   | | ^
+   | | |
+   | |_`Overload<(u16,)>`
+   |   `Overload<(u8,)>`
+   = note: this error originates in the macro `ov` which comes from the expansion of the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: `pick` has no overload for the arguments `(i32,)`
+  --> compile_fail/ch12_ex1_two_unsigned.rs:15:5
+   |
+15 |     ov!(pick(300))
+   |     ^^^^^^^^^^^^^^ no overload of `pick` takes these arguments
+   |
+help: the trait `Overload<(i32,)>` is not implemented for `pick`
+  --> compile_fail/ch12_ex1_two_unsigned.rs:7:1
+   |
+ 7 | / overload! {
+ 8 | |     pub fn pick {
+ 9 | |         (n: u8) -> &'static str { "u8" }
+10 | |         (n: u16) -> &'static str { "u16" }
+11 | |     }
+12 | | }
+   | |_^
+help: `pick` implements trait `Overload<Args>`
+  --> compile_fail/ch12_ex1_two_unsigned.rs:7:1
+   |
+ 7 | / overload! {
+ 8 | |     pub fn pick {
+ 9 | |         (n: u8) -> &'static str { "u8" }
+10 | |         (n: u16) -> &'static str { "u16" }
+11 | |     }
+12 | | }
+   | | ^
+   | | |
+   | |_`Overload<(u16,)>`
+   |   `Overload<(u8,)>`
+   = note: this error originates in the macro `ov` which comes from the expansion of the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)

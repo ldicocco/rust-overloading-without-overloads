@@ -1,0 +1,7 @@
+/text     -> 200 a static string []
+/owned    -> 200 2 + 2 = 4 []
+/nothing  -> 204 []
+/status   -> 401 []
+/created  -> 201 made it []
+/maybe    -> 400 not today []
+/manual   -> 200 built by hand [("x-handmade", "yes")]

@@ -1,0 +1,10 @@
+error[E0428]: the name `area` is defined multiple times
+  --> compile_fail/ch01_duplicate_fn.rs:10:1
+   |
+ 6 | pub fn area(side: f64) -> f64 {
+   | ----------------------------- previous definition of the value `area` here
+...
+10 | pub fn area(width: f64, height: f64) -> f64 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `area` redefined here
+   |
+   = note: `area` must be defined only once in the value namespace of this module

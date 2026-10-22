@@ -1,0 +1,3 @@
+no fixtures: Ok(()) (built: )
+uses a dir: Ok(()) (built: TempDir)
+uses a database: Err("cannot open /tmp/test-1/db.sqlite") (built: TempDir, Database)

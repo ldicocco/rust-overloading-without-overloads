@@ -1,0 +1,5 @@
+POST /notes      -> 201
+POST /notes      -> 201
+DELETE /notes/0  -> 200 deleted "buy milk"
+DELETE /notes/5  -> 404
+GET /notes       -> 200 call Ada

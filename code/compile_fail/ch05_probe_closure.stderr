@@ -1,0 +1,28 @@
+error[E0277]: `Rc<i32>` cannot be sent between threads safely
+  --> compile_fail/ch05_probe_closure.rs:25:25
+   |
+24 |     let uses_rc = move || *shared + 1;
+   |                   ------- within this `{closure@compile_fail/ch05_probe_closure.rs:24:19: 24:26}`
+25 |     (&&Probe(&uses_rc)).is_send()
+   |                         ^^^^^^^ `Rc<i32>` cannot be sent between threads safely
+   |
+   = help: within `{closure@compile_fail/ch05_probe_closure.rs:24:19: 24:26}`, the trait `Send` is not implemented for `Rc<i32>`
+help: the trait `Yes` is conditionally implemented for `&Probe<'_, T>`
+  --> compile_fail/ch05_probe_closure.rs:12:1
+   |
+12 | impl<T: Send> Yes for &Probe<'_, T> {}
+   | ^^^^^^^^----^^^^^^^^^^^^^^^^^^^^^^^
+   |         |
+   |         unsatisfied requirement introduced here: `{closure@compile_fail/ch05_probe_closure.rs:24:19: 24:26}: Send`
+note: required because it's used within this closure
+  --> compile_fail/ch05_probe_closure.rs:24:19
+   |
+24 |     let uses_rc = move || *shared + 1;
+   |                   ^^^^^^^
+note: required for `&Probe<'_, {closure@compile_fail/ch05_probe_closure.rs:24:19: 24:26}>` to implement `Yes`
+  --> compile_fail/ch05_probe_closure.rs:12:15
+   |
+12 | impl<T: Send> Yes for &Probe<'_, T> {}
+   |         ----  ^^^     ^^^^^^^^^^^^^
+   |         |
+   |         unsatisfied trait bound introduced here

@@ -1,0 +1,5 @@
+ping        ()
+greet       (ch07_inferred_tags::User,)
+quote       (ch07_inferred_tags::User, ch07_inferred_tags::Text)
+quote_pair  ((ch07_inferred_tags::User, ch07_inferred_tags::Text),)
+closure     (ch07_inferred_tags::Text, ch07_inferred_tags::User)

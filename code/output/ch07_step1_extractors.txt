@@ -1,0 +1,2 @@
+hello, ada
+[general] !echo hi there

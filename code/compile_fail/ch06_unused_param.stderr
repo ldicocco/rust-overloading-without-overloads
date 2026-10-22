@@ -1,0 +1,8 @@
+error[E0392]: type parameter `T` is never used
+ --> compile_fail/ch06_unused_param.rs:4:26
+  |
+4 | pub struct Registered<H, T> {
+  |                          ^ unused type parameter
+  |
+  = help: consider removing `T`, referring to it in a field, or using a marker such as `PhantomData`
+  = help: if you intended `T` to be a const parameter, use `const T: /* Type */` instead

@@ -1,0 +1,20 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.3, ranksep=0.5];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  goal [label="goal: roll: Handler<?T>\nwhere roll: fn(Arg<u32>, Arg<u32>) → String", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  a0 [label="arity 0, tag ()\nneeds FnOnce() → R", fillcolor="#fee2e2", color="#b91c1c"];
+  a1 [label="arity 1, tag (A1,)\nneeds FnOnce(A1) → R", fillcolor="#fee2e2", color="#b91c1c"];
+  a2 [label="arity 2, tag (A1, A2)\nFnOnce(A1, A2) → R holds\n?T = (Arg<u32>, Arg<u32>)", fillcolor="#dcfce7", color="#15803d"];
+  a3 [label="arities 3 to 6\nneed more arguments", fillcolor="#fee2e2", color="#b91c1c"];
+
+  s1 [label="Arg<u32>: FromMessage\n(because u32: FromStr)", fillcolor="#dcfce7", color="#15803d"];
+  s2 [label="String: Into<Reply>", fillcolor="#dcfce7", color="#15803d"];
+  s3 [label="roll: Clone + 'static", fillcolor="#dcfce7", color="#15803d"];
+
+  goal -> a0; goal -> a1; goal -> a2; goal -> a3;
+  a2 -> s1; a2 -> s2; a2 -> s3;
+}

@@ -1,0 +1,9 @@
+bob> !ping          say: pong
+bob> !roll 3 6      say: 3d6: between 3 and 18
+bob> !roll 3        error: missing argument 2
+bob> !motd          say: welcome to #general
+bob> !motd          say: welcome to #general
+bob> !whoami        say: you are bob
+bob> !shutdown      error: only admins can do that
+bob> !dance         error: unknown command !dance
+bob> just chatting  (nothing)

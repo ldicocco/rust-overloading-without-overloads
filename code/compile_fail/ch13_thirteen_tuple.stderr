@@ -1,0 +1,10 @@
+error[E0277]: `({integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer})` doesn't implement `Debug`
+ --> compile_fail/ch13_thirteen_tuple.rs:8:25
+  |
+8 |     format!("{twelve:?} {thirteen:?}")
+  |                         ^^^^^^^^^^^^ `({integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer})` cannot be formatted using `{:?}` because it doesn't implement `Debug`
+  |
+  = help: the trait `Debug` is not implemented for `({integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer}, {integer})`
+  = help: the following other types implement trait `Debug`:
+            (T₁, T₂, …, Tₙ) up to tuples of arity 12
+          and 5 others

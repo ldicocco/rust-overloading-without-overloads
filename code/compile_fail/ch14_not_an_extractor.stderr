@@ -1,0 +1,14 @@
+error[E0277]: `fn(N, u32) -> String {scaled}` is not a handler for this framework
+  --> compile_fail/ch14_not_an_extractor.rs:35:9
+   |
+35 |     run(scaled, 21)
+   |     --- ^^^^^^ the trait `CtxHandler<_>` is not implemented for fn item `fn(N, u32) -> String {scaled}`
+   |     |
+   |     required by a bound introduced by this call
+   |
+   = note: every argument must implement the framework's extractor trait, the result must convert into its output type, and there can be at most twelve arguments
+note: required by a bound in `run`
+  --> compile_fail/ch14_not_an_extractor.rs:25:18
+   |
+25 | pub fn run<T, H: CtxHandler<T>>(handler: H, n: i64) -> String {
+   |                  ^^^^^^^^^^^^^ required by this bound in `run`

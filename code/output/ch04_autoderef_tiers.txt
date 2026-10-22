@@ -1,0 +1,4 @@
+1 Error    invalid digit found in string (source: none)
+2 Display  3.5
+3 Debug    Some(3.5)
+4 TypeName ch04_autoderef_tiers::Opaque

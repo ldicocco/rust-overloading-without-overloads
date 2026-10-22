@@ -1,0 +1,3 @@
+(ch07_ex2_predict_tags::bot::User, ch07_ex2_predict_tags::bot::Arg<u8>)
+(ch07_ex2_predict_tags::bot::User, ch07_ex2_predict_tags::bot::Rest, ch07_ex2_predict_tags::bot::Data<u32>)
+()

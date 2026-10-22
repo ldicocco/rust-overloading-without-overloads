@@ -1,0 +1,11 @@
+error[E0119]: conflicting implementations of trait `__overload_Label_set<(u8,)>` for type `Label`
+  --> compile_fail/ch12_upstream_generic_clause.rs:10:1
+   |
+10 | #[overloads]
+   | ^^^^^^^^^^^^
+   | |
+   | first implementation here
+   | conflicting implementation for `Label`
+   |
+   = note: upstream crates may add a new impl of trait `std::convert::AsRef<str>` for type `u8` in future versions
+   = note: this error originates in the attribute macro `overloads` (in Nightly builds, run with -Z macro-backtrace for more info)

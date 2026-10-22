@@ -1,0 +1,5 @@
+bump:  (IsFunctionSystem, fn(ResMut<'_, Counter>))
+reset: (IsExclusiveFunctionSystem, fn(&'_ mut World))
+built: ()
+built has type FunctionSystem<fn(ResMut<'_, Counter>), bump>
+counter = 1

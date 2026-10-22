@@ -1,0 +1,3 @@
+volume(2, 3, 4)     = 24
+curried(2)(3)(4)    = 24
+floor_of_six(10)    = 60

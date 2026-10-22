@@ -1,0 +1,7 @@
+error: lifetime may not live long enough
+  --> compile_fail/ch06_ex4_contravariant.rs:13:5
+   |
+12 | pub fn shorten<'a>(r: RecordsTag<u8, &'static str>) -> RecordsTag<u8, &'a str> {
+   |                -- lifetime `'a` defined here
+13 |     r
+   |     ^ returning this value requires that `'a` must outlive `'static`

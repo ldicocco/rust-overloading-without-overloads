@@ -1,0 +1,19 @@
+error: future cannot be sent between threads safely
+  --> compile_fail/ch09_future_not_send.rs:19:18
+   |
+19 |     require_send(visits());
+   |                  ^^^^^^^^ future returned by `visits` is not `Send`
+   |
+   = help: within `impl Future<Output = String>`, the trait `Send` is not implemented for `Rc<i32>`
+note: future is not `Send` as this value is used across an await
+  --> compile_fail/ch09_future_not_send.rs:11:13
+   |
+10 |     let counter = Rc::new(41);
+   |         ------- has type `Rc<i32>` which is not `Send`
+11 |     audit().await;
+   |             ^^^^^ await occurs here, with `counter` maybe used later
+note: required by a bound in `require_send`
+  --> compile_fail/ch09_future_not_send.rs:16:29
+   |
+16 | fn require_send<F: Future + Send>(_: F) {}
+   |                             ^^^^ required by this bound in `require_send`

@@ -1,0 +1,814 @@
+# The Tuple-Dispatch Pattern, Step by Step
+
+Here is the program this chapter builds. It is a chat bot: people type commands
+such as `!roll 3 6` or `!whoami` into a channel, and the bot answers. Each
+command is handled by an ordinary function or closure, and each of those has a
+different signature:
+
+```rust
+{{#include ../../code/examples/ch07_step6_registry.rs:register}}
+```
+
+`ping` takes nothing. `roll` takes two numbers parsed from the message. The
+`motd` closure gives away a string it captured. The `whoami` closure takes the
+name of whoever sent the message. And yet there is only one method,
+`command`, and it accepts them all. Rust has no overloading, so `command` cannot
+have five signatures. It has exactly one, and it is generic.
+
+Chapter 5 gave us the key fact: a bound such as `F: Fn(A, B) -> R` lets the
+compiler read the parameter types of any function. Chapter 6 gave us the
+trick that lets several blanket impls of one trait live side by side: a type
+parameter whose only job is to keep them apart. In this chapter we put the two
+together and build a small framework from nothing, in seven steps. Every step
+is a complete program that you can run, and every time the compiler objects, we
+read its objection together. By the end you will have written, line by line,
+the same machinery that axum and Bevy are built on, and the next four chapters
+will mostly be a matter of recognizing it.
+
+**In this chapter you will learn:**
+- what a *context* and an *extractor* are, and how to turn "a function whose
+  arguments can be built from a message" into a trait
+- why a handler trait needs a type parameter even for one arity (E0207)
+- why the shape of that parameter, the *tag*, matters, and how a reasonable
+  change can make two impls overlap (E0119)
+- how a declarative macro writes one impl per arity
+- how extraction can fail and short-circuit the call, and how results are
+  converted into one reply type
+- how to *erase* handlers of different types into one collection, and why
+  frameworks take handlers as `FnOnce + Clone`
+- how to read the errors a framework like this produces when a handler does not
+  fit
+- the pattern stated in general, and how axum, Actix Web and Bevy choose their
+  tags
+
+## Step 1: a context and its extractors
+
+Everything a command handler could want to know is in the message the bot
+received. We call that value the *context*: the thing that arguments are
+extracted from. For a web framework it is the HTTP request; for Bevy it is the
+world; for us it is a chat message. The first version is three strings and a
+trait (the full program is in `code/examples/ch07_step1_extractors.rs`):
+
+```rust
+{{#include ../../code/examples/ch07_step1_extractors.rs:context}}
+```
+
+A type that implements `FromMessage` is an *extractor*: a type whose values can
+be built from the context. Here are three, each a one-field wrapper around a
+piece of the message:
+
+```rust
+{{#include ../../code/examples/ch07_step1_extractors.rs:extractors}}
+```
+
+Why wrap a `String` in `User` instead of extracting a `String`? Because the
+type is the only thing the framework will look at. A handler that takes two
+`String`s gives the framework no way to know which one is the user and which
+one is the channel; a handler that takes a `User` and a `Channel` does. In this
+pattern, *types carry meaning*, and newtypes are cheap.
+
+Handlers are plain functions whose parameters are extractors. Rust lets a
+function destructure its arguments right in the parameter list, so
+`User(name): User` means "an argument of type `User`, whose field I will call
+`name`":
+
+```rust
+{{#include ../../code/examples/ch07_step1_extractors.rs:handlers}}
+```
+
+For now we call them by hand:
+
+```rust
+{{#include ../../code/examples/ch07_step1_extractors.rs:manual}}
+```
+
+```text
+{{#include ../../code/output/ch07_step1_extractors.txt}}
+```
+
+Look at the calling code rather than at the output. It is completely
+mechanical: for every parameter, take its type and call that type's
+`from_message`. The compiler knows the type of every parameter of `greet` and
+`echo`, and Chapter 5 showed that a generic bound lets it tell us. What we want
+is a single generic function, `dispatch(handler, &msg)`, that writes this
+calling code for any handler. That is a function that is overloaded on the
+*shape* of its argument, and Rust's tool for that is a trait.
+
+## Step 2: one arity, and a parameter the impl cannot pin down
+
+Let us start small: a trait for handlers of one argument. The obvious first
+attempt has no type parameters, and implements the trait for every function
+type `F` that takes some extractor `A` (`code/compile_fail/ch07_step2_unconstrained.rs`):
+
+```rust
+{{#include ../../code/compile_fail/ch07_step2_unconstrained.rs:impl}}
+```
+
+Before you read on: the bounds say exactly what we mean, and the body calls
+`A::from_message` and passes the result to `self`. Does it compile?
+
+```text
+{{#include ../../code/compile_fail/ch07_step2_unconstrained.stderr}}
+```
+
+It does not, and the error is E0207. The label points at `A` in `impl<F, A>`
+and calls it an "unconstrained type parameter". The message lists the three
+places where a type parameter of an impl may be pinned down: "the impl trait,
+self type, or predicates". `A` appears in none of the first two (the trait is
+plain `Handler`, the self type is `F`), and the predicate `F: Fn(A) -> String`
+does not count either, because `A` is an *input* of the `Fn` trait, not an
+associated type that `F` determines.
+
+Why is the compiler so strict? Because an impl must define one thing. Suppose a
+type `F` implemented `Fn(A)` for two different types `A`. Then this impl would
+define `Handler::call` for `F` twice, once per `A`, and a call to
+`f.call(&msg)` would have no way to choose. Can a type really implement
+`Fn(A)` for two `A`s? More easily than you might think: a function
+`fn first_word(s: &str) -> &str` implements `Fn(&'a str)` for *every* lifetime
+`'a`, and `&'x str` and `&'y str` are different types. On nightly Rust a type
+can even implement `Fn(u8)` and `Fn(u16)` (Chapter 6 shows one). So "the type
+`A` such that `F: Fn(A)`" is not a function of `F`, and an impl cannot assume it
+is.
+
+The fix is to move `A` where the impl header can see it: into the trait. The
+trait gains a type parameter `T`, and the impl for one-argument functions says
+`T` is the argument type (`code/examples/ch07_step2_one_arity.rs`):
+
+```rust
+{{#include ../../code/examples/ch07_step2_one_arity.rs:handler}}
+```
+
+Now `A` appears in `Handler<A>`, the impl trait, and E0207 is gone. A generic
+`dispatch` calls any handler:
+
+```rust
+{{#include ../../code/examples/ch07_step2_one_arity.rs:dispatch}}
+```
+
+```rust
+{{#include ../../code/examples/ch07_step2_one_arity.rs:calls}}
+```
+
+```text
+{{#include ../../code/output/ch07_step2_one_arity.txt}}
+```
+
+Notice what the callers do *not* write. Nobody says `dispatch::<User, _>`. When
+the compiler checks `dispatch(greet, &msg)`, it must prove
+`fn(User) -> String {greet}: Handler<?T>` for some type `?T` it does not know
+yet. It looks for an impl of `Handler` whose self type can be `greet`'s type,
+finds ours, and checks its bound `F: Fn(A) -> String`. The only way the bound
+can hold for `greet` is `A = User`, so `?T = User`. The closure in the third
+call gets `?T = Text` the same way.
+
+This type parameter, which the user never writes and which the compiler
+computes from the function's signature, is what this book calls the *tag*. It
+carries no data, appears in no method signature, and is never stored anywhere.
+So far its only job has been to make the impl legal. In the next step it gets
+its second job.
+
+## Step 3: a second arity
+
+Two-argument handlers need a second impl. The tag of a two-argument handler is
+naturally the pair of its argument types, so we write it next to the first one
+(`code/examples/ch07_step3_two_arities.rs`):
+
+```rust
+{{#include ../../code/examples/ch07_step3_two_arities.rs:impls}}
+```
+
+Chapter 6 warned that two blanket impls of one trait for the same `F` can
+overlap. Do these? Predict before you look.
+
+```text
+{{#include ../../code/output/ch07_step3_two_arities.txt}}
+```
+
+They compile, and both kinds of handler work. It is worth understanding why,
+because the reason is about to go away. The overlap check asks: is there any
+type `F` and any tag for which *both* impls could apply? The two heads are
+`Handler<A> for F` and `Handler<(A, B)> for F`, and they can match the same
+trait reference: take the first impl's `A` to be a pair `(X, Y)`. For that
+choice, the first impl would also need `(X, Y): FromMessage`. And here the
+compiler can say no. `FromMessage` is our trait, there is no impl of it for
+tuples, and the orphan rules guarantee that no other crate can add one (another
+crate may implement our trait only for its own types, and a tuple belongs to no
+crate). So the compiler concludes that the first impl never applies to a pair,
+and the two impls never overlap. This is *negative reasoning*: a proof that an
+impl does *not* exist. Chapter 6 explains when the compiler is allowed to rely
+on it.
+
+### A reasonable change breaks it
+
+Now we want a natural feature: a pair of extractors should itself be an
+extractor, so that a handler can receive related values grouped together
+(`code/compile_fail/ch07_step3_overlap.rs`):
+
+```rust
+{{#include ../../code/compile_fail/ch07_step3_overlap.rs:tuple_extractor}}
+```
+
+Nothing about the handler impls changed. Does it still compile?
+
+```text
+{{#include ../../code/compile_fail/ch07_step3_overlap.stderr}}
+```
+
+It does not. Read the diagnostic from the top. The message says "conflicting
+implementations of trait `Handler<(_, _)>`": the compiler found a tag, some pair
+of types, for which both impls apply. The label "first implementation here"
+points at the one-argument impl, and "conflicting implementation" at the
+two-argument impl. The proof of the previous section depended on "no tuple is a
+`FromMessage`", and we just made every pair of extractors a `FromMessage`. Now a
+type `F` that implemented both `Fn((X, Y))` and `Fn(X, Y)` would have two
+`Handler<(X, Y)>` impls, and the compiler cannot rule such a type out.
+
+The lesson is not about tuple extractors. It is that our two impls were kept
+apart by a fact about *another trait*, and any later impl of that trait could
+change the fact. A framework is a library that other people extend; we want the
+arities to stay apart no matter what anyone implements.
+
+### Tags that cannot collide
+
+The fix is to choose tags whose *shapes* differ, so that no substitution can
+make them equal. Use a tuple for every arity, including the one-element tuple
+`(A,)` (the trailing comma is what makes it a tuple and not a parenthesized
+type) (`code/examples/ch07_step3_tags.rs`):
+
+```rust
+{{#include ../../code/examples/ch07_step3_tags.rs:impls}}
+```
+
+A one-element tuple and a two-element tuple never unify, whatever `A` and `B`
+are. The overlap check stops at the heads and never needs to ask anything about
+`FromMessage`. The tuple extractor is back in this program, and a handler can
+now take a pair as one argument:
+
+```rust
+{{#include ../../code/examples/ch07_step3_tags.rs:handlers}}
+```
+
+```text
+{{#include ../../code/output/ch07_step3_tags.txt}}
+```
+
+`quote` takes two arguments and is matched by the two-argument impl with tag
+`(User, Text)`. `quote_pair` takes one argument, which is a pair, and is
+matched by the one-argument impl with tag `((User, Text),)`. Two different
+functions, two different tags, no ambiguity.
+
+This is the second job of the tag: it keeps the impls for different arities
+apart, *syntactically*. Actix Web uses exactly these tags (in actix-web 4.17.0,
+`src/handler.rs`, the macro `factory_tuple!` implements `Handler<(A,)>`,
+`Handler<(A, B)>` and so on). Axum's arity-zero impl uses the tag `((),)`, a
+one-element tuple, so that it can never collide with its other tags, which all
+have at least two elements; Chapter 8 explains why.
+
+## Step 4: every arity from a macro
+
+Two impls work; we want seven, for zero to six arguments, and they differ only
+in the number of type parameters. That is what declarative macros are for
+(`code/examples/ch07_step4_macro.rs`):
+
+```rust
+{{#include ../../code/examples/ch07_step4_macro.rs:macro}}
+```
+
+Read the macro as a template. `$($A:ident),*` matches a comma-separated list of
+identifiers, and every `$( ... )*` in the body repeats its contents once per
+identifier. For `impl_handler!(A1, A2)` the header becomes
+`impl<F, A1, A2> Handler<(A1, A2,)> for F` (a trailing comma inside a tuple type
+changes nothing), the bounds become `F: Fn(A1, A2) -> String` plus one
+`FromMessage` bound per argument, and the body becomes:
+
+```rust,ignore
+let A1 = A1::from_message(msg);
+let A2 = A2::from_message(msg);
+self(A1, A2)
+```
+
+That reuses each type parameter's name as a variable name. It is legal because
+types and values live in different namespaces, and it saves the macro from
+inventing a second list of names. The `#[allow(non_snake_case)]` silences the
+warning about a variable called `A1`; `unused_variables` is for the zero-arity
+impl, whose body never uses `msg`. The empty invocation `impl_handler!()`
+produces the impl for zero arguments, with the tag `()`.
+
+The handlers can now have any arity from zero to six:
+
+```rust
+{{#include ../../code/examples/ch07_step4_macro.rs:handlers}}
+```
+
+```text
+{{#include ../../code/output/ch07_step4_macro.txt}}
+```
+
+Six is an arbitrary cap. Axum stops at 16 (in axum 0.8.9, the macro
+`all_the_tuples!` in `src/macros.rs` lists arities 1 to 16, and the zero-arity
+impl is written separately), and so does Bevy for systems (bevy_ecs 0.20.0,
+`src/system/function_system.rs`: `all_tuples!(impl_system_function, 0, 16, F)`).
+Chapter 13 shows other ways to generate the impls, and Chapter 15 a way to have
+no cap at all.
+
+### Watching the compiler choose
+
+The tag is invisible in the code, but we can make the compiler show it. The
+function below has a type parameter `T` that its arguments do not mention, so
+the compiler must infer `T` from the bound `H: Handler<T>`, and the function
+returns that type's name (`code/examples/ch07_inferred_tags.rs`):
+
+```rust
+{{#include ../../code/examples/ch07_inferred_tags.rs:tag_of}}
+```
+
+```rust
+{{#include ../../code/examples/ch07_inferred_tags.rs:print}}
+```
+
+Before you run it, write down the five tags you expect.
+
+```text
+{{#include ../../code/output/ch07_inferred_tags.txt}}
+```
+
+The names include the crate name (`ch07_inferred_tags`) because `type_name`
+prints full paths. Its exact format is not guaranteed by Rust and could change
+between compiler versions; it is reliable enough for a lesson with a pinned
+compiler. Read the lines one by one: `ping` takes nothing, so its tag is the
+empty tuple. `greet` takes one `User`, so its tag is the one-element tuple
+`(User,)`. `quote` and `quote_pair` have the tags we predicted in step 3. The
+closure takes a `Text` and then a `User`, in that order, and the tag records the
+order.
+
+![How the compiler solves `roll: Handler<?T>`. Only the impl for two arguments matches `roll`'s signature; it fixes the tag and leaves three sub-goals, which all hold.](../images/ch07-solver.svg)
+
+The figure shows the search the compiler performs, for the `roll` handler of
+the next step. It is asked to prove `roll: Handler<?T>`. It considers every impl
+of `Handler`: the impls for zero, one and three to six arguments need a
+function of another arity, and fail at once. The impl for two arguments
+matches, and matching it *computes* `?T = (Arg<u32>, Arg<u32>)`. What remains
+are the impl's other bounds, which become new goals to prove. When they all
+hold, the call compiles. Because exactly one impl could apply, the compiler
+could infer the tag; Chapter 16 calls this *inference by unique candidate* and
+explains what happens when there are two.
+
+## Step 5: extraction that can fail, results that convert
+
+Real extractors fail. A command argument can be missing or malformed; a command
+may be reserved for admins. When an extractor fails, the handler should not run
+at all, and the user should get an explanation. And handlers should not all have
+to return `String`: some have nothing to say.
+
+Three changes do it. First, a reply type and conversions into it
+(`code/examples/ch07_step5_fallible.rs`):
+
+```rust
+{{#include ../../code/examples/ch07_step5_fallible.rs:reply}}
+```
+
+Second, extraction returns a `Result`, and its error is a `Reply`: if an
+extractor fails, *its* reply is the answer to the message. The context becomes
+`&mut Message`, for a reason we will see in a moment:
+
+```rust
+{{#include ../../code/examples/ch07_step5_fallible.rs:message}}
+```
+
+```rust
+{{#include ../../code/examples/ch07_step5_fallible.rs:trait}}
+```
+
+Now an extractor can parse the arguments of a command. `Arg<T>` reads the next
+word after the command and parses it as a `T`; `Arg<u32>` reads a number:
+
+```rust
+{{#include ../../code/examples/ch07_step5_fallible.rs:arg}}
+```
+
+`Arg` *consumes* an argument: it moves the message's cursor forward, so that the
+next `Arg` reads the next word. That is why the context is now `&mut Message`,
+and it means that the order of a handler's parameters is the order in which
+they are extracted. Extractors can also hold no data at all. A *guard* exists
+only to stop the handler:
+
+```rust
+{{#include ../../code/examples/ch07_step5_fallible.rs:admin}}
+```
+
+Third, the macro extracts the arguments one by one and returns the first
+failure, and converts whatever the handler returns into a `Reply`:
+
+```rust
+{{#include ../../code/examples/ch07_step5_fallible.rs:macro}}
+```
+
+The new type parameter `R` is the handler's return type, constrained by
+`R: Into<Reply>`, and it is pinned down by `F: Fn(...) -> R`: unlike argument
+types, the output of `Fn` *is* an associated type (`Fn` returns `FnOnce::Output`),
+so it does not need to be part of the tag. Here are some handlers:
+
+```rust
+{{#include ../../code/examples/ch07_step5_fallible.rs:handlers}}
+```
+
+And six messages. What does each one print? Pay attention to the second and
+third.
+
+```rust
+{{#include ../../code/examples/ch07_step5_fallible.rs:calls}}
+```
+
+```text
+{{#include ../../code/output/ch07_step5_fallible.txt}}
+```
+
+`!roll 2` fails in the second `Arg`: the first one consumed the `2`, and there
+is nothing left. `!roll two 6` fails in the *first* `Arg`, and the second one
+never runs: the early `return` in the macro stops at the first failure. Bob's
+`!shutdown` stops at the `Admin` guard, so the handler's `println!` never runs;
+Ada's goes through. `quiet` returns `()`, which converts into `Reply::Nothing`.
+
+Axum calls the error of an extractor a *rejection*, and handles it exactly like
+this: the first rejection becomes the response, and the handler never runs
+(Chapter 8). Chapter 17 looks at what this ordering of effects means in general.
+
+## Step 6: erasure
+
+The bot must keep its handlers somewhere, by command name, and look them up
+when a message arrives. Every handler has its own type: two function items
+never have the same type (Chapter 5), and every closure has a type of its own.
+A `BTreeMap<String, H>` holds values of one type `H`, so we need to turn every
+handler into a value of one common type. That is *erasure*: forgetting a value's
+precise type and keeping only what we need to do with it. What we need is "call
+it with a message, get a reply", which is the trait object
+`dyn Fn(&mut Message) -> Reply`.
+
+### `Fn` or `FnOnce`?
+
+Before we erase, one more requirement. A message-of-the-day command should be
+as simple as a closure that hands out a string. With the trait as it stands
+(handlers are `Fn`), predict whether this compiles
+(`code/compile_fail/ch07_step6_fn_once.rs`):
+
+```rust
+{{#include ../../code/compile_fail/ch07_step6_fn_once.rs:motd}}
+```
+
+```text
+{{#include ../../code/compile_fail/ch07_step6_fn_once.stderr}}
+```
+
+The error is E0525, and its labels tell the whole story. Under the closure:
+"this closure implements `FnOnce`, not `Fn`", and under `motd` inside it:
+"closure is `FnOnce` because it moves the variable `motd` out of its
+environment". Returning a captured `String` by value gives it away, so the
+closure can run only once. "The requirement to implement `Fn` derives from
+here" points at `dispatch`, and the two notes follow the chain: `dispatch`
+requires `Handler<T>`, and our impl requires `F: Fn() -> String`.
+
+We could tell people to write `move || motd.clone()`. Axum chose differently,
+and so will we: a handler only needs to be `FnOnce`, which every closure is, and
+`Clone`, so that the framework can make a fresh copy for every call and consume
+the copy. Cloning a function item costs nothing (it has no data); cloning a
+closure clones what it captured, which is cheap for small values and can be made
+cheap for large ones with an `Arc`. The trait now takes `self` by value
+(`code/examples/ch07_step6_registry.rs`):
+
+```rust
+{{#include ../../code/examples/ch07_step6_registry.rs:handler}}
+```
+
+`Clone + 'static` became supertraits of `Handler`: every handler can be cloned
+and contains no borrows, so it can be stored for as long as the bot lives.
+
+### The registry
+
+With that, erasure takes one line:
+
+```rust
+{{#include ../../code/examples/ch07_step6_registry.rs:bot}}
+```
+
+`command` is generic over the handler type `H` and its tag `T`. Inside it, both
+are known, and the compiler checks `H: Handler<T>`. The closure
+`move |msg| handler.clone().call(msg)` captures the handler; its own type is
+some anonymous closure type, but it implements `Fn(&mut Message) -> Reply` (it
+only *clones* its capture), so it coerces to `BoxedHandler`. After that line,
+nothing in the map mentions `H` or `T`: all the handlers have the same type, the
+box. This is the last moment the tag exists. It was needed to find the right
+impl, the impl produced the right calling code, and the calling code is now
+inside the boxed closure.
+
+Here is the bot from the beginning of the chapter, and a conversation with it:
+
+```rust
+{{#include ../../code/examples/ch07_step6_registry.rs:register}}
+```
+
+```rust
+{{#include ../../code/examples/ch07_step6_registry.rs:conversation}}
+```
+
+```text
+{{#include ../../code/output/ch07_step6_registry.txt}}
+```
+
+`!motd` works twice: each call consumes a fresh clone of the closure, and so a
+fresh clone of the string. The unknown command and the plain chat line never
+reach a handler.
+
+> [!NOTE]
+> Our `command` does not require `T: 'static`, and the program compiles: the
+> boxed closure captures the handler but no value whose type mentions the tag.
+> Axum's `get` does require `T: 'static`, because axum keeps a value whose type
+> does mention it. Exercise 6 reproduces that requirement, and Chapter 8 shows
+> where axum needs it.
+
+![The four stages of the pattern: a function, its argument types read through a bound, the blanket impl for its arity chosen by the tag, and erasure into one common type.](../images/ch07-pipeline.svg)
+
+## Step 7: shared state
+
+Some commands need data that outlives a single message: a list of quotes, a
+counter, a configuration. The handlers cannot borrow it (they are `'static`),
+and they cannot capture it one by one if it must be shared between commands.
+So the bot will keep shared values and an extractor will hand them out.
+
+The bot stores at most one value per type, in a small map keyed by `TypeId`,
+and every message carries a reference-counted pointer to it
+(`code/examples/ch07_step7_state.rs`):
+
+```rust
+{{#include ../../code/examples/ch07_step7_state.rs:message}}
+```
+
+The extractor `Data<T>` clones the shared value of type `T`. To share something
+mutable, share an `Rc<RefCell<..>>`: the clone is another pointer to the same
+data. `Rest` collects the words that the `Arg`s have not consumed:
+
+```rust
+{{#include ../../code/examples/ch07_step7_state.rs:data}}
+```
+
+The bot gains a field and a method; the rest of it, including `command`, is
+unchanged:
+
+```rust
+{{#include ../../code/examples/ch07_step7_state.rs:bot}}
+```
+
+```rust
+{{#include ../../code/examples/ch07_step7_state.rs:share}}
+```
+
+```rust
+{{#include ../../code/examples/ch07_step7_state.rs:handlers}}
+```
+
+```rust
+{{#include ../../code/examples/ch07_step7_state.rs:register}}
+```
+
+```text
+{{#include ../../code/output/ch07_step7_state.txt}}
+```
+
+`!remember` and `!quote` share the list. `!say` gets the shared prefix. The last
+line is worth a second look: `!count` asks for a shared `u64`, nobody shared
+one, and we only find out *when the command runs*. The type system accepted the
+handler, because `Data<u64>` is an extractor like any other. Axum's
+`Extension<T>` behaves the same way: a missing extension is a rejection at run
+time (in axum 0.8.9, `src/extract/rejection.rs`, `MissingExtension`, with status
+500). Axum's `State<T>` instead makes the state's type part of the router's
+type, so that a handler asking for state the router does not have is a compile
+error; Chapter 8 shows how.
+
+That is the whole framework: about 150 lines, no dependencies, and every
+handler signature you can build from seven extractors and up to six arguments.
+
+## When a handler is rejected
+
+A framework like this is pleasant when it works and puzzling when it does not.
+The three programs below each pass the bot a handler that does not fit, and the
+compiler's messages are worth learning to read now, because axum and Bevy
+produce the same ones. Each program contains a compact copy of the framework,
+with impls for zero to three arguments.
+
+### An argument that is not an extractor
+
+`u32` is not an extractor; `Arg<u32>` is
+(`code/compile_fail/ch07_not_an_extractor.rs`):
+
+```rust
+{{#include ../../code/compile_fail/ch07_not_an_extractor.rs:bad}}
+```
+
+```text
+{{#include ../../code/compile_fail/ch07_not_an_extractor.stderr}}
+```
+
+The message is "the trait bound `fn(u32) -> String {roll}: Handler<_>` is not
+satisfied". The type in backticks is the type of the function item `roll`:
+`fn(u32) -> String` is its signature and `{roll}` its name. The `_` in
+`Handler<_>` is the tag: the compiler could not find one. The `^^^^` label under
+`roll` repeats this; the `--------` label under `dispatch` says that the
+requirement comes from a bound of the function being called; and the note shows
+that bound, `H: Handler<T>`.
+
+What the diagnostic does not say is *which* argument is wrong, or why. From the
+compiler's point of view there is no "right impl with one bad argument": it
+tried every impl of `Handler`, none of them applied, and it reports the goal it
+could not prove. For a handler with five arguments, finding the bad one is up to
+you. Chapter 18 shows how to make the compiler check one argument at a time.
+
+### Too many arguments
+
+Every argument of this handler is an extractor, but there are four of them, and
+this copy of the framework stops at three
+(`code/compile_fail/ch07_too_many_arguments.rs`):
+
+```rust
+{{#include ../../code/compile_fail/ch07_too_many_arguments.rs:bad}}
+```
+
+```text
+{{#include ../../code/compile_fail/ch07_too_many_arguments.stderr}}
+```
+
+Compare it with the previous one: it is the same message, word for word, with a
+different function type. The arity cap and a bad argument look identical. When
+you see this error with a long handler, count its arguments.
+
+### A handler that is not `Clone`
+
+This closure captures a value whose type is not `Clone`
+(`code/compile_fail/ch07_not_clone.rs`):
+
+```rust
+{{#include ../../code/compile_fail/ch07_not_clone.rs:bad}}
+```
+
+```text
+{{#include ../../code/compile_fail/ch07_not_clone.stderr}}
+```
+
+This time the compiler is much more specific. The message names the failing
+bound: "`Greeting: Clone` is not satisfied in `{closure@...}`". A closure is
+`Clone` exactly when everything it captures is, so the closure is not `Clone`
+because `Greeting` is not; the first note points at the closure that captures
+it. The second note is the interesting one: "required for `{closure@...}` to
+implement `Handler<(Text,)>`". The tag is no longer `_`. The closure's signature
+selected the impl for one argument, every other bound of that impl held, and so
+the compiler could single out the one bound that failed, `Clone`, and even point
+into our macro at the line that introduced it. The final `help` suggests the
+obvious fix. The other fix, when the captured value cannot or should not be
+cloned, is to capture an `Arc` of it.
+
+rustc does not always manage to pick one impl and one failing bound, as the
+first two programs show; when it does, as here, the diagnostic is excellent.
+Chapter 18 shows how library authors help it with
+`#[diagnostic::on_unimplemented]` and `#[diagnostic::do_not_recommend]`.
+
+## The pattern, stated
+
+We built a framework; now we can name its parts. The *tuple-dispatch pattern*
+has five:
+
+1. **A context**: the value all arguments come from (here `Message`).
+2. **An extractor trait**: a way to build a value from the context, which may
+   fail, and whose error is already the output of the whole call
+   (`FromMessage`, returning `Result<Self, Reply>`).
+3. **A handler trait with a tag**: `Handler<T>`, where `T` is inferred from the
+   handler's signature and appears in no method.
+4. **One blanket impl per arity**, generated by a macro, each saying: a function
+   (or closure) whose arguments are all extractors and whose result converts
+   into the output is a handler, with the tuple of its argument types as its
+   tag.
+5. **Erasure at registration**: the generic method that accepts handlers is the
+   last place where the handler's type and tag are known; it turns the handler
+   into a value of one common type.
+
+The impls of step 6 can be written as one rule per arity. Read it as "if
+everything above the line holds, what is below the line holds":
+
+```text
+F: FnOnce(A1, …, An) → R        A1: FromMessage  …  An: FromMessage
+R: Into<Reply>                  F: Clone + 'static
+──────────────────────────────────────────────────────────────────── (0 ≤ n ≤ 6)
+F: Handler<(A1, …, An)>
+```
+
+The compiler uses such rules backwards, from the bottom up, as the solver figure
+showed: given a goal `roll: Handler<?T>`, it looks for the rules whose
+conclusion can match, reads `n` and the `Ai` off `roll`'s signature, fills in
+`?T`, and turns the premises into new goals. Chapter 16 takes this reading
+seriously and shows that the trait system is, quite literally, a small logic
+programming language.
+
+## How libraries choose the tag
+
+Every framework in this book has the same five parts. They differ mostly in
+the context, the extractor traits, and the shape of the tag. The tag must keep
+the arities apart, and it can carry more information when the framework needs
+it:
+
+| Library | Handler trait | Tag for a handler of `(A, B)` | Chapter |
+|---|---|---|---|
+| this chapter | `Handler<T>` | `(A, B)` | 7 |
+| axum 0.8.9 | `Handler<T, S>` | `(M, A, B)`, where `M` says how `B` is extracted | 8 |
+| Actix Web 4.17.0 | `Handler<Args>` | `(A, B)` | 9 |
+| Bevy 0.20.0 | `SystemParamFunction<Marker>` | `fn(A, B) -> Out` | 11 |
+| the curried variant | `Curried<M>` | a nested chain, one link per argument | 15 |
+
+Axum adds a *marker* `M` to its tags because its last argument can be extracted
+in two different ways; Chapter 8 explains why that needs a type of its own.
+Bevy uses a function-pointer type as the tag (exercise 4 shows that it keeps the
+arities apart just as well), and Chapter 11 explains what else it gets from it.
+Chapter 15 removes the arity cap by giving up tuples altogether.
+
+## Common confusions
+
+- **"The tag is stored somewhere."** It is not. `T` in `Handler<T>` is a type
+  parameter of the trait; the impls never create a value of it, and erasure
+  forgets it. It exists only while the compiler checks the call to `command`.
+- **"Users have to write the tag."** They never do. A generic method like
+  `command<T, H: Handler<T>>` leaves `T` to inference, and the bound determines
+  it. If you find yourself writing a turbofish to name a tag, something is
+  ambiguous (Chapter 16).
+- **"Parameter order does not matter."** With extractors that consume part of
+  the context, like `Arg`, it does: arguments are extracted left to right, and
+  the first failure ends the call.
+- **"A handler that takes a pair is the same as one that takes two
+  arguments."** They are different functions with different tags, `((A, B),)`
+  and `(A, B)`, matched by different impls.
+- **"Calling `.call` on a function item is fine."** It works, but the compiler
+  warns that the unstable `call` method of the `Fn` traits may one day take its
+  place. Call `Handler::call(&f, msg)`, or go through a generic function as
+  `dispatch` does (`code/compile_fail/ch07_call_name_collision.rs` turns the
+  warning into an error to show it).
+- **"The closure captures the whole struct."** Since edition 2021, a closure
+  captures only the parts of a variable it uses. A closure that uses
+  `greeting.0` captures that `String`, which is `Clone`, and is `Clone` itself;
+  the closure in `ch07_not_clone.rs` calls a method on `greeting`, so it
+  captures the whole value.
+
+## Summary
+
+- A framework that accepts "any function whose arguments it can supply" has a
+  context, an extractor trait, a handler trait with a tag, one blanket impl per
+  arity, and an erasure step.
+- An impl may not have a type parameter that its header does not determine
+  (E0207). The argument types of a function are not determined by its type, so
+  they must appear in the trait: that parameter is the tag.
+- The compiler infers the tag from the handler's signature, because only one
+  impl can apply. You can print it with a helper like `tag_of`.
+- Two blanket impls whose tags can unify are kept apart only by facts about
+  other traits, and a later impl can break them (E0119). Tags of different
+  shapes, such as tuples of different lengths, are apart by construction.
+- A macro writes the impls for every arity; the cap is a choice (16 in axum and
+  Bevy).
+- Fallible extraction returns the output type as its error, and the first
+  failure short-circuits the call. Results convert into one output type.
+- Handlers taken as `FnOnce + Clone + 'static` can be cloned and consumed once
+  per call, which accepts the most closures. Erasure into a boxed closure
+  happens at registration, the last place where the handler's type and tag are
+  known.
+- When no impl applies, the compiler reports the unproved goal
+  (`F: Handler<_>`); when it can single out one impl, it reports the failing
+  bound.
+
+## Exercises
+
+1. Write an extractor `Mention` that yields the first word of the message that
+   starts with `@` (without the `@`), and fails with an error reply when there
+   is none. Use it in a `!poke` command that answers "ada pokes bob".
+   *Hint:* `split_whitespace`, `find_map` and `strip_prefix` do most of the
+   work; the shared framework of the solutions is in `code/examples/ch07_bot/`.
+2. Predict the tags of these three handlers of the finished bot, then check
+   with `tag_of`: the closure `|User(u): User, Arg(n): Arg<u8>| ...`, a
+   function `remember(User, Rest, Data<u32>)`, and the closure `|| "hi"`.
+   *Hint:* the tag is the tuple of the argument types, in order, and the return
+   type is not part of it.
+3. Instead of seven invocations of `impl_handler!`, write a macro `impl_all!`
+   that generates the impls for zero to eight arguments from one invocation,
+   `impl_all!([] A1 A2 A3 A4 A5 A6 A7 A8)`.
+   *Hint:* a recursive `macro_rules!` with two rules: one for an empty list of
+   remaining names, and one that emits an impl for the names done so far and
+   moves the next name into that list.
+4. Replace the tuple tags with Bevy-style tags: implement `Handler<fn(A1, A2)>`
+   instead of `Handler<(A1, A2)>`, keeping the tuple extractor. Does it compile?
+   What are the tags of `quote` and `quote_pair` now?
+   *Hint:* `fn(X)` and `fn(X, Y)` are function-pointer types with different
+   numbers of parameters.
+5. Let handlers return `Result<T, String>`, where `Ok` is replied as usual and
+   `Err` becomes an error reply. Write a `!div a b` command that refuses to
+   divide by zero.
+   *Hint:* one more `From` impl for `Reply`; it does not overlap the others.
+6. Our `command` has no `T: 'static`, but axum's `get` does. Write a function
+   `erase<T, H: Handler<T>>(handler: H) -> BoxedHandler` that first wraps the
+   handler in a struct `Service<H, T>` holding `PhantomData<fn() -> T>` (as
+   axum's `HandlerService` does), then boxes a closure that calls it. Predict
+   the error, then fix it.
+   *Hint:* a `Box<dyn Fn(..)>` with no lifetime written means
+   `Box<dyn Fn(..) + 'static>`, and the closure now owns a value whose type
+   mentions `T`.

@@ -1,0 +1,23 @@
+error[E0277]: the trait bound `Option<u32>: Extract` is not satisfied
+  --> compile_fail/ch18_with_do_not_recommend.rs:49:14
+   |
+49 |     register(show);
+   |              ^^^^ the trait `Extract` is not implemented for `Option<u32>`
+   |
+help: the trait `Extract` is implemented for `Method`
+  --> compile_fail/ch18_with_do_not_recommend.rs:13:1
+   |
+13 | impl Extract for Method {
+   | ^^^^^^^^^^^^^^^^^^^^^^^
+note: required for `fn(Option<u32>) {show}` to implement `Handler<(Option<u32>,)>`
+  --> compile_fail/ch18_with_do_not_recommend.rs:33:21
+   |
+33 | impl<F, A: Extract> Handler<(A,)> for F
+   |            -------  ^^^^^^^^^^^^^     ^
+   |            |
+   |            unsatisfied trait bound introduced here
+note: required by a bound in `register`
+  --> compile_fail/ch18_with_do_not_recommend.rs:43:23
+   |
+43 | pub fn register<T, H: Handler<T>>(_: H) {}
+   |                       ^^^^^^^^^^ required by this bound in `register`

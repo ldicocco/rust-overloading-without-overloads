@@ -1,0 +1,5 @@
+f has type ch01_fn_items_are_values::double (0 bytes)
+g has type ch01_fn_items_are_values::square (0 bytes)
+p has type fn(i32) -> i32 (8 bytes)
+double(7), square(7) = [14, 49]
+add_one has type ch01_fn_items_are_values::main::{{closure}} (0 bytes)

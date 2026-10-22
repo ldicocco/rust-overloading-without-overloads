@@ -1,0 +1,2 @@
+["ch06_local_negative_reasoning::Position"]
+["ch06_local_negative_reasoning::Position", "ch06_local_negative_reasoning::Velocity", "ch06_local_negative_reasoning::Health"]

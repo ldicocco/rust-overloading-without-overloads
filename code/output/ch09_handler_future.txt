@@ -1,0 +1,6 @@
+hello()      returns ch09_handler_future::hello::{{closure}}
+word_count() returns ch09_handler_future::word_count::{{closure}}
+Handler::Future of hello:      core::pin::Pin<alloc::boxed::Box<dyn core::future::future::Future<Output = mini_axum::http::Response> + core::marker::Send>>
+Handler::Future of word_count: core::pin::Pin<alloc::boxed::Box<dyn core::future::future::Future<Output = mini_axum::http::Response> + core::marker::Send>>
+Handler::Future of "pong":     core::future::ready::Ready<mini_axum::http::Response>
+calling the handler by hand: 200 4

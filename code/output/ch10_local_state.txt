@@ -1,0 +1,6 @@
+counter has run 1 time(s)
+history: log had 1 line(s), previously None
+counter has run 1 time(s)
+counter has run 2 time(s)
+history: log had 4 line(s), previously Some(1)
+counter has run 2 time(s)

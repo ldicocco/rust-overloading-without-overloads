@@ -1,0 +1,4 @@
+/a token=true  -> 200 token secret, still there: false ran: TakeToken, HasToken
+/b token=true  -> 200 token secret, still there: true  ran: HasToken, TakeToken
+/a token=false -> 401 no token                         ran: TakeToken
+/b token=false -> 401 no token                         ran: HasToken, TakeToken

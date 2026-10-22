@@ -1,0 +1,5 @@
+i32:        true
+&str:       true
+String:     false
+(u8, char): true
+Vec<u8>:    false

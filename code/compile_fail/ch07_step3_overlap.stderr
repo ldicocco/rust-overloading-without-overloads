@@ -1,0 +1,15 @@
+error[E0119]: conflicting implementations of trait `Handler<(_, _)>`
+  --> compile_fail/ch07_step3_overlap.rs:35:1
+   |
+25 | / impl<F, A> Handler<A> for F
+26 | | where
+27 | |     F: Fn(A) -> String,
+28 | |     A: FromMessage,
+   | |___________________- first implementation here
+...
+35 | / impl<F, A, B> Handler<(A, B)> for F
+36 | | where
+37 | |     F: Fn(A, B) -> String,
+38 | |     A: FromMessage,
+39 | |     B: FromMessage,
+   | |___________________^ conflicting implementation

@@ -1,0 +1,3 @@
+/files/docs/book/ch15.md   -> file docs/book/ch15.md
+/files                     -> file 
+/other                     -> 404 not found

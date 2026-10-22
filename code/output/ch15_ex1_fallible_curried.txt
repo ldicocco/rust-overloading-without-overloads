@@ -1,0 +1,3 @@
+Ok(5)
+Err("0 is not positive")
+Err("missing argument #2")

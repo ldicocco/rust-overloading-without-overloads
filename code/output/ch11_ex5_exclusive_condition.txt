@@ -1,0 +1,5 @@
+after run 1: score = 1
+after run 2: score = 2
+after run 3: score = 3
+after run 4: score = 3
+after run 5: score = 3

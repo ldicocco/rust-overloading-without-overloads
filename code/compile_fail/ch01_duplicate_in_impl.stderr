@@ -1,0 +1,17 @@
+error[E0201]: duplicate definitions with name `scale`:
+  --> compile_fail/ch01_duplicate_in_impl.rs:21:5
+   |
+11 |       fn scale(&mut self, k: f64);
+   |       ---------------------------- item in trait
+...
+16 | /     fn scale(&mut self, k: f64) {
+17 | |         self.w *= k;
+18 | |         self.h *= k;
+19 | |     }
+   | |_____- previous definition here
+20 |
+21 | /     fn scale(&mut self, kw: f64, kh: f64) {
+22 | |         self.w *= kw;
+23 | |         self.h *= kh;
+24 | |     }
+   | |_____^ duplicate definition

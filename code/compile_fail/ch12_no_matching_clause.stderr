@@ -1,0 +1,64 @@
+error[E0277]: `describe` has no overload for the arguments `({float},)`
+  --> compile_fail/ch12_no_matching_clause.rs:15:5
+   |
+15 |     ov!(describe(1.5))
+   |     ^^^^^^^^^^^^^^^^^^
+   |     |
+   |     no overload of `describe` takes these arguments
+   |     required by a bound introduced by this call
+   |
+help: the trait `Overload<({float},)>` is not implemented for `describe`
+  --> compile_fail/ch12_no_matching_clause.rs:6:1
+   |
+ 6 | / overload! {
+ 7 | |     pub fn describe {
+ 8 | |         (n: i32) -> String { format!("int {n}") }
+ 9 | |         (s: &str) -> String { format!("str {s}") }
+10 | |     }
+11 | | }
+   | |_^
+help: `describe` implements trait `Overload<Args>`
+  --> compile_fail/ch12_no_matching_clause.rs:6:1
+   |
+ 6 | / overload! {
+ 7 | |     pub fn describe {
+ 8 | |         (n: i32) -> String { format!("int {n}") }
+ 9 | |         (s: &str) -> String { format!("str {s}") }
+10 | |     }
+11 | | }
+   | | ^
+   | | |
+   | |_`Overload<(&str,)>`
+   |   `Overload<(i32,)>`
+   = note: this error originates in the macro `ov` which comes from the expansion of the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: `describe` has no overload for the arguments `({float},)`
+  --> compile_fail/ch12_no_matching_clause.rs:15:5
+   |
+15 |     ov!(describe(1.5))
+   |     ^^^^^^^^^^^^^^^^^^ no overload of `describe` takes these arguments
+   |
+help: the trait `Overload<({float},)>` is not implemented for `describe`
+  --> compile_fail/ch12_no_matching_clause.rs:6:1
+   |
+ 6 | / overload! {
+ 7 | |     pub fn describe {
+ 8 | |         (n: i32) -> String { format!("int {n}") }
+ 9 | |         (s: &str) -> String { format!("str {s}") }
+10 | |     }
+11 | | }
+   | |_^
+help: `describe` implements trait `Overload<Args>`
+  --> compile_fail/ch12_no_matching_clause.rs:6:1
+   |
+ 6 | / overload! {
+ 7 | |     pub fn describe {
+ 8 | |         (n: i32) -> String { format!("int {n}") }
+ 9 | |         (s: &str) -> String { format!("str {s}") }
+10 | |     }
+11 | | }
+   | | ^
+   | | |
+   | |_`Overload<(&str,)>`
+   |   `Overload<(i32,)>`
+   = note: this error originates in the macro `ov` which comes from the expansion of the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)

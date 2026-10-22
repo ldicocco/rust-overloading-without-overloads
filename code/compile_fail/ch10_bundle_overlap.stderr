@@ -1,0 +1,8 @@
+error[E0119]: conflicting implementations of trait `Bundle` for type `(_, _)`
+  --> compile_fail/ch10_bundle_overlap.rs:18:1
+   |
+13 | impl<C: 'static> Bundle for C {
+   | ----------------------------- first implementation here
+...
+18 | impl<A: Bundle, B: Bundle> Bundle for (A, B) {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation for `(_, _)`

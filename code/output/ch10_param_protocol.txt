@@ -1,0 +1,7 @@
+may run alongside a reader of Time: true
+may run alongside a writer of Time: false
+run 1: time = 0.5, count = 1
+run 2: time = 0.5, count = 2
+run 3: time = 0.5, count = 3
+(mini_bevy::param::Res<'_, ch10_param_protocol::Time>, mini_bevy::param::Local<'_, u32>)
+(mini_bevy::param::Res<'_, ch10_param_protocol::Time>, mini_bevy::param::Local<'_, u32>)

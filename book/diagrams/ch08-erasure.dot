@@ -1,0 +1,19 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.4];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  h   [label="greet: fn(State<AppState>, Path<String>) → impl Future\nits own type H", fillcolor="#ffedd5", color="#c2410c"];
+  g   [label="get(greet)\nH: Handler<T, S> holds with\nT = (ViaParts, State<AppState>, Path<String>)", fillcolor="#dbeafe", color="#1d4ed8"];
+  b   [label="BoxedIntoRoute<AppState>\nthe handler + into_route: fn(H, S) → Route\n(no H, no T in the type)", fillcolor="#dcfce7", color="#15803d"];
+  r   [label="Router<AppState>\nevery route still waits for the state", fillcolor="#f1f5f9", color="#475569"];
+  w   [label="with_state(state)\ninto_route(handler, state):\nHandlerService<H, T, AppState> → Route", fillcolor="#dbeafe", color="#1d4ed8"];
+  d   [label="Router<()>\nRoute: Arc<dyn Fn(Request) → boxed future>\n(no H, no T, no S)", fillcolor="#dcfce7", color="#15803d"];
+
+  h -> g [label="  infer T"];
+  g -> b [label="  erase H and T"];
+  b -> r [label="  route(..)"];
+  r -> w;
+  w -> d [label="  erase S"];
+}

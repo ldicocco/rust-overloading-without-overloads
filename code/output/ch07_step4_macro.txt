@@ -1,0 +1,4 @@
+pong
+hello, ada
+ada said: hi there
+#general <ada> hi there

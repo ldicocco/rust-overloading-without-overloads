@@ -1,0 +1,5 @@
+HCons(1, HCons("two", HCons(3.0, HCons('x', HNil))))
+HCons<i32, HCons<&str, HCons<f64, HCons<char, HNil>>>>
+HCons(true, HNil)
+(1, "two", 3.0, 'x')
+("only",)

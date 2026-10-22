@@ -1,0 +1,7 @@
+GET /health      -> 200 ok
+POST /notes      -> 201 note 0
+POST /notes      -> 201 note 1
+GET /notes       -> 200 buy milk, call Ada
+GET /notes/1     -> 200 call Ada
+GET /notes/7     -> 404 no such note
+GET /version     -> 200 0.1.0

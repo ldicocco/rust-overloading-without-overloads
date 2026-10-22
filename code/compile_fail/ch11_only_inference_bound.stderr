@@ -1,0 +1,38 @@
+error[E0308]: arguments to this function are incorrect
+  --> compile_fail/ch11_only_inference_bound.rs:23:9
+   |
+13 | impl<Func, P0: SystemParam, P1: SystemParam> ParamFunction<fn(P0, P1)> for Func
+   |            --               -- expected this type parameter
+   |            |
+   |            expected this type parameter
+...
+23 |         call_inner(self, p0, p1)
+   |         ^^^^^^^^^^
+   |
+note: expected type parameter `P0`, found associated type
+  --> compile_fail/ch11_only_inference_bound.rs:23:26
+   |
+23 |         call_inner(self, p0, p1)
+   |                          ^^
+   = note: expected type parameter `P0`
+             found associated type `<P0 as SystemParam>::Item<'_, '_>`
+note: expected type parameter `P1`, found associated type
+  --> compile_fail/ch11_only_inference_bound.rs:23:30
+   |
+23 |         call_inner(self, p0, p1)
+   |                              ^^
+   = note: expected type parameter `P1`
+             found associated type `<P1 as SystemParam>::Item<'_, '_>`
+note: function defined here
+  --> compile_fail/ch11_only_inference_bound.rs:19:12
+   |
+19 |         fn call_inner<A, B>(mut f: impl FnMut(A, B), a: A, b: B) {
+   |            ^^^^^^^^^^                                ----  ----
+help: consider further restricting this bound
+   |
+13 | impl<Func, P0: SystemParam<Item<'_, '_> = P0>, P1: SystemParam> ParamFunction<fn(P0, P1)> for Func
+   |                           +++++++++++++++++++
+help: consider further restricting this bound
+   |
+13 | impl<Func, P0: SystemParam, P1: SystemParam<Item<'_, '_> = P1>> ParamFunction<fn(P0, P1)> for Func
+   |                                            +++++++++++++++++++

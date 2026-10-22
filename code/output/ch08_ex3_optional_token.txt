@@ -1,0 +1,3 @@
+200 token abc123
+200 anonymous
+400 malformed authorization header

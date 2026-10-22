@@ -1,0 +1,3 @@
+json({})
+toml(a = 1)
+toml(b = 2)

@@ -1,0 +1,3 @@
+Show(Option<Vec<i32>>)       by Show(Option<T>) if Show(T)
+  Show(Vec<i32>)             by Show(Vec<T>) if Show(T)
+    Show(i32)                by Show(i32)

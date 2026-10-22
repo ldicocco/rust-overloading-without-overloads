@@ -1,0 +1,25 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_without {
+    label="without a tag"; fontname="Helvetica"; fontsize=11; color="#cbd5e1"; style="rounded";
+    a1 [label="impl Handler for F\nwhere F: Fn(u8)", fillcolor="#dbeafe", color="#1d4ed8"];
+    a2 [label="impl Handler for F\nwhere F: Fn(u8, u8)", fillcolor="#dbeafe", color="#1d4ed8"];
+    ax [label="same head  F: Handler\n→ overlap, E0119", fillcolor="#fee2e2", color="#b91c1c"];
+    a1 -> ax; a2 -> ax;
+  }
+
+  subgraph cluster_with {
+    label="with a tag"; fontname="Helvetica"; fontsize=11; color="#cbd5e1"; style="rounded";
+    b1 [label="impl Handler<(u8,)> for F\nwhere F: Fn(u8)", fillcolor="#dbeafe", color="#1d4ed8"];
+    b2 [label="impl Handler<(u8, u8)> for F\nwhere F: Fn(u8, u8)", fillcolor="#dbeafe", color="#1d4ed8"];
+    goal [label="goal  one: Handler<?T>", fillcolor="#ffedd5", color="#c2410c"];
+    ok [label="only the first can apply\n→ ?T = (u8,)", fillcolor="#dcfce7", color="#15803d"];
+    goal -> b1 [label=" heads unify"];
+    goal -> b2 [label=" heads unify,\n bound fails", style=dashed];
+    b1 -> ok;
+  }
+}

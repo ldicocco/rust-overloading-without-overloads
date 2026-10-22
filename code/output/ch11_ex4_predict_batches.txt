@@ -1,0 +1,3 @@
+batch 0: regenerate | repair
+batch 1: harden | count
+batch 2: tune

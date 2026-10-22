@@ -1,0 +1,5 @@
+error[E0207]: the type parameter `A` is not constrained by the impl trait, self type, or predicates
+ --> compile_fail/ch06_unconstrained.rs:9:9
+  |
+9 | impl<F, A> Handler for F
+  |         ^ unconstrained type parameter

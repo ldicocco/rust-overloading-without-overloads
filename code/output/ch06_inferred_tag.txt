@@ -1,0 +1,5 @@
+square: tag (u8,)
+greet:  tag (alloc::string::String, bool)
+Some("144")
+Some("HELLO, ADA!")
+None

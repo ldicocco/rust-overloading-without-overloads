@@ -1,0 +1,8 @@
+error[E0119]: conflicting implementations of trait `Describe`
+  --> compile_fail/ch04_overlapping_bounds.rs:17:1
+   |
+11 | impl<T: Display> Describe for T {
+   | ------------------------------- first implementation here
+...
+17 | impl<T: Debug> Describe for T {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation

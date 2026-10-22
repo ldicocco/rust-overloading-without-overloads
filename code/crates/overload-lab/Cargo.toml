@@ -1,0 +1,12 @@
+# The reusable constructions of *Overloading Without Overloads*: named overload
+# sets (`overload!`, `ov!`, `#[overloads]`), a framework generator
+# (`extractor_framework!`) and the arity macros of `overload-macros`.
+[package]
+name = "overload-lab"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+overload-macros = { path = "../overload-macros" }

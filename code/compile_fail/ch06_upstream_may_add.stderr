@@ -1,0 +1,10 @@
+error[E0119]: conflicting implementations of trait `Describe` for type `(_, _)`
+  --> compile_fail/ch06_upstream_may_add.rs:18:1
+   |
+12 | impl<T: Display> Describe for T {
+   | ------------------------------- first implementation here
+...
+18 | impl<A: Describe, B: Describe> Describe for (A, B) {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation for `(_, _)`
+   |
+   = note: upstream crates may add a new impl of trait `std::fmt::Display` for type `(_, _)` in future versions

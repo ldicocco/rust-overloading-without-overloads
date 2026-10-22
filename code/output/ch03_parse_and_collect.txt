@@ -1,0 +1,7 @@
+42 42.0 42 10.0.0.42 Err(ParseIntError { kind: PosOverflow })
+9 words, 8 distinct
+initials: tqbfjotld
+lengths: {"brown": 5, "dog": 3, "fox": 3, "jumps": 5, "lazy": 4, "over": 4, "quick": 5, "the": 3}
+Ok([1, 2, 3])
+Err(ParseIntError { kind: InvalidDigit })
+0 "" [] (false, None)

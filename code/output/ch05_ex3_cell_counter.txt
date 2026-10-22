@@ -1,0 +1,2 @@
+sum of the two calls: 3
+count afterwards:     2

@@ -1,0 +1,27 @@
+error[E0277]: the trait bound `{float}: Show` is not satisfied
+  --> compile_fail/ch16_failed_proof.rs:37:11
+   |
+37 |     print(&vec![(1, 2.5)])
+   |     ----- ^^^^^^^^^^^^^^^ the trait `Show` is not implemented for `{float}`
+   |     |
+   |     required by a bound introduced by this call
+   |
+help: the trait `Show` is implemented for `i32`
+  --> compile_fail/ch16_failed_proof.rs:11:1
+   |
+11 | impl Show for i32 {
+   | ^^^^^^^^^^^^^^^^^
+note: required for `(i32, {float})` to implement `Show`
+  --> compile_fail/ch16_failed_proof.rs:24:24
+   |
+24 | impl<A: Show, B: Show> Show for (A, B) {
+   |                  ----  ^^^^     ^^^^^^
+   |                  |
+   |                  unsatisfied trait bound introduced here
+   = note: 1 redundant requirement hidden
+   = note: required for `Vec<(i32, {float})>` to implement `Show`
+note: required by a bound in `print`
+  --> compile_fail/ch16_failed_proof.rs:32:13
+   |
+32 | fn print<T: Show>(value: &T) -> String {
+   |             ^^^^ required by this bound in `print`

@@ -1,0 +1,5 @@
+system: parse -> check -> record
+run once: -1
+log: value = 42
+log: not a number: "forty-two"
+log: value = 0

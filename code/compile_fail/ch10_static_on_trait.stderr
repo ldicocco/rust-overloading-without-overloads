@@ -1,0 +1,21 @@
+error: incompatible lifetime on type
+  --> compile_fail/ch10_static_on_trait.rs:17:25
+   |
+17 | pub fn movement(_query: Query<&Position>) {}
+   |                         ^^^^^^^^^^^^^^^^
+   |
+note: because this has an unmet lifetime requirement
+  --> compile_fail/ch10_static_on_trait.rs:13:21
+   |
+13 | pub struct Query<D: QueryData>(PhantomData<D>);
+   |                     ^^^^^^^^^ introduces a `'static` lifetime requirement
+note: the anonymous lifetime defined here...
+  --> compile_fail/ch10_static_on_trait.rs:17:31
+   |
+17 | pub fn movement(_query: Query<&Position>) {}
+   |                               ^^^^^^^^^
+note: ...does not necessarily outlive the static lifetime introduced by the compatible `impl`
+  --> compile_fail/ch10_static_on_trait.rs:11:1
+   |
+11 | impl<T: 'static> QueryData for &'static T {}
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

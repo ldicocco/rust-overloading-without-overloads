@@ -1,0 +1,10 @@
+error[E0618]: expected function, found `&mut Func`
+  --> compile_fail/ch11_direct_call.rs:20:9
+   |
+18 |     fn run(&mut self, param: SystemParamItem<'_, '_, (P0, P1)>) {
+   |            --------- `self` has type `&mut Func`
+19 |         let (p0, p1) = param;
+20 |         self(p0, p1)
+   |         ^^^^--------
+   |         |
+   |         call expression requires function

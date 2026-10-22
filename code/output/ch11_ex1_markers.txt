@@ -1,0 +1,2 @@
+scaled:  (IsFunctionSystem, (HasSystemInput, fn(In<u32>, Res<'_, Time>) -> u32))
+closure: (IsFunctionSystem, fn(ResMut<'_, Score>))

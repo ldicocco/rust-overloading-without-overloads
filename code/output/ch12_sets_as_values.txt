@@ -1,0 +1,4 @@
+["bool true", "bool true"]
+int 1 / str "one"
+INT 2! / STR TWO!
+["str \"a\"", "str \"b\""]

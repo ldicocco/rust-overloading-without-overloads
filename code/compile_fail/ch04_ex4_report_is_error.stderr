@@ -1,0 +1,8 @@
+error[E0119]: conflicting implementations of trait `From<Report>` for type `Report`
+  --> compile_fail/ch04_ex4_report_is_error.rs:22:1
+   |
+22 | impl<E: Error> From<E> for Report {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: conflicting implementation in crate `core`:
+           - impl<T> From<T> for T;

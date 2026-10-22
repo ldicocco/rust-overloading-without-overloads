@@ -1,0 +1,22 @@
+error[E0277]: the trait bound `String: From<i64>` is not satisfied
+  --> compile_fail/ch14_ex5_check_output.rs:40:5
+   |
+40 |     assert_output(&double);
+   |     ^^^^^^^^^^^^^^^^^^^^^^ the trait `From<i64>` is not implemented for `String`
+   |
+   = help: `String` implements trait `From<T>`:
+             From<&String>
+             From<&mut str>
+             From<&str>
+             From<Box<str>>
+             From<Cow<'_, str>>
+             From<char>
+   = note: required for `i64` to implement `Into<String>`
+note: required by a bound in `assert_output`
+  --> compile_fail/ch14_ex5_check_output.rs:31:8
+   |
+28 | fn assert_output<F, A, R>(_: &F)
+   |    ------------- required by a bound in this function
+...
+31 |     R: Into<String>,
+   |        ^^^^^^^^^^^^ required by this bound in `assert_output`

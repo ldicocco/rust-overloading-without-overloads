@@ -1,0 +1,6 @@
+Entity(0) ant at 0.5
+Entity(1) rock at 5.0
+Entity(2) bee at 3.0
+Entity(0) ant at 1.5
+Entity(1) rock at 5.0
+Entity(2) bee at 7.0

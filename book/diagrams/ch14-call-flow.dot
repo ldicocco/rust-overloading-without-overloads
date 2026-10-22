@@ -1,0 +1,27 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.4, rankdir=TB];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  subgraph cluster_static {
+    label="once, at registration"; fontname="Helvetica"; fontsize=11; color="#1d4ed8"; style="rounded";
+    reg   [label="cli.command(\"show\", show)", fillcolor="#dbeafe", color="#1d4ed8"];
+    tag   [label="show: CliHandler<(Arg<u32>, Opt<Base>)>\ntag inferred", fillcolor="#dbeafe", color="#1d4ed8"];
+    boxed [label="into_boxed: Box<dyn Fn(&mut CliCtx) → Reply>\ntype and tag erased", fillcolor="#dcfce7", color="#15803d"];
+    reg -> tag -> boxed;
+  }
+
+  subgraph cluster_dynamic {
+    label="every call"; fontname="Helvetica"; fontsize=11; color="#c2410c"; style="rounded";
+    run   [label="cli.run(\"show 255 --base=16\")", fillcolor="#ffedd5", color="#c2410c"];
+    look  [label="parse, look up \"show\"", fillcolor="#ffedd5", color="#c2410c"];
+    a1    [label="Arg<u32>::extract: 255, cursor 0 → 1", fillcolor="#ffedd5", color="#c2410c"];
+    a2    [label="Opt<Base>::extract: 16", fillcolor="#ffedd5", color="#c2410c"];
+    body  [label="show(Arg(255), Opt(16)) → Some(\"ff\")", fillcolor="#ffedd5", color="#c2410c"];
+    out   [label="Into<Reply>: ok \"ff\"", fillcolor="#ffedd5", color="#c2410c"];
+    run -> look -> a1 -> a2 -> body -> out;
+  }
+
+  boxed -> look [style=dashed, label="stored in the map"];
+}

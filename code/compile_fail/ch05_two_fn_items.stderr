@@ -1,0 +1,12 @@
+error[E0308]: mismatched types
+  --> compile_fail/ch05_two_fn_items.rs:14:10
+   |
+13 |     let mut op = double;
+   |                  ------ expected due to this value
+14 |     op = triple;
+   |          ^^^^^^ expected fn item, found a different fn item
+   |
+   = note: expected fn item `fn(_) -> _ {double}`
+              found fn item `fn(_) -> _ {triple}`
+   = note: different fn items have unique types, even if their signatures are the same
+   = help: consider casting both fn items to fn pointers using `as fn(i32) -> i32`

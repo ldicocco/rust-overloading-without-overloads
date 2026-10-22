@@ -1,0 +1,64 @@
+error[E0277]: `small` has no overload for the arguments `(i32,)`
+  --> compile_fail/ch12_literal_fallback.rs:15:5
+   |
+15 |     ov!(small(7))
+   |     ^^^^^^^^^^^^^
+   |     |
+   |     no overload of `small` takes these arguments
+   |     required by a bound introduced by this call
+   |
+help: the trait `Overload<(i32,)>` is not implemented for `small`
+  --> compile_fail/ch12_literal_fallback.rs:7:1
+   |
+ 7 | / overload! {
+ 8 | |     pub fn small {
+ 9 | |         (n: u8) -> String { format!("u8 {n}") }
+10 | |         (n: i64) -> String { format!("i64 {n}") }
+11 | |     }
+12 | | }
+   | |_^
+help: `small` implements trait `Overload<Args>`
+  --> compile_fail/ch12_literal_fallback.rs:7:1
+   |
+ 7 | / overload! {
+ 8 | |     pub fn small {
+ 9 | |         (n: u8) -> String { format!("u8 {n}") }
+10 | |         (n: i64) -> String { format!("i64 {n}") }
+11 | |     }
+12 | | }
+   | | ^
+   | | |
+   | |_`Overload<(i64,)>`
+   |   `Overload<(u8,)>`
+   = note: this error originates in the macro `ov` which comes from the expansion of the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: `small` has no overload for the arguments `(i32,)`
+  --> compile_fail/ch12_literal_fallback.rs:15:5
+   |
+15 |     ov!(small(7))
+   |     ^^^^^^^^^^^^^ no overload of `small` takes these arguments
+   |
+help: the trait `Overload<(i32,)>` is not implemented for `small`
+  --> compile_fail/ch12_literal_fallback.rs:7:1
+   |
+ 7 | / overload! {
+ 8 | |     pub fn small {
+ 9 | |         (n: u8) -> String { format!("u8 {n}") }
+10 | |         (n: i64) -> String { format!("i64 {n}") }
+11 | |     }
+12 | | }
+   | |_^
+help: `small` implements trait `Overload<Args>`
+  --> compile_fail/ch12_literal_fallback.rs:7:1
+   |
+ 7 | / overload! {
+ 8 | |     pub fn small {
+ 9 | |         (n: u8) -> String { format!("u8 {n}") }
+10 | |         (n: i64) -> String { format!("i64 {n}") }
+11 | |     }
+12 | | }
+   | | ^
+   | | |
+   | |_`Overload<(i64,)>`
+   |   `Overload<(u8,)>`
+   = note: this error originates in the macro `ov` which comes from the expansion of the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)

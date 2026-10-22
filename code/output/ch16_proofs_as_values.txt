@@ -1,0 +1,5 @@
+[(1, "one"), (2, "two")]
+Show(Vec<(i32, String)>)     by Show(Vec<T>) if Show(T)
+  Show((i32, String))        by Show((A, B)) if Show(A), Show(B)
+    Show(i32)                by Show(i32)
+    Show(String)             by Show(String)

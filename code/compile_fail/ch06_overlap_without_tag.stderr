@@ -1,0 +1,8 @@
+error[E0119]: conflicting implementations of trait `Handler`
+  --> compile_fail/ch06_overlap_without_tag.rs:15:1
+   |
+ 9 | impl<F: Fn(u8) -> String> Handler for F {
+   | --------------------------------------- first implementation here
+...
+15 | impl<F: Fn(u8, u8) -> String> Handler for F {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation

@@ -1,0 +1,21 @@
+error: missing lifetime in associated type
+  --> compile_fail/ch12_borrowed_output.rs:15:26
+   |
+13 | #[overloads]
+   |             - you could add a lifetime on the impl block, if the trait or the self type could have one
+14 | impl Doc {
+15 |     pub fn get(&self) -> &str {
+   |                          ^ this lifetime must come from the implemented type
+   |
+   = note: in the trait the associated type is declared without lifetime parameters, so using a borrowed type for them requires that lifetime to come from the implemented type
+
+error: missing lifetime in associated type
+  --> compile_fail/ch12_borrowed_output.rs:19:39
+   |
+13 | #[overloads]
+   |             - you could add a lifetime on the impl block, if the trait or the self type could have one
+...
+19 |     pub fn get(&self, line: usize) -> &str {
+   |                                       ^ this lifetime must come from the implemented type
+   |
+   = note: in the trait the associated type is declared without lifetime parameters, so using a borrowed type for them requires that lifetime to come from the implemented type

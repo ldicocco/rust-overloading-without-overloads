@@ -1,0 +1,8 @@
+event 1:
+  welcome: welcome, Ada!
+  audit: saw event #1
+event 2:
+  billing: order 7 for 19.99 (event #2)
+  audit: saw event #2
+event 3:
+  audit: saw event #3

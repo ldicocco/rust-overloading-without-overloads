@@ -1,0 +1,3 @@
+!poke @bob           say: ada pokes bob
+!poke bob            error: mention someone with @name
+!poke please @carol  say: ada pokes carol

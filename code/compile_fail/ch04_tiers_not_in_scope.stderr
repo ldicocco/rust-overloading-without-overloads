@@ -1,0 +1,14 @@
+error[E0599]: no method named `describe` found for reference `&&W<{integer}>` in the current scope
+  --> compile_fail/ch04_tiers_not_in_scope.rs:21:22
+   |
+10 |         fn describe(&self) -> String;
+   |            -------- the method is available for `&&W<{integer}>` here
+...
+21 |     (&&tiers::W(42)).describe()
+   |                      ^^^^^^^^ method not found in `&&W<{integer}>`
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `ViaDebug` which provides `describe` is implemented but not in scope; perhaps you want to import it
+   |
+ 4 + use crate::tiers::ViaDebug;
+   |

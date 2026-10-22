@@ -1,0 +1,5 @@
+error: MIN must not be greater than MAX
+  --> compile_fail/ch13_bad_macro_input.rs:20:25
+   |
+20 | all_tuples!(impl_arity, 4, 2, T);
+   |                         ^

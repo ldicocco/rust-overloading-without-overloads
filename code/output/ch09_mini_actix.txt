@@ -1,0 +1,7 @@
+index
+/echo: hello
+/first: hello
+first "hello", second ""
+/rc: visits 42
+tag of echo:  (ch09_mini_actix::ReqPath, ch09_mini_actix::Body)
+tag of index: ()

@@ -1,0 +1,25 @@
+error[E0283]: type annotations needed
+  --> compile_fail/ch06_ambiguous_tag.rs:29:5
+   |
+29 |     run(Both)
+   |     ^^^ ---- type must be known at this point
+   |     |
+   |     cannot infer type of the type parameter `T` declared on the function `run`
+   |
+note: multiple `impl`s satisfying `Both: Handler<_>` found
+  --> compile_fail/ch06_ambiguous_tag.rs:16:1
+   |
+16 | impl Handler<(u8,)> for Both {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+22 | impl Handler<(u8, u8)> for Both {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `run`
+  --> compile_fail/ch06_ambiguous_tag.rs:8:14
+   |
+ 8 | fn run<T, H: Handler<T>>(handler: H) -> String {
+   |              ^^^^^^^^^^ required by this bound in `run`
+help: consider specifying the generic arguments
+   |
+29 |     run::<T, Both>(Both)
+   |        +++++++++++

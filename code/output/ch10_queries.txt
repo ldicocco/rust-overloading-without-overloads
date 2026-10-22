@@ -1,0 +1,7 @@
+names: ["ant", "rock", "bee"]
+moving: ant to 1
+moving: bee to 4
+everyone: Entity(0) ant Some(1)
+everyone: Entity(1) rock None
+everyone: Entity(2) bee Some(3)
+count: 4 entities match `()`

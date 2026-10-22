@@ -1,0 +1,19 @@
+error[E0593]: function is expected to take 2 arguments, but it takes 1 argument
+  --> compile_fail/ch05_ex2_wrong_arity.rs:23:20
+   |
+17 | fn parse_port(s: &str) -> u16 {
+   | ----------------------------- takes 1 argument
+...
+23 |     signature_of_2(&parse_port)
+   |     -------------- ^^^^^^^^^^^ expected function that takes 2 arguments
+   |     |
+   |     required by a bound introduced by this call
+   |
+note: required by a bound in `signature_of_2`
+  --> compile_fail/ch05_ex2_wrong_arity.rs:7:8
+   |
+ 5 | fn signature_of_2<F, A, B, R>(_: &F) -> String
+   |    -------------- required by a bound in this function
+ 6 | where
+ 7 |     F: Fn(A, B) -> R,
+   |        ^^^^^^^^^^^^^ required by this bound in `signature_of_2`

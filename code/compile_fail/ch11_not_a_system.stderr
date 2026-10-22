@@ -1,0 +1,29 @@
+error[E0277]: the trait bound `for<'a> fn(Res<'a, Time>, f32) {wait}: IntoScheduleConfigs<_>` is not satisfied
+   --> compile_fail/ch11_not_a_system.rs:13:26
+    |
+ 13 |     schedule.add_systems(wait);
+    |              ----------- ^^^^ the trait `IntoSystem<(), (), _>` is not implemented for fn item `for<'a> fn(Res<'a, Time>, f32) {wait}`
+    |              |
+    |              required by a bound introduced by this call
+    |
+    = help: the following other types implement trait `IntoScheduleConfigs<Marker>`:
+              `(S0,)` implements `IntoScheduleConfigs<(ScheduleConfigTupleMarker, P0)>`
+              `(S0, S1)` implements `IntoScheduleConfigs<(ScheduleConfigTupleMarker, P0, P1)>`
+              `(S0, S1, S2)` implements `IntoScheduleConfigs<(ScheduleConfigTupleMarker, P0, P1, P2)>`
+              `(S0, S1, S2, S3)` implements `IntoScheduleConfigs<(ScheduleConfigTupleMarker, P0, P1, P2, P3)>`
+              `(S0, S1, S2, S3, S4)` implements `IntoScheduleConfigs<(ScheduleConfigTupleMarker, P0, P1, P2, P3, P4)>`
+              `(S0, S1, S2, S3, S4, S5)` implements `IntoScheduleConfigs<(ScheduleConfigTupleMarker, P0, P1, P2, P3, P4, P5)>`
+              `(S0, S1, S2, S3, S4, S5, S6)` implements `IntoScheduleConfigs<(ScheduleConfigTupleMarker, P0, P1, P2, P3, P4, P5, P6)>`
+              `(S0, S1, S2, S3, S4, S5, S6, S7)` implements `IntoScheduleConfigs<(ScheduleConfigTupleMarker, P0, P1, P2, P3, P4, P5, P6, P7)>`
+            and 5 others
+    = note: required for `for<'a> fn(Res<'a, Time>, f32) {wait}` to implement `IntoScheduleConfigs<_>`
+note: required by a bound in `Schedule::add_systems`
+   --> crates/mini-bevy/src/schedule.rs:106:23
+    |
+104 |     pub fn add_systems<M>(
+    |            ----------- required by a bound in this associated function
+105 |         &mut self,
+106 |         systems: impl IntoScheduleConfigs<M>,
+    |                       ^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Schedule::add_systems`
+    = note: the full name for the type has been written to 'ch11_not_a_system.long-type.txt'
+    = note: consider using `--verbose` to print the full type name to the console

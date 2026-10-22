@@ -1,0 +1,7 @@
+-- frame 1
+print_new sees ["ping 1"]
+-- frame 2
+print_new sees ["ping 2", "pong 2"]
+print_every_other sees ["ping 1", "ping 2", "pong 2"]
+-- frame 3
+print_new sees ["ping 3"]

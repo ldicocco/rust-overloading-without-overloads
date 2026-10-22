@@ -1,0 +1,7 @@
+error[E0658]: `impl Trait` in associated types is unstable
+  --> compile_fail/ch09_impl_trait_in_assoc_type.rs:16:19
+   |
+16 |     type Future = impl Future<Output = String>;
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: see issue #63063 <https://github.com/rust-lang/rust/issues/63063> for more information

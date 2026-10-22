@@ -1,0 +1,2 @@
+sequential ("user", "body"): user pending, user pending, user ready, body ready
+joined     ("user", "body"): user pending, body ready, user pending, user ready

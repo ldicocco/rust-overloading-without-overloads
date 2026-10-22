@@ -1,0 +1,24 @@
+# The companion code of *Overloading Without Overloads*.
+#
+# - examples/       runnable single-file examples (chNN_*.rs) of this package
+# - crates/         the libraries the book builds and then uses: mini-axum,
+#                   mini-bevy, overload-lab and its procedural macros
+# - compile_fail/   programs that must be rejected, compiled on their own by
+#                   tools/run_examples.py (some link the libraries above)
+#
+# Everything uses the standard library only: no crates.io dependencies.
+[package]
+name = "book-examples"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+mini-axum = { path = "crates/mini-axum" }
+mini-bevy = { path = "crates/mini-bevy" }
+overload-lab = { path = "crates/overload-lab" }
+
+[workspace]
+members = ["crates/*"]
+resolver = "3"

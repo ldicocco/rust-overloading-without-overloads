@@ -1,0 +1,3 @@
+direct:          Display  hi
+describe_debug:  Debug    "hi"
+describe_any:    TypeName &str

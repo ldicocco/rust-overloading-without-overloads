@@ -1,0 +1,7 @@
+error[E0403]: the name `A` is already used for a generic parameter in this item's generic parameters
+  --> compile_fail/ch13_ex1_repeated_name.rs:30:27
+   |
+30 | impl_every_prefix!([] A B A);
+   |                       -   ^ already used
+   |                       |
+   |                       first use of `A`

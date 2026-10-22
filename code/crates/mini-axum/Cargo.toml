@@ -1,0 +1,13 @@
+# A miniature of Axum's handler machinery for *Overloading Without Overloads*:
+# the same traits, markers and erasure steps as axum 0.8, without HTTP, I/O or
+# dependencies. Handlers and extractors are async, as in axum; `block_on` runs
+# them.
+[package]
+name = "mini-axum"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+overload-macros = { path = "../overload-macros" }

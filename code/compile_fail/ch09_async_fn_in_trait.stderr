@@ -1,0 +1,19 @@
+error[E0277]: `impl Future<Output = Option<E>>` cannot be sent between threads safely
+  --> compile_fail/ch09_async_fn_in_trait.rs:17:18
+   |
+17 |     require_send(E::extract("42"));
+   |     ------------ ^^^^^^^^^^^^^^^^ `impl Future<Output = Option<E>>` cannot be sent between threads safely
+   |     |
+   |     required by a bound introduced by this call
+   |
+   = help: the trait `Send` is not implemented for `impl Future<Output = Option<E>>`
+note: required by a bound in `require_send`
+  --> compile_fail/ch09_async_fn_in_trait.rs:13:29
+   |
+13 | fn require_send<F: Future + Send>(_: F) {}
+   |                             ^^^^ required by this bound in `require_send`
+help: `Send` can be made part of the associated future's guarantees for all implementations of `Extract::extract`
+   |
+ 9 -     async fn extract(input: &str) -> Option<Self>;
+ 9 +     fn extract(input: &str) -> impl std::future::Future<Output = Option<Self>> + Send;
+   |

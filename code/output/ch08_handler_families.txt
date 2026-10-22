@@ -1,0 +1,9 @@
+hello    ((),)
+method   (ViaParts, Method)
+echo     (ViaRequest, Method, String)
+both     (ViaParts, Method, Headers)
+item     (ViaRequest, Path<u32>, String)
+"pong"   IntoResponseHandler
+200 pong
+418 short and stout
+200 POST hi

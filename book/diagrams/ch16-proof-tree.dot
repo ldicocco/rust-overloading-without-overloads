@@ -1,0 +1,29 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  goal [label="goal: echo: Handler<?T, ()>\necho: fn(Method, String) → impl Future", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  value [label="value rule\nneeds echo: IntoResponse", fillcolor="#fee2e2", color="#b91c1c"];
+  zero  [label="arity 0\nneeds FnOnce()", fillcolor="#fee2e2", color="#b91c1c"];
+  two   [label="arity 2\nFnOnce(T1, T2): T1 = Method, T2 = String\n?T = (?M, Method, String)", fillcolor="#dcfce7", color="#15803d"];
+
+  parts [label="Method: FromRequestParts<()>\nfact", fillcolor="#dcfce7", color="#15803d"];
+  body  [label="String: FromRequest<(), ?M>", fillcolor="#dbeafe", color="#1d4ed8"];
+
+  viaparts   [label="?M = ViaParts\nneeds String: FromRequestParts<()>", fillcolor="#fee2e2", color="#b91c1c"];
+  viarequest [label="?M = ViaRequest\nfact: String reads the body", fillcolor="#dcfce7", color="#15803d"];
+
+  answer [label="?T = (ViaRequest, Method, String)", fillcolor="#ffedd5", color="#c2410c"];
+
+  goal -> value [style=dashed];
+  goal -> zero [style=dashed];
+  goal -> two;
+  two -> parts;
+  two -> body;
+  body -> viaparts [style=dashed];
+  body -> viarequest;
+  viarequest -> answer;
+}

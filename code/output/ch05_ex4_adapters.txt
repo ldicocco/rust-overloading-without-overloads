@@ -1,0 +1,3 @@
+add ["2", "40"] -> Ok("42")
+shout ["hi"] -> Ok("HI")
+negate ["x"] -> Err("bad flag \"x\"")

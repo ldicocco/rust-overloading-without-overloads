@@ -1,0 +1,6 @@
+example.org:80 (timeout 30s)
+example.org:8080 (timeout 30s)
+example.org:80 (timeout 30s)
+example.org:8080 (timeout 30s)
+example.org:8080 (timeout 5s)
+example.org:8443 (timeout 250ms)

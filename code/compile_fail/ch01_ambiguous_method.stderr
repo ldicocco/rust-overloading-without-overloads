@@ -1,0 +1,26 @@
+error[E0034]: multiple applicable items in scope
+  --> compile_fail/ch01_ambiguous_method.rs:33:12
+   |
+33 |     report.render()
+   |            ^^^^^^ multiple `render` found
+   |
+note: candidate #1 is defined in an impl of the trait `Html` for the type `Report`
+  --> compile_fail/ch01_ambiguous_method.rs:25:5
+   |
+25 |     fn render(&self) -> String {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: candidate #2 is defined in an impl of the trait `Summary` for the type `Report`
+  --> compile_fail/ch01_ambiguous_method.rs:19:5
+   |
+19 |     fn render(&self) -> String {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: disambiguate the method for candidate #1
+   |
+33 -     report.render()
+33 +     Html::render(&report)
+   |
+help: disambiguate the method for candidate #2
+   |
+33 -     report.render()
+33 +     Summary::render(&report)
+   |

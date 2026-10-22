@@ -1,0 +1,16 @@
+error[E0277]: the trait bound `(Position, Score): Bundle` is not satisfied
+  --> compile_fail/ch10_not_a_component.rs:12:17
+   |
+12 |     world.spawn((Position(0), Score(10)))
+   |           ----- ^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Bundle` is not implemented for `(Position, Score)`
+   |           |
+   |           required by a bound introduced by this call
+   |
+   = help: the following other types implement trait `Bundle`:
+             (T₁, T₂, …, Tₙ) up to tuples of arity 12
+           and 5 others
+note: required by a bound in `World::spawn`
+  --> crates/mini-bevy/src/world.rs:77:21
+   |
+77 |     pub fn spawn<B: Bundle>(&mut self, bundle: B) -> Entity {
+   |                     ^^^^^^ required by this bound in `World::spawn`

@@ -1,0 +1,23 @@
+error[E0277]: `u8` cannot be used as a needle
+  --> compile_fail/ch02_custom_message.rs:37:32
+   |
+37 |     split_once_at("key=value", byte);
+   |     -------------              ^^^^ this is a `u8`, not a needle
+   |     |
+   |     required by a bound introduced by this call
+   |
+   = help: the trait `Needle` is not implemented for `u8`
+   = note: a needle is a `char`, a `&str`, an array of `char`s or a closure `FnMut(char) -> bool`
+help: the following other types implement trait `Needle`
+  --> compile_fail/ch02_custom_message.rs:16:1
+   |
+16 | impl Needle for char {
+   | ^^^^^^^^^^^^^^^^^^^^ `char`
+...
+23 | impl Needle for &str {
+   | ^^^^^^^^^^^^^^^^^^^^ `&str`
+note: required by a bound in `split_once_at`
+  --> compile_fail/ch02_custom_message.rs:30:25
+   |
+30 | pub fn split_once_at<N: Needle>(s: &str, mut needle: N) -> Option<(&str, &str)> {
+   |                         ^^^^^^ required by this bound in `split_once_at`

@@ -1,0 +1,25 @@
+error[E0283]: type annotations needed
+  --> compile_fail/ch16_two_candidates.rs:30:5
+   |
+30 |     print(5)
+   |     ^^^^^ - type must be known at this point
+   |     |
+   |     cannot infer type of the type parameter `Format` declared on the function `print`
+   |
+note: multiple `impl`s satisfying `i32: Describe<_>` found
+  --> compile_fail/ch16_two_candidates.rs:13:1
+   |
+13 | impl Describe<Short> for i32 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+19 | impl Describe<Long> for i32 {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `print`
+  --> compile_fail/ch16_two_candidates.rs:25:21
+   |
+25 | fn print<Format, T: Describe<Format>>(value: T) -> String {
+   |                     ^^^^^^^^^^^^^^^^ required by this bound in `print`
+help: consider specifying the generic arguments
+   |
+30 |     print::<Format, i32>(5)
+   |          +++++++++++++++

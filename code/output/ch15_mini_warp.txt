@@ -1,0 +1,7 @@
+HCons(7, HCons("hello", HNil))
+HCons<u32, HCons<alloc::string::String, HNil>>
+/users/7/posts/hello   -> post hello of user 7
+/users/x/posts/hello   -> 404 not found
+/search?q=rust&page=2  -> search "rust", page 2
+/search?q=rust         -> 404 not found
+/ping                  -> pong

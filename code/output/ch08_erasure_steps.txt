@@ -1,0 +1,7 @@
+handler                    greet
+Handler::with_state(..)    HandlerService<greet, (ViaParts, State<AppState>, Path<String>), AppState>
+Route::new(..)             Route
+get(greet)                 MethodRouter<AppState>
+Router::route(..)          Router<AppState>
+Router::with_state(..)     Router
+200 hello, ada

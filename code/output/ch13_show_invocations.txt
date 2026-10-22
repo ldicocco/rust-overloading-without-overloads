@@ -1,0 +1,8 @@
+callback!();
+callback!(T0);
+callback!(T0, T1);
+callback!(T0, T1, T2);
+
+callback!([], T1);
+callback!([T1], T2);
+callback!([T1, T2], T3);

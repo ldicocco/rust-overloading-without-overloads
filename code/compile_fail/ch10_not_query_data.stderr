@@ -1,0 +1,48 @@
+error[E0277]: the trait bound `Position: QueryData` is not satisfied
+   --> compile_fail/ch10_not_query_data.rs:10:25
+    |
+ 10 | pub fn movement(_query: Query<Position>) {}
+    |                         ^^^^^^^^^^^^^^^ unsatisfied trait bound
+    |
+help: the trait `QueryData` is not implemented for `Position`
+   --> compile_fail/ch10_not_query_data.rs:6:1
+    |
+  6 | pub struct Position(pub f32);
+    | ^^^^^^^^^^^^^^^^^^^
+    = help: the following other types implement trait `QueryData`:
+              &T
+              &mut T
+              ()
+              (D0,)
+              (D0, D1)
+              (D0, D1, D2)
+              (D0, D1, D2, D3)
+              (D0, D1, D2, D3, D4)
+            and 5 others
+note: required by a bound in `Query`
+   --> crates/mini-bevy/src/query.rs:193:29
+    |
+193 | pub struct Query<'w, 's, D: QueryData> {
+    |                             ^^^^^^^^^ required by this bound in `Query`
+
+error[E0277]: the trait bound `Position: QueryData` is not satisfied
+  --> compile_fail/ch10_not_query_data.rs:10:17
+   |
+10 | pub fn movement(_query: Query<Position>) {}
+   |                 ^^^^^^ unsatisfied trait bound
+   |
+help: the trait `QueryData` is not implemented for `Position`
+  --> compile_fail/ch10_not_query_data.rs:6:1
+   |
+ 6 | pub struct Position(pub f32);
+   | ^^^^^^^^^^^^^^^^^^^
+   = help: the following other types implement trait `QueryData`:
+             &T
+             &mut T
+             ()
+             (D0,)
+             (D0, D1)
+             (D0, D1, D2)
+             (D0, D1, D2, D3)
+             (D0, D1, D2, D3, D4)
+           and 5 others

@@ -1,0 +1,22 @@
+error[E0277]: the trait bound `Paging: FromPairs` is not satisfied
+   --> compile_fail/ch18_ex1_find_argument.rs:17:20
+    |
+ 17 |     assert_parts::<Query<Paging>, ()>();
+    |                    ^^^^^^^^^^^^^ unsatisfied trait bound
+    |
+help: the trait `FromPairs` is not implemented for `Paging`
+   --> compile_fail/ch18_ex1_find_argument.rs:8:1
+    |
+  8 | pub struct Paging {
+    | ^^^^^^^^^^^^^^^^^
+help: the trait `FromPairs` is implemented for `Vec<(String, String)>`
+   --> crates/mini-axum/src/extract.rs:195:1
+    |
+195 | impl FromPairs for Vec<(String, String)> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: required for `Query<Paging>` to implement `FromRequestParts<()>`
+note: required by a bound in `assert_parts`
+   --> compile_fail/ch18_ex1_find_argument.rs:12:20
+    |
+ 12 | fn assert_parts<T: FromRequestParts<S>, S>() {}
+    |                    ^^^^^^^^^^^^^^^^^^^ required by this bound in `assert_parts`

@@ -1,0 +1,37 @@
+error[E0277]: the trait bound `Greeting: Clone` is not satisfied in `{closure@compile_fail/ch07_not_clone.rs:77:14: 77:34}`
+  --> compile_fail/ch07_not_clone.rs:77:14
+   |
+77 |     dispatch(move |Text(t): Text| greeting.greet(&t), msg)
+   |     -------- --------------------^^^^^^^^^^^^^^^^^^^
+   |     |        |
+   |     |        within `{closure@compile_fail/ch07_not_clone.rs:77:14: 77:34}`, the trait `Clone` is not implemented for `Greeting`
+   |     |        within this `{closure@compile_fail/ch07_not_clone.rs:77:14: 77:34}`
+   |     required by a bound introduced by this call
+   |
+note: required because it's used within this closure
+  --> compile_fail/ch07_not_clone.rs:77:14
+   |
+77 |     dispatch(move |Text(t): Text| greeting.greet(&t), msg)
+   |              ^^^^^^^^^^^^^^^^^^^^
+note: required for `{closure@compile_fail/ch07_not_clone.rs:77:14: 77:34}` to implement `Handler<(Text,)>`
+  --> compile_fail/ch07_not_clone.rs:38:29
+   |
+38 |         impl<F, R, $($A),*> Handler<($($A,)*)> for F
+   |                             ^^^^^^^^^^^^^^^^^^     ^
+39 |         where
+40 |             F: FnOnce($($A),*) -> R + Clone + 'static,
+   |                                       ----- unsatisfied trait bound introduced here
+...
+58 | impl_handler!(A1);
+   | ----------------- in this macro invocation
+note: required by a bound in `dispatch`
+  --> compile_fail/ch07_not_clone.rs:62:23
+   |
+62 | pub fn dispatch<T, H: Handler<T>>(handler: H, msg: &mut Message) -> Reply {
+   |                       ^^^^^^^^^^ required by this bound in `dispatch`
+   = note: this error originates in the macro `impl_handler` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: consider annotating `Greeting` with `#[derive(Clone)]`
+   |
+67 + #[derive(Clone)]
+68 | pub struct Greeting(String);
+   |

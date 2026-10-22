@@ -1,0 +1,8 @@
+circle of area 3
+circle of area 3
+square of area 4
+total area 14
+size of &Circle:    8 bytes
+size of &dyn Shape: 16 bytes
+circle of area 12
+square of area 25

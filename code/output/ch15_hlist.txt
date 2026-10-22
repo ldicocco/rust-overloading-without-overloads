@@ -1,0 +1,6 @@
+HCons(1, HCons("two", HCons(3.0, HNil)))
+length: 3
+head: 1, tail: HCons("two", HCons(3.0, HNil))
+  1: i32
+  "two": &str
+  3.0: f64

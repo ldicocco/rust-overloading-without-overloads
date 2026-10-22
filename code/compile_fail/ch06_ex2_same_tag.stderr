@@ -1,0 +1,8 @@
+error[E0119]: conflicting implementations of trait `Handler<(u8,)>`
+  --> compile_fail/ch06_ex2_same_tag.rs:15:1
+   |
+ 9 | impl<F: Fn(u8) -> String> Handler<(u8,)> for F {
+   | ---------------------------------------------- first implementation here
+...
+15 | impl<F: Fn(u16) -> String> Handler<(u8,)> for F {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation

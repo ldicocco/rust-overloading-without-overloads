@@ -1,0 +1,11 @@
+batch 0: count | sum
+batch 1: spawn_wave
+batch 2: count | sum
+next wave 1: 0 entities
+sum of positions: 0
+next wave 2: 1 entities
+sum of positions: 0
+next wave 2: 1 entities
+sum of positions: 0
+next wave 3: 3 entities
+sum of positions: 1

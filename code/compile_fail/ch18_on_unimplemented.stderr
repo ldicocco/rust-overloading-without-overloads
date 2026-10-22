@@ -1,0 +1,15 @@
+error[E0277]: `fn(Method, u32) {show}` is not a handler
+  --> compile_fail/ch18_on_unimplemented.rs:54:14
+   |
+54 |     register(show);
+   |     -------- ^^^^ this function has an argument that is not an extractor
+   |     |
+   |     required by a bound introduced by this call
+   |
+   = help: the trait `Handler<_>` is not implemented for fn item `fn(Method, u32) {show}`
+   = note: handler arguments must implement `Extract`; at most 3 are supported
+note: required by a bound in `register`
+  --> compile_fail/ch18_on_unimplemented.rs:48:23
+   |
+48 | pub fn register<T, H: Handler<T>>(_: H) {}
+   |                       ^^^^^^^^^^ required by this bound in `register`

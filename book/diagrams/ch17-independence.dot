@@ -1,0 +1,24 @@
+graph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.5, rankdir=LR, compound=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#b91c1c", fontname="Helvetica", fontsize=10, fontcolor="#b91c1c", penwidth=1.2];
+
+  subgraph cluster_0 { label="batch 0"; fontname="Helvetica"; fontsize=10; style="rounded,dashed"; color="#15803d";
+    movement [label="movement\nwrites Position\nreads Velocity", fillcolor="#dbeafe", color="#1d4ed8"]; }
+  subgraph cluster_1 { label="batch 1"; fontname="Helvetica"; fontsize=10; style="rounded,dashed"; color="#15803d";
+    gravity [label="gravity\nwrites Velocity", fillcolor="#dbeafe", color="#1d4ed8"];
+    tick    [label="tick\nwrites Time", fillcolor="#dbeafe", color="#1d4ed8"]; }
+  subgraph cluster_2 { label="batch 2"; fontname="Helvetica"; fontsize=10; style="rounded,dashed"; color="#15803d";
+    scoring [label="scoring\nwrites Score\nreads Time", fillcolor="#dbeafe", color="#1d4ed8"]; }
+  subgraph cluster_3 { label="batch 3"; fontname="Helvetica"; fontsize=10; style="rounded,dashed"; color="#15803d";
+    render [label="render\nreads Position, Score", fillcolor="#dbeafe", color="#1d4ed8"];
+    audit  [label="audit\nreads Time, Score", fillcolor="#dbeafe", color="#1d4ed8"]; }
+
+  movement -- gravity [label="Velocity"];
+  movement -- render  [label="Position"];
+  tick -- scoring     [label="Time"];
+  tick -- audit       [label="Time"];
+  scoring -- render   [label="Score"];
+  scoring -- audit    [label="Score"];
+}

@@ -1,0 +1,13 @@
+error[E0252]: the name `parse` is defined multiple times
+  --> compile_fail/ch01_ex1_two_imports.rs:19:5
+   |
+18 | use json::parse;
+   |     ----------- previous import of the value `parse` here
+19 | use toml::parse;
+   |     ^^^^^^^^^^^ `parse` reimported here
+   |
+   = note: `parse` must be defined only once in the value namespace of this module
+help: you can use `as` to change the binding name of the import
+   |
+19 | use toml::parse as other_parse;
+   |                 ++++++++++++++

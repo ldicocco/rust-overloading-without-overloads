@@ -1,0 +1,3 @@
+/classic/7   -> 200 note 7
+/async/7     -> 200 note 7
+/greet/Ada   -> 200 Hello, Ada!

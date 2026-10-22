@@ -1,0 +1,3 @@
+sequential, empty: errors: missing user
+all errors, empty: errors: missing user, missing lang
+all errors, full:  ok: ada speaks en

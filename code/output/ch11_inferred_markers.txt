@@ -1,0 +1,22 @@
+tick:   (IsFunctionSystem, fn(ResMut<'_, Time>))
+award:  (IsFunctionSystem, fn(ResMut<'_, Score>, Res<'_, Time>))
+count:  (IsFunctionSystem, fn(Local<'_, u32>) -> u32)
+double: (IsFunctionSystem, (HasSystemInput, fn(In<u32>) -> u32))
+setup:  (IsExclusiveFunctionSystem, fn(&'_ mut World))
+closure: (IsFunctionSystem, fn(Res<'_, Time>) -> bool)
+(tick, award):
+    (
+        ScheduleConfigTupleMarker,
+        (IsFunctionSystem, fn(ResMut<'_, Time>)),
+        (IsFunctionSystem, fn(ResMut<'_, Score>, Res<'_, Time>)),
+    )
+(tick, (award, setup)):
+    (
+        ScheduleConfigTupleMarker,
+        (IsFunctionSystem, fn(ResMut<'_, Time>)),
+        (
+            ScheduleConfigTupleMarker,
+            (IsFunctionSystem, fn(ResMut<'_, Score>, Res<'_, Time>)),
+            (IsExclusiveFunctionSystem, fn(&'_ mut World)),
+        ),
+    )

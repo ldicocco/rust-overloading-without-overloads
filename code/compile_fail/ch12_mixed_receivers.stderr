@@ -1,0 +1,5 @@
+error: all overloads of `total` must have the same receiver (`self` here, `&self` in the first)
+  --> compile_fail/ch12_mixed_receivers.rs:16:12
+   |
+16 |     pub fn total(self, extra: u32) -> u32 {
+   |            ^^^^^

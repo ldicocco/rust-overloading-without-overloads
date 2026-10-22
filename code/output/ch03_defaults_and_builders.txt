@@ -1,0 +1,6 @@
+http://example.org:80 (timeout 30s, 3 retries)
+http://example.org:8080 (timeout 30s, 3 retries)
+https://example.org:80 (timeout 30s, 0 retries)
+http://example.org:80 (timeout 30s, 3 retries)
+https://example.org:443 (timeout 30s, 3 retries)
+http://example.org:8080 (timeout 30s, 3 retries)

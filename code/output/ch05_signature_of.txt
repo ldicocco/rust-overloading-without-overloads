@@ -1,0 +1,4 @@
+parse_port: fn(&str) -> u16
+area:       fn(f64, f64) -> f64
+greet:      fn(&ch05_signature_of::User, bool) -> alloc::string::String
+i32::pow:   fn(i32, u32) -> i32

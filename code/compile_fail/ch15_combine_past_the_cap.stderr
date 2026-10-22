@@ -1,0 +1,18 @@
+error[E0277]: the trait bound `HCons<u8, HCons<u8, HCons<u8, HCons<u8, HCons<u8, HCons<u8, HCons<u8, HNil>>>>>>>: IntoTuple` is not satisfied
+  --> compile_fail/ch15_combine_past_the_cap.rs:41:23
+   |
+41 | pub fn caller(_seven: Combined<(u8, u8, u8, u8), (u8, u8, u8)>) {}
+   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unsatisfied trait bound
+   |
+help: the trait `IntoTuple` is not implemented for `HCons<u8, HCons<u8, HCons<u8, HCons<u8, HCons<u8, HCons<u8, HCons<u8, HNil>>>>>>>`
+  --> compile_fail/ch15_combine_past_the_cap.rs:7:1
+   |
+ 7 | pub struct HCons<H, T>(H, T);
+   | ^^^^^^^^^^^^^^^^^^^^^^
+   = help: the following other types implement trait `IntoTuple`:
+             HCons<T0, HCons<T1, HCons<T2, HCons<T3, HCons<T4, HCons<T5, HNil>>>>>>
+             HCons<T0, HCons<T1, HCons<T2, HCons<T3, HCons<T4, HNil>>>>>
+             HCons<T0, HCons<T1, HCons<T2, HCons<T3, HNil>>>>
+             HCons<T0, HCons<T1, HCons<T2, HNil>>>
+             HCons<T0, HCons<T1, HNil>>
+             HCons<T0, HNil>

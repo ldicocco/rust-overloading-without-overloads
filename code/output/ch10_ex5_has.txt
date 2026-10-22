@@ -1,0 +1,3 @@
+lake: frozen = true
+river: frozen = false
+pond: frozen = true

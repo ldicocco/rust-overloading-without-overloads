@@ -1,0 +1,10 @@
+GET /notes       -> 200 no notes
+POST /notes      -> 201 note 1
+POST /notes      -> 201 note 2
+GET /notes       -> 200 1. buy milk | 2. read chapter 8
+GET /notes/2     -> 200 read chapter 8
+GET /notes/9     -> 404 no note 9
+GET /notes/two   -> 400 cannot parse path parameter `id`
+DELETE /notes    -> 405 method not allowed
+GET /health      -> 200 ok
+GET /nowhere     -> 404 not found

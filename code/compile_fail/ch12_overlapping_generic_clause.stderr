@@ -1,0 +1,10 @@
+error[E0119]: conflicting implementations of trait `__overload_Total_add<(f64,)>` for type `Total`
+ --> compile_fail/ch12_overlapping_generic_clause.rs:9:1
+  |
+9 | #[overloads]
+  | ^^^^^^^^^^^^
+  | |
+  | first implementation here
+  | conflicting implementation for `Total`
+  |
+  = note: this error originates in the attribute macro `overloads` (in Nightly builds, run with -Z macro-backtrace for more info)

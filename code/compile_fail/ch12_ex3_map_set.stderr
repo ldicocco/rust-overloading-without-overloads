@@ -1,0 +1,26 @@
+error[E0277]: expected an `FnMut(&str)` closure, found `describe`
+   --> compile_fail/ch12_ex3_map_set.rs:14:20
+    |
+ 14 |     ["a", "b"].map(describe)
+    |                --- ^^^^^^^^ expected an `FnMut(&str)` closure, found `describe`
+    |                |
+    |                required by a bound introduced by this call
+    |
+help: the trait `FnMut(&str)` is not implemented for `describe`
+   --> compile_fail/ch12_ex3_map_set.rs:6:1
+    |
+  6 | / overload! {
+  7 | |     pub fn describe {
+  8 | |         (s: &str) -> String { format!("str {s:?}") }
+  9 | |     }
+ 10 | | }
+    | |_^
+note: required by a bound in `array::<impl [T; N]>::map`
+   --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/array/mod.rs:594:12
+    |
+592 |     pub const fn map<F, U>(self, f: F) -> [U; N]
+    |                  --- required by a bound in this associated function
+593 |     where
+594 |         F: [const] FnMut(T) -> U + [const] Destruct,
+    |            ^^^^^^^^^^^^^^^^^^^^^ required by this bound in `array::<impl [T; N]>::map`
+    = note: this error originates in the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)

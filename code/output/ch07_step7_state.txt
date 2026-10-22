@@ -1,0 +1,14 @@
+ada> !remember premature optimization is the root of all evil
+     say: remembered quote #1
+bob> !remember talk is cheap
+     say: remembered quote #2
+bob> !quote 2
+     say: #2: talk is cheap (bob)
+ada> !quote 1
+     say: #1: premature optimization is the root of all evil (ada)
+ada> !quote 3
+     say: no quote #3
+bob> !say hello everyone
+     say: [bot] hello everyone
+bob> !count
+     error: no shared u64

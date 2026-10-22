@@ -1,0 +1,10 @@
+error[E0119]: conflicting implementations of trait `Needle` for type `char`
+  --> compile_fail/ch02_upstream_may_add.rs:17:1
+   |
+10 | impl Needle for char {
+   | -------------------- first implementation here
+...
+17 | impl<T: AsRef<str>> Needle for T {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation for `char`
+   |
+   = note: upstream crates may add a new impl of trait `std::convert::AsRef<str>` for type `char` in future versions

@@ -1,0 +1,2 @@
+(BodyLen, Body): length 5, body "hello"
+(Body, BodyLen): length 0, body "hello"

@@ -1,0 +1,14 @@
+axum: one extractor after the other
+  User: start
+  User: done
+  Tenant: start
+  Tenant: done
+  handler runs
+  -> 200 user@tenant
+Actix: all extractors polled together
+  User: start
+  Tenant: start
+  User: done
+  Tenant: done
+  handler runs
+  -> user@tenant

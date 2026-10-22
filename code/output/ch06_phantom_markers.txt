@@ -1,0 +1,4 @@
+size of u8:                       1
+size of RecordsTag<u8, ViaParts>: 1
+size of OwnsTag<u8, [u64; 100]>:  1
+handler after shortening the tag's lifetime: 7

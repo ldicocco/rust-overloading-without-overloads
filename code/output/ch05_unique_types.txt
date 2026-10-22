@@ -1,0 +1,7 @@
+f   0 bytes  ch05_unique_types::double
+g   0 bytes  ch05_unique_types::triple
+c1  0 bytes  ch05_unique_types::main::{{closure}}
+c2  0 bytes  ch05_unique_types::main::{{closure}}
+c3  8 bytes  ch05_unique_types::main::{{closure}}
+f and g have the same type:   false
+c1 and c2 have the same type: false

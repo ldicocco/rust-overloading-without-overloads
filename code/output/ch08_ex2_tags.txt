@@ -1,0 +1,4 @@
+f      (ViaParts, Method, Path<u32>)
+g      (ViaRequest, Path<u32>, String)
+h      (ViaParts, State<AppState>)
+"hi"   IntoResponseHandler

@@ -1,0 +1,6 @@
+Port    -> ValueParserFactory
+Color   -> ValueEnum
+Both    -> ValueEnum
+PathBuf -> From<OsString>
+String  -> From<String>
+u64     -> FromStr

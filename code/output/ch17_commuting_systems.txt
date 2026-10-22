@@ -1,0 +1,6 @@
+advance_time, double_score: compatible
+  one order:   time 1, score 10
+  other order: time 1, score 10
+double_score, add_bonus:    conflict on Score
+  one order:   time 0, score 20
+  other order: time 0, score 30

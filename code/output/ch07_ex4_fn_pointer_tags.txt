@@ -1,0 +1,2 @@
+ada: hi  fn(ch07_ex4_fn_pointer_tags::User, ch07_ex4_fn_pointer_tags::Text)
+ada: hi  fn((ch07_ex4_fn_pointer_tags::User, ch07_ex4_fn_pointer_tags::Text))

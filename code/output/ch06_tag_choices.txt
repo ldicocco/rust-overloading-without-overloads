@@ -1,0 +1,4 @@
+arity of one: 1, of two: 2
+one: 1 / two: 1 2
+one argument, tag fn(&str) -> usize
+two arguments, tag fn(f64, f64) -> f64

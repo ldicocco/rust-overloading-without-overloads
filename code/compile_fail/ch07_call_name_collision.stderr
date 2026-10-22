@@ -1,0 +1,14 @@
+error: a method with this name may be added to the standard library in the future
+  --> compile_fail/ch07_call_name_collision.rs:28:23
+   |
+28 |     let warned = ping.call(msg);
+   |                       ^^^^
+   |
+   = help: call with fully qualified syntax `Handler::call(...)` to keep using the current method
+   = warning: once this associated item is added to the standard library, the ambiguity may cause an error or change in behavior!
+   = note: for more information, see issue #48919 <https://github.com/rust-lang/rust/issues/48919>
+note: the lint level is defined here
+  --> compile_fail/ch07_call_name_collision.rs:5:9
+   |
+ 5 | #![deny(unstable_name_collisions)]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^

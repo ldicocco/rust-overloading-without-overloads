@@ -1,0 +1,52 @@
+error[E0283]: type annotations needed
+  --> compile_fail/ch11_only_semantic_bound.rs:36:5
+   |
+36 |     takes(award);
+   |     ^^^^^ ----- type must be known at this point
+   |     |
+   |     cannot infer type of the type parameter `M` declared on the function `takes`
+   |
+   = note: the type must implement `SystemParam`
+   = help: the following types implement trait `SystemParam`:
+             ()
+             (P0,)
+             (P0, P1)
+             (P0, P1, P2)
+             (P0, P1, P2, P3)
+             (P0, P1, P2, P3, P4)
+             (P0, P1, P2, P3, P4, P5)
+             (P0, P1, P2, P3, P4, P5, P6)
+           and 9 others
+   = note: cannot satisfy `for<'a, 'b> <_ as SystemParam>::Item<'a, 'b> == _`
+note: required for `for<'a, 'b> fn(ResMut<'a, Score>, Res<'b, Time>) {award}` to implement `ParamFunction<fn(_, _)>`
+  --> compile_fail/ch11_only_semantic_bound.rs:13:46
+   |
+13 | impl<Func, P0: SystemParam, P1: SystemParam> ParamFunction<fn(P0, P1)> for Func
+   |                -----------                   ^^^^^^^^^^^^^^^^^^^^^^^^^     ^^^^
+   |                |
+   |                unsatisfied trait bound introduced here
+note: required by a bound in `takes`
+  --> compile_fail/ch11_only_semantic_bound.rs:29:20
+   |
+29 | pub fn takes<M, F: ParamFunction<M>>(_f: F) {}
+   |                    ^^^^^^^^^^^^^^^^ required by this bound in `takes`
+   = note: required for `&'a mut for<'a, 'b> fn(ResMut<'a, Score>, Res<'b, Time>) {award}` to implement `FnOnce(<_ as SystemParam>::Item<'b, 'c>, _)`
+note: required for `for<'a, 'b> fn(ResMut<'a, Score>, Res<'b, Time>) {award}` to implement `ParamFunction<fn(_, _)>`
+  --> compile_fail/ch11_only_semantic_bound.rs:13:46
+   |
+13 | impl<Func, P0: SystemParam, P1: SystemParam> ParamFunction<fn(P0, P1)> for Func
+   |                                              ^^^^^^^^^^^^^^^^^^^^^^^^^     ^^^^
+14 | where
+15 |     for<'a> &'a mut Func: FnMut(SystemParamItem<P0>, SystemParamItem<P1>),
+   |                           ----------------------------------------------- unsatisfied trait bound introduced here
+note: required by a bound in `takes`
+  --> compile_fail/ch11_only_semantic_bound.rs:29:20
+   |
+29 | pub fn takes<M, F: ParamFunction<M>>(_f: F) {}
+   |                    ^^^^^^^^^^^^^^^^ required by this bound in `takes`
+   = note: the full name for the type has been written to 'ch11_only_semantic_bound.long-type.txt'
+   = note: consider using `--verbose` to print the full type name to the console
+help: consider specifying the generic arguments
+   |
+36 |     takes::<fn(P0, P1), _>(award);
+   |          +++++++++++++++++

@@ -1,0 +1,5 @@
+3.142
+6.000
+10.000
+size of `area`: 0 bytes
+type of `area`: ch12_by_hand::area

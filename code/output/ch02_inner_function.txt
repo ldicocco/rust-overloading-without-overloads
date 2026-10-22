@@ -1,0 +1,6 @@
+  in word_count::<&str>
+2
+  in word_count::<&alloc::string::String>
+3
+  in word_count::<alloc::string::String>
+3

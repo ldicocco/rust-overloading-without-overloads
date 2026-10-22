@@ -1,0 +1,2 @@
+conflicts: [("add_one", "add_two", ["Score"])]
+one then two: 8, two then one: 8

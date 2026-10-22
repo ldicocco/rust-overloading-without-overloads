@@ -1,0 +1,20 @@
+error[E0277]: the trait bound `fn(Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method) -> _ {too_many}: Handler<_, _>` is not satisfied
+   --> compile_fail/ch18_seventeen_arguments.rs:18:34
+    |
+ 18 |     Router::new().route("/", get(too_many))
+    |                              --- ^^^^^^^^ unsatisfied trait bound
+    |                              |
+    |                              required by a bound introduced by this call
+    |
+    = help: the trait `Handler<_, _>` is not implemented for fn item `fn(Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method, Method) -> _ {too_many}`
+    = note: every argument must be an extractor (`FromRequestParts`, and the last one may be `FromRequest`), the function must be `async` and return a type that implements `IntoResponse`, and it can take at most 16 arguments
+note: required by a bound in `mini_axum::get`
+   --> crates/mini-axum/src/routing.rs:189:8
+    |
+187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
+    |        --- required by a bound in this function
+188 | where
+189 |     H: Handler<T, S>,
+    |        ^^^^^^^^^^^^^ required by this bound in `get`
+    = note: the full name for the type has been written to 'ch18_seventeen_arguments.long-type.txt'
+    = note: consider using `--verbose` to print the full type name to the console

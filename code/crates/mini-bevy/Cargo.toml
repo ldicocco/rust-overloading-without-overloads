@@ -1,0 +1,12 @@
+# A miniature of Bevy's ECS for *Overloading Without Overloads*: system
+# parameters, function systems, queries, bundles and schedules with the same
+# traits and markers as bevy_ecs 0.20, on a world made of `RefCell`s.
+[package]
+name = "mini-bevy"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+overload-macros = { path = "../overload-macros" }

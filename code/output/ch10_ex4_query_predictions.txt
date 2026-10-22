@@ -1,0 +1,3 @@
+(Entity, Option<&Velocity>): [(0, Some(1)), (1, None), (2, Some(3)), (3, Some(9))]
+(&Name, &Velocity): [("ant", 1), ("bee", 3)]
+&Position: [0, 5, 1]

@@ -1,0 +1,3 @@
+Param = (ResMut<'_, Score>, Res<'_, Time>)
+Param = (Res<'_, Time>, ResMut<'_, Score>)
+score = 16

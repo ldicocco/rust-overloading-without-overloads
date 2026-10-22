@@ -1,0 +1,10 @@
+error[E0790]: cannot call associated function on trait without specifying the corresponding `impl` type
+ --> compile_fail/ch03_default_unknown.rs:6:17
+  |
+6 |     let value = Default::default();
+  |                 ^^^^^^^^^^^^^^^^^^ cannot call associated function of trait
+  |
+help: use a fully-qualified path to a specific available implementation
+  |
+6 |     let value = </* self type */ as Default>::default();
+  |                 +++++++++++++++++++        +

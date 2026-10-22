@@ -1,0 +1,15 @@
+error[E0277]: the trait bound `fn(State<Config>) -> impl Future<Output = &'static str> {motd}: Handler<_, AppState>` is not satisfied
+   --> compile_fail/ch08_state_without_from_ref.rs:23:31
+    |
+ 23 |         .route("/motd", get::<_, _, AppState>(motd))
+    |                               ^ the trait `Handler<_, AppState>` is not implemented for fn item `fn(State<Config>) -> impl Future<Output = &'static str> {motd}`
+    |
+    = note: every argument must be an extractor (`FromRequestParts`, and the last one may be `FromRequest`), the function must be `async` and return a type that implements `IntoResponse`, and it can take at most 16 arguments
+note: required by a bound in `mini_axum::get`
+   --> crates/mini-axum/src/routing.rs:189:8
+    |
+187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
+    |        --- required by a bound in this function
+188 | where
+189 |     H: Handler<T, S>,
+    |        ^^^^^^^^^^^^^ required by this bound in `get`

@@ -1,0 +1,12 @@
+conflicts:
+  movement gravity  on Velocity
+  movement render   on Position
+  tick     scoring  on Time
+  tick     audit    on Time
+  scoring  render   on Score
+  scoring  audit    on Score
+batches:
+  0: movement
+  1: gravity | tick
+  2: scoring
+  3: render | audit

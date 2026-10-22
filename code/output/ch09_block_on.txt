@@ -1,0 +1,6 @@
+async block: 42 after 1 poll(s)
+  (the handler's body starts)
+handler:     done after 3 poll(s)
+created the future, nothing ran yet
+  (the handler's body starts)
+handler:     done after 3 poll(s)

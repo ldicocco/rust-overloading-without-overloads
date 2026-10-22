@@ -1,0 +1,16 @@
+error[E0283]: type annotations needed
+    --> compile_fail/ch03_ambiguous_collect.rs:6:9
+     |
+   6 |     let words = "the quick brown fox".split(' ').collect();
+     |         ^^^^^                                    ------- type must be known at this point
+     |
+     = note: the type must implement `FromIterator<&str>`
+note: required by a bound in `collect`
+    --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/iter/traits/iterator.rs:2073:19
+     |
+2073 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::collect`
+help: consider giving `words` an explicit type
+     |
+   6 |     let words: Vec<_> = "the quick brown fox".split(' ').collect();
+     |              ++++++++

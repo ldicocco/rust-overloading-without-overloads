@@ -1,0 +1,8 @@
+batch 0: tick
+batch 1: movement | award
+batch 2: steer | show_score | show_positions
+tick and movement conflict on Time
+tick and award conflict on Time
+movement and steer conflict on Velocity
+movement and show_positions conflict on Position
+award and show_score conflict on Score
