@@ -35,7 +35,7 @@ fn not_paused(paused: Res<Paused>) -> bool {
 
 /// Another condition: a system with a different signature.
 fn every_third_frame(frame: Res<Frame>) -> bool {
-    frame.0 % 3 == 0
+    frame.0.is_multiple_of(3)
 }
 // ANCHOR_END: conditions
 

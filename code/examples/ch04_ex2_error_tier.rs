@@ -21,7 +21,7 @@ impl<T: Error> ViaError for &&W<T> {
         let source = self
             .0
             .source()
-            .map_or("none".to_string(), |s| s.to_string());
+            .map_or("none".to_string(), ToString::to_string);
         format!("Error    {} (source: {source})", self.0)
     }
 }

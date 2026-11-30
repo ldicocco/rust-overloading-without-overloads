@@ -16,12 +16,13 @@ error[E0283]: type annotations needed
                `Saturating<u16>` implements `Sum`
              and 88 others
 note: required by a bound in `std::iter::Iterator::sum`
-    --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/iter/traits/iterator.rs:3668:12
+    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/iter/traits/iterator.rs:3692:12
      |
-3665 |     fn sum<S>(self) -> S
-     |        --- required by a bound in this associated function
+  42 | pub const trait Iterator {
 ...
-3668 |         S: [const] Sum<Self::Item>,
+3689 |     fn sum<S>(self) -> S
+...
+3692 |         S: [const] Sum<Self::Item>,
      |            ^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::sum`
 help: consider giving `total` an explicit type
      |

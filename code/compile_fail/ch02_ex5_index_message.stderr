@@ -5,7 +5,7 @@ error[E0277]: a `Text` cannot be indexed by `{float}`
    |      ^^^^^^^^^ not a text index
    |
    = help: the trait `TextIndex` is not implemented for `{float}`
-   = note: index a `Text` with a `usize`, a `Range<usize>` or a `&str`
+   = note: index a `Text` with a `usize` or a `Range<usize>`
 help: the trait `TextIndex` is implemented for `usize`
   --> compile_fail/ch02_ex5_index_message.rs:19:1
    |

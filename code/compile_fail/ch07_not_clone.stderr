@@ -1,6 +1,8 @@
 error[E0277]: the trait bound `Greeting: Clone` is not satisfied in `{closure@compile_fail/ch07_not_clone.rs:77:14: 77:34}`
   --> compile_fail/ch07_not_clone.rs:77:14
    |
+35 | macro_rules! impl_handler {
+...
 77 |     dispatch(move |Text(t): Text| greeting.greet(&t), msg)
    |     -------- --------------------^^^^^^^^^^^^^^^^^^^
    |     |        |
@@ -8,11 +10,11 @@ error[E0277]: the trait bound `Greeting: Clone` is not satisfied in `{closure@co
    |     |        within this `{closure@compile_fail/ch07_not_clone.rs:77:14: 77:34}`
    |     required by a bound introduced by this call
    |
-note: required because it's used within this closure
-  --> compile_fail/ch07_not_clone.rs:77:14
+note: required because `greeting` is used within this closure
+  --> compile_fail/ch07_not_clone.rs:77:35
    |
 77 |     dispatch(move |Text(t): Text| greeting.greet(&t), msg)
-   |              ^^^^^^^^^^^^^^^^^^^^
+   |                                   ^^^^^^^^
 note: required for `{closure@compile_fail/ch07_not_clone.rs:77:14: 77:34}` to implement `Handler<(Text,)>`
   --> compile_fail/ch07_not_clone.rs:38:29
    |
@@ -29,7 +31,6 @@ note: required by a bound in `dispatch`
    |
 62 | pub fn dispatch<T, H: Handler<T>>(handler: H, msg: &mut Message) -> Reply {
    |                       ^^^^^^^^^^ required by this bound in `dispatch`
-   = note: this error originates in the macro `impl_handler` (in Nightly builds, run with -Z macro-backtrace for more info)
 help: consider annotating `Greeting` with `#[derive(Clone)]`
    |
 67 + #[derive(Clone)]

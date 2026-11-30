@@ -12,5 +12,7 @@ error[E0277]: the trait bound `(Position, Score): Bundle` is not satisfied
 note: required by a bound in `World::spawn`
   --> crates/mini-bevy/src/world.rs:77:21
    |
+39 | impl World {
+...
 77 |     pub fn spawn<B: Bundle>(&mut self, bundle: B) -> Entity {
    |                     ^^^^^^ required by this bound in `World::spawn`

@@ -20,6 +20,9 @@ use proc_macro::{
     Delimiter, Group, Ident, Literal, Punct, Spacing, Span, TokenStream, TokenTree,
 };
 
+/// An error message and the tokens it is about.
+type Error = (String, Span);
+
 // ---------------------------------------------------------------------------------
 // all_tuples! and all_tuples_split!
 // ---------------------------------------------------------------------------------
@@ -58,13 +61,12 @@ pub fn all_tuples(input: TokenStream) -> TokenStream {
         Ok(args) => args,
         Err((msg, span)) => return compile_error(&msg, span),
     };
-    let mut out = TokenStream::new();
-    for n in args.min..=args.max {
-        let elements: Vec<TokenStream> =
-            (0..n).map(|i| element(&args.names, i)).collect();
-        out.extend(invoke(&args.callback, join(elements)));
-    }
-    out
+    (args.min..=args.max)
+        .map(|n| {
+            let elements = (0..n).map(|i| element(&args.names, i));
+            invoke(&args.callback, join(elements))
+        })
+        .collect()
 }
 // ANCHOR_END: all_tuples
 
@@ -95,71 +97,61 @@ pub fn all_tuples_split(input: TokenStream) -> TokenStream {
         Ok(args) => args,
         Err((msg, span)) => return compile_error(&msg, span),
     };
-    if args.names.len() != 1 {
-        let span = args.names[1].span();
-        return compile_error("all_tuples_split! takes exactly one name", span);
+    if let [_, second, ..] = args.names.as_slice() {
+        return compile_error(
+            "all_tuples_split! takes exactly one name",
+            second.span(),
+        );
     }
     if args.min < 1 {
         let msg = "all_tuples_split! needs MIN >= 1: every tuple needs a last element";
         return compile_error(msg, Span::call_site());
     }
-    let mut out = TokenStream::new();
-    for n in args.min..=args.max {
-        let init: Vec<TokenStream> = (1..n).map(|i| element(&args.names, i)).collect();
-        let mut call = TokenStream::new();
-        call.extend([TokenTree::Group(Group::new(Delimiter::Bracket, join(init)))]);
-        call.extend([TokenTree::Punct(Punct::new(',', Spacing::Alone))]);
-        call.extend(element(&args.names, n));
-        out.extend(invoke(&args.callback, call));
-    }
-    out
+    (args.min..=args.max)
+        .map(|n| {
+            let init = join((1..n).map(|i| element(&args.names, i)));
+            let init = TokenTree::Group(Group::new(Delimiter::Bracket, init));
+            invoke(&args.callback, join([init.into(), element(&args.names, n)]))
+        })
+        .collect()
 }
 // ANCHOR_END: all_tuples_split
 
-fn parse_tuple_args(input: TokenStream) -> Result<TupleArgs, (String, Span)> {
+fn parse_tuple_args(input: TokenStream) -> Result<TupleArgs, Error> {
     let usage = "expected `callback, MIN, MAX, Name` (more names are allowed)";
     let segments = split_top_level(input.into_iter().collect(), ',');
-    if segments.len() < 4 || segments.iter().any(|s| s.is_empty()) {
-        return Err((usage.to_string(), Span::call_site()));
+    let [callback, min, max, names @ ..] = segments.as_slice() else {
+        return Err(err_here(usage));
+    };
+    if names.is_empty() || segments.iter().any(Vec::is_empty) {
+        return Err(err_here(usage));
     }
-    let number = |segment: &[TokenTree]| -> Result<usize, (String, Span)> {
+    let number = |segment: &[TokenTree]| -> Result<usize, Error> {
+        let msg = "MIN and MAX must be integer literals";
         match segment {
-            [TokenTree::Literal(lit)] => {
-                lit.to_string().parse::<usize>().map_err(|_| {
-                    (
-                        "MIN and MAX must be integer literals".to_string(),
-                        lit.span(),
-                    )
-                })
-            }
-            _ => Err((
-                "MIN and MAX must be integer literals".to_string(),
-                segment[0].span(),
-            )),
+            [TokenTree::Literal(lit)] => lit
+                .to_string()
+                .parse()
+                .map_err(|_| (msg.into(), lit.span())),
+            _ => Err((msg.into(), segment[0].span())),
         }
     };
-    let min = number(&segments[1])?;
-    let max = number(&segments[2])?;
+    let (min_span, min, max) = (min[0].span(), number(min)?, number(max)?);
     if min > max {
-        return Err((
-            "MIN must not be greater than MAX".to_string(),
-            segments[1][0].span(),
-        ));
+        return Err(("MIN must not be greater than MAX".into(), min_span));
     }
-    let mut names = Vec::new();
-    for segment in &segments[3..] {
-        match segment.as_slice() {
-            [TokenTree::Ident(name)] => names.push(name.clone()),
-            _ => {
-                return Err((
-                    "a name must be a single identifier".into(),
-                    segment[0].span(),
-                ));
-            }
-        }
-    }
+    let names = names
+        .iter()
+        .map(|segment| match segment.as_slice() {
+            [TokenTree::Ident(name)] => Ok(name.clone()),
+            _ => Err((
+                "a name must be a single identifier".into(),
+                segment[0].span(),
+            )),
+        })
+        .collect::<Result<_, Error>>()?;
     Ok(TupleArgs {
-        callback: segments[0].clone(),
+        callback: callback.clone(),
         min,
         max,
         names,
@@ -169,23 +161,19 @@ fn parse_tuple_args(input: TokenStream) -> Result<TupleArgs, (String, Span)> {
 // ANCHOR: element
 /// The `i`-th element of a tuple: `T3`, or `(P3, M3)` with several names.
 fn element(names: &[Ident], i: usize) -> TokenStream {
-    let idents: Vec<TokenStream> = names
-        .iter()
-        .map(|name| {
-            TokenTree::Ident(Ident::new(&format!("{name}{i}"), name.span())).into()
-        })
-        .collect();
-    if idents.len() == 1 {
-        idents.into_iter().next().unwrap()
-    } else {
-        TokenTree::Group(Group::new(Delimiter::Parenthesis, join(idents))).into()
+    let ident = |name: &Ident| -> TokenStream {
+        TokenTree::Ident(Ident::new(&format!("{name}{i}"), name.span())).into()
+    };
+    match names {
+        [name] => ident(name),
+        _ => paren(join(names.iter().map(ident))),
     }
 }
 // ANCHOR_END: element
 
 /// `callback ! ( args ) ;`
 fn invoke(callback: &[TokenTree], args: TokenStream) -> TokenStream {
-    let mut out: TokenStream = callback.iter().cloned().collect();
+    let mut out = stream(callback);
     out.extend([
         TokenTree::Punct(Punct::new('!', Spacing::Alone)),
         TokenTree::Group(Group::new(Delimiter::Parenthesis, args)),
@@ -195,12 +183,11 @@ fn invoke(callback: &[TokenTree], args: TokenStream) -> TokenStream {
 }
 
 /// Join token streams with commas.
-fn join(items: Vec<TokenStream>) -> TokenStream {
-    let mut out = TokenStream::new();
-    for (i, item) in items.into_iter().enumerate() {
-        if i > 0 {
-            out.extend([TokenTree::Punct(Punct::new(',', Spacing::Alone))]);
-        }
+fn join(items: impl IntoIterator<Item = TokenStream>) -> TokenStream {
+    let mut items = items.into_iter();
+    let mut out = items.next().unwrap_or_default();
+    for item in items {
+        out.extend([TokenTree::Punct(Punct::new(',', Spacing::Alone))]);
         out.extend(item);
     }
     out
@@ -210,7 +197,7 @@ fn join(items: Vec<TokenStream>) -> TokenStream {
 fn compile_error(msg: &str, span: Span) -> TokenStream {
     let mut lit = Literal::string(msg);
     lit.set_span(span);
-    let mut tokens = vec![
+    [
         TokenTree::Ident(Ident::new("compile_error", span)),
         TokenTree::Punct(Punct::new('!', Spacing::Alone)),
         TokenTree::Group(Group::new(
@@ -218,11 +205,13 @@ fn compile_error(msg: &str, span: Span) -> TokenStream {
             TokenTree::Literal(lit).into(),
         )),
         TokenTree::Punct(Punct::new(';', Spacing::Alone)),
-    ];
-    for t in &mut tokens {
-        t.set_span(span);
-    }
-    tokens.into_iter().collect()
+    ]
+    .into_iter()
+    .map(|mut token| {
+        token.set_span(span);
+        token
+    })
+    .collect()
 }
 
 // ---------------------------------------------------------------------------------
@@ -309,60 +298,39 @@ enum ImplItem {
     Other(Vec<TokenTree>),
 }
 
-type Error = (String, Span);
-
 // ANCHOR: expand_overload
 fn expand_overload(item: TokenStream) -> Result<TokenStream, Error> {
     let tokens: Vec<TokenTree> = item.into_iter().collect();
-    let mut i = 0;
+    let mut cursor = Cursor::new(&tokens);
     // Outer attributes of the impl block (those after #[overloads]).
-    let mut outer_attrs = Vec::new();
-    while is_punct(tokens.get(i), '#') {
-        outer_attrs.push(tokens[i].clone());
-        outer_attrs.push(
-            tokens
-                .get(i + 1)
-                .cloned()
-                .ok_or(err_here("bad attribute"))?,
-        );
-        i += 2;
+    let outer_attrs = cursor.attributes()?;
+    let not_an_impl = "#[overloads] goes on an inherent `impl` block";
+    match cursor.next() {
+        Some(TokenTree::Ident(id)) if id.to_string() == "impl" => {}
+        Some(t) => return Err((not_an_impl.into(), t.span())),
+        None => return Err(err_here(not_an_impl)),
     }
-    match tokens.get(i) {
-        Some(TokenTree::Ident(id)) if id.to_string() == "impl" => i += 1,
-        Some(t) => {
-            return Err((
-                "#[overloads] goes on an inherent `impl` block".into(),
-                t.span(),
-            ));
+    let impl_generics = cursor.generics()?;
+    // What is left is the type, then the body of the block.
+    let (body, self_ty) = match cursor.as_slice().split_last() {
+        Some((TokenTree::Group(g), self_ty)) if g.delimiter() == Delimiter::Brace => {
+            (g, self_ty)
         }
-        None => return Err(err_here("#[overloads] goes on an inherent `impl` block")),
-    }
-    let mut impl_generics = Vec::new();
-    if is_punct(tokens.get(i), '<') {
-        let end = matching_angle(&tokens, i)?;
-        impl_generics = tokens[i + 1..end].to_vec();
-        i = end + 1;
-    }
-    let body_index = tokens.len() - 1;
-    let body = match &tokens[body_index] {
-        TokenTree::Group(g) if g.delimiter() == Delimiter::Brace => g.clone(),
-        t => return Err(("expected the body of the impl block".into(), t.span())),
+        Some((t, _)) => {
+            return Err(("expected the body of the impl block".into(), t.span()));
+        }
+        None => return Err(err_here("expected the body of the impl block")),
     };
-    let self_ty = tokens[i..body_index].to_vec();
-    for t in &self_ty {
+    for t in self_ty {
         if let TokenTree::Ident(id) = t {
-            let word = id.to_string();
-            if word == "for" {
-                return Err((
-                    "#[overloads] works on inherent impls, not trait impls".into(),
-                    id.span(),
-                ));
-            }
-            if word == "where" {
-                let msg =
-                    "#[overloads] does not support a where clause on the impl block";
-                return Err((msg.into(), id.span()));
-            }
+            let msg = match id.to_string().as_str() {
+                "for" => "#[overloads] works on inherent impls, not trait impls",
+                "where" => {
+                    "#[overloads] does not support a where clause on the impl block"
+                }
+                _ => continue,
+            };
+            return Err((msg.into(), id.span()));
         }
     }
     let type_name = self_ty
@@ -373,32 +341,23 @@ fn expand_overload(item: TokenStream) -> Result<TokenStream, Error> {
             _ => None,
         })
         .last()
-        .ok_or(("cannot find the name of the type".to_string(), body.span()))?;
+        .ok_or_else(|| ("cannot find the name of the type".to_string(), body.span()))?;
 
     let items = split_items(body.stream().into_iter().collect())?;
-
-    // Group the methods by name, in order of first appearance.
-    let mut names: Vec<String> = Vec::new();
-    for item in &items {
-        if let ImplItem::Method(m) = item {
-            let name = m.name.to_string();
-            if !names.contains(&name) {
-                names.push(name);
-            }
-        }
-    }
-    let count = |name: &str| {
+    // The clauses of a method name, in order.
+    let clauses_of = |name: &Ident| -> Vec<&Method> {
+        let name = name.to_string();
         items
             .iter()
-            .filter(
-                |it| matches!(it, ImplItem::Method(m) if m.name.to_string() == name),
-            )
-            .count()
+            .filter_map(|item| match item {
+                ImplItem::Method(m) if m.name.to_string() == name => Some(m),
+                _ => None,
+            })
+            .collect()
     };
 
     let mut traits = TokenStream::new();
     let mut inherent = TokenStream::new();
-    let mut emitted: Vec<String> = Vec::new();
     for item in &items {
         let m = match item {
             ImplItem::Other(tokens) => {
@@ -407,37 +366,30 @@ fn expand_overload(item: TokenStream) -> Result<TokenStream, Error> {
             }
             ImplItem::Method(m) => m,
         };
-        let name = m.name.to_string();
-        if count(&name) == 1 {
-            inherent.extend(m.original.iter().cloned());
-            continue;
+        match clauses_of(&m.name).as_slice() {
+            // A name that appears once is left alone.
+            [_] => inherent.extend(m.original.iter().cloned()),
+            // An overloaded name: the whole set goes where its first clause was.
+            clauses @ [first, ..] if std::ptr::eq(*first, m) => {
+                let trait_name = format!("__overload_{type_name}_{}", m.name);
+                let (decl, wrapper) =
+                    overload_set(&trait_name, &impl_generics, self_ty, clauses)?;
+                traits.extend(decl);
+                inherent.extend(wrapper);
+            }
+            // A later clause, already emitted with the first.
+            _ => {}
         }
-        if emitted.contains(&name) {
-            continue;
-        }
-        emitted.push(name.clone());
-        let clauses: Vec<&Method> = items
-            .iter()
-            .filter_map(|it| match it {
-                ImplItem::Method(c) if c.name.to_string() == name => Some(c),
-                _ => None,
-            })
-            .collect();
-        let trait_name = format!("__overload_{type_name}_{name}");
-        let (decl, wrapper) =
-            overload_set(&trait_name, &impl_generics, &self_ty, &clauses)?;
-        traits.extend(decl);
-        inherent.extend(wrapper);
     }
 
     let mut out = traits;
     out.extend(outer_attrs);
     out.extend(code("impl"));
     if !impl_generics.is_empty() {
-        out.extend(angle(impl_generics.clone()));
+        out.extend(angle(impl_generics));
     }
-    out.extend(self_ty);
-    out.extend([TokenTree::Group(Group::new(Delimiter::Brace, inherent))]);
+    out.extend(stream(self_ty));
+    out.extend(brace(inherent));
     Ok(out)
 }
 // ANCHOR_END: expand_overload
@@ -459,7 +411,8 @@ fn overload_set(
         }
         if flat(c.receiver.as_deref()) != flat(first.receiver.as_deref()) {
             let msg = format!(
-                "all overloads of `{}` must have the same receiver (`{}` here, `{}` in the first)",
+                "all overloads of `{}` must have the same receiver (`{}` here, `{}` \
+                 in the first)",
                 first.name,
                 flat(c.receiver.as_deref()),
                 flat(first.receiver.as_deref())
@@ -470,7 +423,7 @@ fn overload_set(
     let receiver = |args: TokenStream| -> TokenStream {
         let mut ts = TokenStream::new();
         if let Some(r) = &first.receiver {
-            ts.extend(r.iter().cloned());
+            ts.extend(stream(r));
             ts.extend(code(","));
         }
         ts.extend(args);
@@ -489,39 +442,37 @@ fn overload_set(
     // One impl per clause.
     let mut signatures = Vec::new();
     for c in clauses {
-        let tys: Vec<TokenStream> = c.params.iter().map(|(_, t)| stream(t)).collect();
-        let pats: Vec<TokenStream> = c.params.iter().map(|(p, _)| stream(p)).collect();
-        let args_ty = paren(trailing_comma(join(tys.clone())));
+        let args_ty = paren(trailing_comma(join(
+            c.params.iter().map(|(_, t)| stream(t)),
+        )));
+        let pats = paren(trailing_comma(join(
+            c.params.iter().map(|(p, _)| stream(p)),
+        )));
         signatures.push(args_ty.to_string());
-        let output = match &c.ret {
-            Some(r) => stream(r),
-            None => code("()"),
-        };
-        let mut generics = impl_generics.to_vec();
-        if !c.generics.is_empty() {
-            if !generics.is_empty() {
-                generics.extend(code(","));
-            }
-            generics.extend(c.generics.iter().cloned());
-        }
+        let output = c.ret.as_deref().map_or_else(|| code("()"), stream);
+        let generics = join(
+            [stream(impl_generics), stream(&c.generics)]
+                .into_iter()
+                .filter(|g| !g.is_empty()),
+        );
         decl.extend(code("impl"));
         if !generics.is_empty() {
             decl.extend(angle(generics));
         }
         decl.extend(code(trait_name));
-        decl.extend(angle(args_ty.clone().into_iter().collect()));
+        decl.extend(angle(args_ty.clone()));
         decl.extend(code("for"));
-        decl.extend(self_ty.iter().cloned());
+        decl.extend(stream(self_ty));
         if !c.where_clause.is_empty() {
             decl.extend(code("where"));
-            decl.extend(c.where_clause.iter().cloned());
+            decl.extend(stream(&c.where_clause));
         }
         let mut body = code("type Output =");
         body.extend(output.clone());
         body.extend(code(";"));
-        body.extend(c.attrs.iter().cloned());
+        body.extend(stream(&c.attrs));
         body.extend(code("fn __call"));
-        let mut arg = paren(trailing_comma(join(pats)));
+        let mut arg = pats;
         arg.extend(code(":"));
         arg.extend(args_ty);
         body.extend(paren(receiver(arg)));
@@ -532,14 +483,14 @@ fn overload_set(
     }
 
     // The wrapper: `fn m<Args>(self, args: Args) -> <Self as Trait<Args>>::Output`.
-    let mut wrapper: TokenStream = first.attrs.iter().cloned().collect();
+    let mut wrapper = stream(&first.attrs);
     let list = signatures.join(", ").replace(" ,", ",");
     let doc = format!(" Overloaded: called with one of the argument tuples {list}.");
     wrapper.extend([TokenTree::Punct(Punct::new('#', Spacing::Alone))]);
     let mut doc_attr = code("doc =");
     doc_attr.extend([TokenTree::Literal(Literal::string(&doc))]);
     wrapper.extend([TokenTree::Group(Group::new(Delimiter::Bracket, doc_attr))]);
-    wrapper.extend(first.vis.iter().cloned());
+    wrapper.extend(stream(&first.vis));
     wrapper.extend(code("fn"));
     wrapper.extend([TokenTree::Ident(first.name.clone())]);
     wrapper.extend(code("<__Args>"));
@@ -560,18 +511,15 @@ fn overload_set(
 
 /// Split the contents of the impl block into methods and other items.
 fn split_items(tokens: Vec<TokenTree>) -> Result<Vec<ImplItem>, Error> {
+    let is_brace = |t: &TokenTree| matches!(t, TokenTree::Group(g) if g.delimiter() == Delimiter::Brace);
     let mut items = Vec::new();
     let mut current: Vec<TokenTree> = Vec::new();
     let mut seen_fn = false;
     for t in tokens {
-        let ends_fn = seen_fn
-            && matches!(&t, TokenTree::Group(g) if g.delimiter() == Delimiter::Brace);
-        let ends_other = !seen_fn
-            && (is_punct(Some(&t), ';')
-                || matches!(&t, TokenTree::Group(g) if g.delimiter() == Delimiter::Brace));
-        if matches!(&t, TokenTree::Ident(id) if id.to_string() == "fn") {
-            seen_fn = true;
-        }
+        // A method ends with its body; any other item with `;` or a block.
+        let ends_fn = seen_fn && is_brace(&t);
+        let ends_other = !seen_fn && (is_punct(Some(&t), ';') || is_brace(&t));
+        seen_fn |= is_ident(Some(&t), "fn");
         current.push(t);
         if ends_fn {
             items.push(ImplItem::Method(parse_method(std::mem::take(
@@ -589,99 +537,67 @@ fn split_items(tokens: Vec<TokenTree>) -> Result<Vec<ImplItem>, Error> {
 }
 
 fn parse_method(tokens: Vec<TokenTree>) -> Result<Method, Error> {
-    let original = tokens.clone();
-    let mut i = 0;
-    let mut attrs = Vec::new();
-    while is_punct(tokens.get(i), '#') {
-        attrs.push(tokens[i].clone());
-        i += 1;
-        if is_punct(tokens.get(i), '!') {
-            attrs.push(tokens[i].clone());
-            i += 1;
-        }
-        attrs.push(tokens.get(i).cloned().ok_or(err_here("bad attribute"))?);
-        i += 1;
-    }
+    let mut cursor = Cursor::new(&tokens);
+    let attrs = cursor.attributes()?;
     let mut vis = Vec::new();
-    if is_ident(tokens.get(i), "pub") {
-        vis.push(tokens[i].clone());
-        i += 1;
-        if let Some(TokenTree::Group(g)) = tokens.get(i)
+    if let Some(public) = cursor.eat_ident("pub") {
+        vis.push(public.clone());
+        // `pub(crate)`, `pub(super)`, ...
+        if let Some(TokenTree::Group(g)) = cursor.peek()
             && g.delimiter() == Delimiter::Parenthesis
         {
-            vis.push(tokens[i].clone());
-            i += 1;
+            vis.extend(cursor.next().cloned());
         }
     }
     let mut qualifiers = Vec::new();
-    while !is_ident(tokens.get(i), "fn") {
-        qualifiers.push(tokens.get(i).cloned().ok_or(err_here("expected `fn`"))?);
-        i += 1;
+    while cursor.eat_ident("fn").is_none() {
+        let qualifier = cursor.next().ok_or_else(|| err_here("expected `fn`"))?;
+        qualifiers.push(qualifier.clone());
     }
-    i += 1; // `fn`
-    let name = match tokens.get(i) {
+    let name = match cursor.next() {
         Some(TokenTree::Ident(id)) => id.clone(),
         Some(t) => return Err(("expected the name of the method".into(), t.span())),
         None => return Err(err_here("expected the name of the method")),
     };
-    i += 1;
-    let mut generics = Vec::new();
-    if is_punct(tokens.get(i), '<') {
-        let end = matching_angle(&tokens, i)?;
-        generics = tokens[i + 1..end].to_vec();
-        i = end + 1;
-    }
-    let args = match tokens.get(i) {
-        Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Parenthesis => {
-            g.clone()
-        }
+    let generics = cursor.generics()?;
+    let args = match cursor.next() {
+        Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Parenthesis => g,
         Some(t) => return Err(("expected the argument list".into(), t.span())),
         None => return Err(err_here("expected the argument list")),
     };
-    i += 1;
-    let body = match tokens.last() {
-        Some(TokenTree::Group(g)) => g.clone(),
-        _ => return Err(("expected the body of the method".into(), name.span())),
+    // What is left: `-> Type` and `where predicates`, both optional, then the body.
+    let Some((TokenTree::Group(body), signature)) = cursor.as_slice().split_last()
+    else {
+        return Err(("expected the body of the method".into(), name.span()));
     };
-    let signature_end = tokens.len() - 1;
-    let mut ret = None;
-    let mut where_clause = Vec::new();
-    if is_punct(tokens.get(i), '-') && is_punct(tokens.get(i + 1), '>') {
-        let start = i + 2;
-        let end = (start..signature_end)
-            .find(|&k| is_ident(tokens.get(k), "where"))
-            .unwrap_or(signature_end);
-        ret = Some(tokens[start..end].to_vec());
-        i = end;
-    }
-    if is_ident(tokens.get(i), "where") {
-        where_clause = tokens[i + 1..signature_end].to_vec();
-    }
+    let where_at = signature
+        .iter()
+        .position(|t| is_ident(Some(t), "where"))
+        .unwrap_or(signature.len());
+    let (ret, where_clause) = signature.split_at(where_at);
+    let ret = match ret {
+        [dash, gt, ty @ ..] if is_punct(Some(dash), '-') && is_punct(Some(gt), '>') => {
+            Some(ty.to_vec())
+        }
+        _ => None,
+    };
+    // Without the keyword `where` itself.
+    let where_clause = where_clause.get(1..).unwrap_or_default().to_vec();
 
-    let mut receiver = None;
-    let mut params = Vec::new();
-    for (k, param) in split_top_level(args.stream().into_iter().collect(), ',')
+    let mut params = split_top_level(args.stream().into_iter().collect(), ',')
         .into_iter()
-        .enumerate()
-    {
-        if param.is_empty() {
-            continue;
-        }
-        if k == 0 && param.iter().any(|t| is_ident(Some(t), "self")) {
-            receiver = Some(param);
-            continue;
-        }
-        let colon = (0..param.len())
-            .find(|&j| {
-                is_punct(param.get(j), ':')
-                    && matches!(&param[j], TokenTree::Punct(p) if p.spacing() == Spacing::Alone)
-                    && !(j > 0
-                        && matches!(&param[j - 1],
-                            TokenTree::Punct(p) if p.as_char() == ':' && p.spacing() == Spacing::Joint))
-            })
-            .ok_or(("expected `pattern: Type`".to_string(), param[0].span()))?;
-        params.push((param[..colon].to_vec(), param[colon + 1..].to_vec()));
-    }
+        .filter(|param| !param.is_empty())
+        .peekable();
+    let receiver =
+        params.next_if(|first| first.iter().any(|t| is_ident(Some(t), "self")));
+    let params = params
+        .map(|param| -> Result<_, Error> {
+            let colon = single_colon(&param).ok_or_else(|| {
+                ("expected `pattern: Type`".to_string(), param[0].span())
+            })?;
+            Ok((param[..colon].to_vec(), param[colon + 1..].to_vec()))
+        })
+        .collect::<Result<_, Error>>()?;
     Ok(Method {
         attrs,
         vis,
@@ -692,8 +608,8 @@ fn parse_method(tokens: Vec<TokenTree>) -> Result<Method, Error> {
         params,
         ret,
         where_clause,
-        body,
-        original,
+        body: body.clone(),
+        original: tokens,
     })
 }
 
@@ -701,44 +617,117 @@ fn parse_method(tokens: Vec<TokenTree>) -> Result<Method, Error> {
 // Token helpers
 // ---------------------------------------------------------------------------------
 
+/// A read position in a list of tokens. The parsers above consume tokens from
+/// the front, often after looking at the next one.
+struct Cursor<'a> {
+    rest: &'a [TokenTree],
+}
+
+impl<'a> Iterator for Cursor<'a> {
+    type Item = &'a TokenTree;
+
+    fn next(&mut self) -> Option<&'a TokenTree> {
+        let (first, rest) = self.rest.split_first()?;
+        self.rest = rest;
+        Some(first)
+    }
+}
+
+impl<'a> Cursor<'a> {
+    fn new(tokens: &'a [TokenTree]) -> Self {
+        Cursor { rest: tokens }
+    }
+
+    /// The tokens not consumed yet.
+    fn as_slice(&self) -> &'a [TokenTree] {
+        self.rest
+    }
+
+    fn peek(&self) -> Option<&'a TokenTree> {
+        self.rest.first()
+    }
+
+    /// Consume the next token if it is the punctuation `c`.
+    fn eat_punct(&mut self, c: char) -> Option<&'a TokenTree> {
+        if is_punct(self.peek(), c) {
+            self.next()
+        } else {
+            None
+        }
+    }
+
+    /// Consume the next token if it is the identifier (or keyword) `word`.
+    fn eat_ident(&mut self, word: &str) -> Option<&'a TokenTree> {
+        if is_ident(self.peek(), word) {
+            self.next()
+        } else {
+            None
+        }
+    }
+
+    /// Consume `#[...]` and `#![...]` attributes, and return their tokens.
+    fn attributes(&mut self) -> Result<Vec<TokenTree>, Error> {
+        let mut attrs = Vec::new();
+        while let Some(hash) = self.eat_punct('#') {
+            attrs.push(hash.clone());
+            attrs.extend(self.eat_punct('!').cloned());
+            let group = self.next().ok_or_else(|| err_here("bad attribute"))?;
+            attrs.push(group.clone());
+        }
+        Ok(attrs)
+    }
+
+    /// Consume `<...>` if it comes next, and return what is inside.
+    fn generics(&mut self) -> Result<Vec<TokenTree>, Error> {
+        if !is_punct(self.peek(), '<') {
+            return Ok(Vec::new());
+        }
+        let close = matching_angle(self.rest)?;
+        let inner = self.rest[1..close].to_vec();
+        self.rest = &self.rest[close + 1..];
+        Ok(inner)
+    }
+}
+
 /// Split at `sep` outside of `<...>` (groups are single tokens already).
 fn split_top_level(tokens: Vec<TokenTree>, sep: char) -> Vec<Vec<TokenTree>> {
-    let mut out = vec![Vec::new()];
+    let mut out = Vec::new();
+    let mut current = Vec::new();
     let mut depth = 0usize;
-    let mut prev_arrow_dash = false;
+    let mut after_dash = false;
     for t in tokens {
         if let TokenTree::Punct(p) = &t {
             match p.as_char() {
                 '<' => depth += 1,
-                '>' if !prev_arrow_dash => depth = depth.saturating_sub(1),
+                '>' if !after_dash => depth = depth.saturating_sub(1),
                 c if c == sep && depth == 0 => {
-                    out.push(Vec::new());
-                    prev_arrow_dash = false;
+                    out.push(std::mem::take(&mut current));
+                    after_dash = false;
                     continue;
                 }
                 _ => {}
             }
         }
-        prev_arrow_dash = matches!(&t, TokenTree::Punct(p) if p.as_char() == '-' && p.spacing() == Spacing::Joint);
-        out.last_mut().unwrap().push(t);
+        after_dash = is_arrow_dash(&t);
+        current.push(t);
     }
-    if out.last().is_some_and(|s| s.is_empty()) && out.len() > 1 {
-        out.pop();
+    // A trailing separator does not start an empty last segment; an empty
+    // input is one empty segment.
+    if !current.is_empty() || out.is_empty() {
+        out.push(current);
     }
     out
 }
 
-/// The index of the `>` that closes the `<` at `open`.
-fn matching_angle(tokens: &[TokenTree], open: usize) -> Result<usize, Error> {
+/// The index of the `>` that closes the `<` that `tokens` starts with.
+fn matching_angle(tokens: &[TokenTree]) -> Result<usize, Error> {
     let mut depth = 0usize;
-    for k in open..tokens.len() {
-        if let TokenTree::Punct(p) = &tokens[k] {
-            let arrow = k > 0
-                && matches!(&tokens[k - 1],
-                    TokenTree::Punct(q) if q.as_char() == '-' && q.spacing() == Spacing::Joint);
+    let mut after_dash = false;
+    for (k, t) in tokens.iter().enumerate() {
+        if let TokenTree::Punct(p) = t {
             match p.as_char() {
                 '<' => depth += 1,
-                '>' if !arrow => {
+                '>' if !after_dash => {
                     depth -= 1;
                     if depth == 0 {
                         return Ok(k);
@@ -747,8 +736,28 @@ fn matching_angle(tokens: &[TokenTree], open: usize) -> Result<usize, Error> {
                 _ => {}
             }
         }
+        after_dash = is_arrow_dash(t);
     }
-    Err(("unclosed `<`".into(), tokens[open].span()))
+    Err(("unclosed `<`".into(), tokens[0].span()))
+}
+
+/// The index of the first `:` that is not part of a `::`.
+fn single_colon(tokens: &[TokenTree]) -> Option<usize> {
+    let mut after_joint_colon = false;
+    tokens.iter().position(|t| {
+        let (colon, joint) = match t {
+            TokenTree::Punct(p) => (p.as_char() == ':', p.spacing() == Spacing::Joint),
+            _ => (false, false),
+        };
+        let single = colon && !joint && !after_joint_colon;
+        after_joint_colon = colon && joint;
+        single
+    })
+}
+
+/// The `-` of `->`: a `>` right after it closes no angle bracket.
+fn is_arrow_dash(t: &TokenTree) -> bool {
+    matches!(t, TokenTree::Punct(p) if p.as_char() == '-' && p.spacing() == Spacing::Joint)
 }
 
 fn is_punct(t: Option<&TokenTree>, c: char) -> bool {
@@ -774,20 +783,18 @@ fn stream(tokens: &[TokenTree]) -> TokenStream {
 
 /// The tokens of a receiver without spaces, for comparing receivers.
 fn flat(tokens: Option<&[TokenTree]>) -> String {
-    let words = |a: &TokenTree, b: &TokenTree| {
-        matches!((a, b), (TokenTree::Ident(_), TokenTree::Ident(_)))
-    };
-    let ts = tokens.unwrap_or(&[]);
-    ts.iter()
-        .enumerate()
-        .map(|(i, t)| {
-            if i > 0 && words(&ts[i - 1], t) {
-                format!(" {t}")
-            } else {
-                t.to_string()
-            }
-        })
-        .collect()
+    let mut out = String::new();
+    let mut after_word = false;
+    for t in tokens.unwrap_or_default() {
+        // Two words in a row, as in `mut self`, keep the space between them.
+        let word = matches!(t, TokenTree::Ident(_));
+        if after_word && word {
+            out.push(' ');
+        }
+        out.push_str(&t.to_string());
+        after_word = word;
+    }
+    out
 }
 
 fn paren(inner: TokenStream) -> TokenStream {
@@ -799,7 +806,7 @@ fn brace(inner: TokenStream) -> TokenStream {
 }
 
 /// `< inner >`
-fn angle(inner: Vec<TokenTree>) -> TokenStream {
+fn angle(inner: impl IntoIterator<Item = TokenTree>) -> TokenStream {
     let mut out = code("<");
     out.extend(inner);
     out.extend(code(">"));
@@ -807,10 +814,9 @@ fn angle(inner: Vec<TokenTree>) -> TokenStream {
 }
 
 /// Add a trailing comma to a non-empty list, so that `(T)` becomes the tuple `(T,)`.
-fn trailing_comma(list: TokenStream) -> TokenStream {
-    let mut out = list.clone();
+fn trailing_comma(mut list: TokenStream) -> TokenStream {
     if !list.is_empty() {
-        out.extend(code(","));
+        list.extend(code(","));
     }
-    out
+    list
 }

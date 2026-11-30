@@ -9,10 +9,11 @@
 # Everything uses the standard library only: no crates.io dependencies.
 [package]
 name = "book-examples"
-version = "0.1.0"
-edition = "2024"
-license = "MIT OR Apache-2.0"
-publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
 
 [dependencies]
 mini-axum = { path = "crates/mini-axum" }
@@ -22,3 +23,13 @@ overload-lab = { path = "crates/overload-lab" }
 [workspace]
 members = ["crates/*"]
 resolver = "3"
+
+# Shared by every package of the workspace. `rust-version` is the oldest
+# compiler the code is known to build with: the pinned one
+# (rust-toolchain.toml).
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+publish = false

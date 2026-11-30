@@ -23,12 +23,12 @@ explains why it works: traits as a logic program, tags as proofs, and how Bevy
 turns function signatures into a schedule.
 
 Every program in the book is a file in [`code/`](code/), compiled with a pinned
-**Rust 1.99.1** (edition 2024). Programs that the book says compile are run, and
+**Rust 1.100.0** (edition 2024). Programs that the book says compile are run, and
 their output is compared with the book; programs that the book says are rejected
 are compiled, and their diagnostics are compared, verbatim, with the book.
 Statements about real libraries were checked in the source of **axum 0.8.9**,
-**bevy_ecs 0.20.0**, **actix-web 4.17.0**, **warp 0.4.3**, **anyhow 1.0.104**
-and **clap_builder 4.6.7**.
+**bevy_ecs 0.20.1**, **actix-web 4.20.0**, **warp 0.4.4**, **anyhow 1.0.105**
+and **clap_builder 4.6.10**.
 
 - **Read the whole book:** [`book/Overloading-Without-Overloads.pdf`](book/Overloading-Without-Overloads.pdf)
 - **Read chapter by chapter:** every chapter in Markdown, with the code inlined, in [`book/chapters/`](book/chapters/)
@@ -110,9 +110,11 @@ no dependencies outside the standard library.
 
 ## Running the code
 
-The toolchain is pinned in `code/rust-toolchain.toml` (Rust 1.99.1 with
+The toolchain is pinned in `code/rust-toolchain.toml` (Rust 1.100.0 with
 `rustfmt` and `rust-src`); with [rustup](https://rustup.rs) installed, it is
-downloaded on first use.
+downloaded on first use. The workspace declares `rust-version = "1.100"`, so an
+older compiler is refused with a clear message instead of failing on newer
+language features.
 
 ```sh
 cd code

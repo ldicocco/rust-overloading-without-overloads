@@ -1,7 +1,7 @@
 # Chapter 13 · Generating the Impls: Declarative and Procedural Macros
 
 Every framework in Part III contains a line that looks like an incantation. In
-axum 0.8.9 it is `all_the_tuples!(impl_handler);`. In bevy_ecs 0.20.0 it is
+axum 0.8.9 it is `all_the_tuples!(impl_handler);`. In bevy_ecs 0.20.1 it is
 `all_tuples!(impl_system_function, 0, 16, F);`. In the standard library it is
 `tuple_impls!(E D C B A Z Y X W V U T);`. Each of these lines writes a dozen or
 more trait impls that differ only in how many type parameters they have. They
@@ -88,7 +88,7 @@ impl<A: Debug, B: Debug, C: Debug> Describe for (A, B, C) {
 Look at what changes from one impl to the next: the list of type parameters
 (`A`, then `A, B`, then `A, B, C`), the bounds (one `Debug` per parameter), the
 tuple type, and the body, which mentions each element once. Everything else is
-identical. What we want to say is one sentence: *for every `n`, and every types
+identical. What we want to say is one sentence: *for every `n`, and all types
 `A1` to `An` that implement `Debug`, the tuple `(A1, .., An)` implements
 `Describe`*. Rust's generics can quantify over one type at a time, but not over
 a list of types of unknown length, so the sentence cannot be written. What we
@@ -230,7 +230,7 @@ the names `A1` to `A12`.
 
 The impls of `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Default` for tuples are
 written with a recursive macro too. Here are its first arms, quoted verbatim
-from `core/src/tuple.rs` in the source of Rust 1.99.1 (the rust-src component),
+from `core/src/tuple.rs` in the source of Rust 1.100.0 (the rust-src component),
 and its single invocation, at the end of the file:
 
 ```rust
@@ -337,12 +337,12 @@ this book's code relies on, each checked in the source of the version given:
 
 | Library (version) | What is implemented for tuples | Arities | How the impls are written |
 |---|---|---|---|
-| std (Rust 1.99.1) | `PartialEq`, `Ord`, `Default`, `Debug`, `Hash`, ... | up to 12 | recursive macros; `Hash` with one invocation per arity |
+| std (Rust 1.100.0) | `PartialEq`, `Ord`, `Default`, `Debug`, `Hash`, ... | up to 12 | recursive macros; `Hash` with one invocation per arity |
 | serde 1.0.229 (in `serde_core`) | `Serialize`, `Deserialize` | up to 16 | one invocation with a table: `16 => (0 T0 1 T1 ..)` |
 | axum 0.8.9 | `Handler` (arguments of a handler) | 0 to 16 | `all_the_tuples!`, written by hand |
-| bevy_ecs 0.20.0 | system functions; `SystemParam` | 0 to 16 | `all_tuples!` from `variadics_please` |
-| bevy_ecs 0.20.0 | `QueryData`; `Bundle` | 0 to 15 | `all_tuples!`, `all_tuples_enumerated!` |
-| bevy_ecs 0.20.0 | `IntoScheduleConfigs` | 1 to 20 | `all_tuples!` |
+| bevy_ecs 0.20.1 | system functions; `SystemParam` | 0 to 16 | `all_tuples!` from `variadics_please` |
+| bevy_ecs 0.20.1 | `QueryData`; `Bundle` | 0 to 15 | `all_tuples!`, `all_tuples_enumerated!` |
+| bevy_ecs 0.20.1 | `IntoScheduleConfigs` | 1 to 20 | `all_tuples!` |
 | mini-bevy (this book) | parameters, systems, configs; queries | 12; 8 | `all_tuples!` from `overload-macros` |
 
 What happens one element past the limit? (`code/compile_fail/ch13_thirteen_tuple.rs`):
@@ -471,47 +471,51 @@ pub fn all_tuples(input: TokenStream) -> TokenStream {
         Ok(args) => args,
         Err((msg, span)) => return compile_error(&msg, span),
     };
-    let mut out = TokenStream::new();
-    for n in args.min..=args.max {
-        let elements: Vec<TokenStream> =
-            (0..n).map(|i| element(&args.names, i)).collect();
-        out.extend(invoke(&args.callback, join(elements)));
-    }
-    out
+    (args.min..=args.max)
+        .map(|n| {
+            let elements = (0..n).map(|i| element(&args.names, i));
+            invoke(&args.callback, join(elements))
+        })
+        .collect()
 }
 ```
 
 The attribute `#[proc_macro]` makes the function a function-like macro, called
-as `all_tuples!(..)`. The function does three things. `parse_tuple_args` splits
-the input at its top-level commas and checks it: a callback (any tokens up to
-the first comma, so a path such as `$crate::some_macro` works too), two integer
-literals and at least one name. Then, for every `n` from `MIN` to `MAX`, it
-builds the list of the first `n` elements and wraps it in an invocation:
-`invoke` emits the callback's tokens, a `!` punct, a parenthesized group with
-the list, and a `;`. The elements come from a small helper:
+as `all_tuples!(..)`. The function does three things. First,
+`parse_tuple_args` splits the input at its top-level commas and checks it: a
+callback (any tokens up to the first comma, so a path such as
+`$crate::some_macro` works too), two integer literals and at least one name. If
+the check fails, the function returns an invocation of `compile_error!` instead,
+which the section on reporting errors explains. Second, it maps every arity `n`
+from `MIN` to `MAX` to one invocation: `(0..n).map(..)` yields the first `n`
+elements, `join` puts commas between them, and `invoke` wraps the list: it
+emits the callback's tokens, a `!` punct, a parenthesized group with the list,
+and a `;`. Third, `collect()` concatenates the invocations into one
+`TokenStream`, which implements `FromIterator<TokenStream>`. The elements come
+from a small helper:
 
 ```rust
 /// The `i`-th element of a tuple: `T3`, or `(P3, M3)` with several names.
 fn element(names: &[Ident], i: usize) -> TokenStream {
-    let idents: Vec<TokenStream> = names
-        .iter()
-        .map(|name| {
-            TokenTree::Ident(Ident::new(&format!("{name}{i}"), name.span())).into()
-        })
-        .collect();
-    if idents.len() == 1 {
-        idents.into_iter().next().unwrap()
-    } else {
-        TokenTree::Group(Group::new(Delimiter::Parenthesis, join(idents))).into()
+    let ident = |name: &Ident| -> TokenStream {
+        TokenTree::Ident(Ident::new(&format!("{name}{i}"), name.span())).into()
+    };
+    match names {
+        [name] => ident(name),
+        _ => paren(join(names.iter().map(ident))),
     }
 }
 ```
 
-With one name, element 3 is the identifier `T3`. With several names, it is a
-parenthesized group, `(P3, M3)`. `Ident::new` creates a new identifier from a
-string, and the second argument is its span: `name.span()`, the span of the
-name the caller wrote. That choice decides where errors about generated code
-point, as we will see.
+The closure `ident` makes the identifier for one name. `Ident::new` creates a
+new identifier from a string, here `format!("{name}{i}")`, and its second
+argument is the identifier's span: `name.span()`, the span of the name the
+caller wrote. That choice decides where errors about generated code point, as
+we will see. The `match` on the slice of names chooses the shape. With one
+name, the pattern `[name]` matches, and element 3 is the identifier `T3`. With
+several names, element 3 is a parenthesized group, `(P3, M3)`: `join` puts
+commas between the identifiers, and `paren`, a one-line helper, wraps them in a
+`Group` delimited by parentheses.
 
 The split variant writes axum's shape. It reuses the same helpers and wraps the
 initial segment in a bracketed group:
@@ -543,26 +547,31 @@ pub fn all_tuples_split(input: TokenStream) -> TokenStream {
         Ok(args) => args,
         Err((msg, span)) => return compile_error(&msg, span),
     };
-    if args.names.len() != 1 {
-        let span = args.names[1].span();
-        return compile_error("all_tuples_split! takes exactly one name", span);
+    if let [_, second, ..] = args.names.as_slice() {
+        return compile_error(
+            "all_tuples_split! takes exactly one name",
+            second.span(),
+        );
     }
     if args.min < 1 {
         let msg = "all_tuples_split! needs MIN >= 1: every tuple needs a last element";
         return compile_error(msg, Span::call_site());
     }
-    let mut out = TokenStream::new();
-    for n in args.min..=args.max {
-        let init: Vec<TokenStream> = (1..n).map(|i| element(&args.names, i)).collect();
-        let mut call = TokenStream::new();
-        call.extend([TokenTree::Group(Group::new(Delimiter::Bracket, join(init)))]);
-        call.extend([TokenTree::Punct(Punct::new(',', Spacing::Alone))]);
-        call.extend(element(&args.names, n));
-        out.extend(invoke(&args.callback, call));
-    }
-    out
+    (args.min..=args.max)
+        .map(|n| {
+            let init = join((1..n).map(|i| element(&args.names, i)));
+            let init = TokenTree::Group(Group::new(Delimiter::Bracket, init));
+            invoke(&args.callback, join([init.into(), element(&args.names, n)]))
+        })
+        .collect()
 }
 ```
+
+It checks two more things first: the slice pattern `[_, second, ..]` matches
+when the caller gave a second name, and the error then points at that name;
+and `MIN` must be at least 1. Then, for every arity `n`, elements 1 to `n - 1`
+go into the bracketed group, and `join` separates the group from element `n`
+with a comma.
 
 Its doc comment (part of the listing) is a test: `cargo test` compiles and runs
 the code in it, so the documentation of a macro cannot silently drift from its
@@ -641,17 +650,18 @@ from the caller's tokens.
 A procedural macro decides for each identifier it creates, through its span.
 `Span::call_site()` makes the identifier behave as if it were written at the
 place of the macro call, with no hygiene at all; `Span::mixed_site()` gives the
-`macro_rules!` behavior for local variables. `overload-macros` gives the names
-it creates the span of a name from its input (`name.span()`), which resolves
-like the call site and points errors at the name the caller wrote. Exercise 1
-shows one consequence: an error about a generated generic parameter lands on
-the identifier in the invocation.
+`macro_rules!` behavior for local variables. `all_tuples!` and
+`all_tuples_split!` give the names they create the span of a name from their
+input (`name.span()`), which resolves like the call site and points errors at
+the name the caller wrote. Exercise 1 shows the same effect with a declarative
+macro: an error about a generated generic parameter lands on the identifier in
+the invocation.
 
 ### Several names per element
 
 The several-names form exists because impls often need two parallel lists of
 identifiers. Bevy's impl for tuples of system collections needs a type for
-each system and a type for each system's marker (`(P, S)` in bevy_ecs 0.20.0's
+each system and a type for each system's marker (`(P, S)` in bevy_ecs 0.20.1's
 `src/schedule/config.rs`). The example in the documentation of
 `variadics_please` 2.0.0, the crate Bevy uses, needs a type and a variable for
 each element. Our version of that example, `Append`, adds one element at the
@@ -698,8 +708,8 @@ Rust versions.
 
 `variadics_please` 2.0.0 has two more macros, `all_tuples_enumerated!` (which
 also passes the index of each element) and `all_tuples_with_size!` (which also
-passes the arity), and it lets the caller put `#[doc(fake_variadic)]` before the callback, as
-described above. Our `all_tuples!` has neither feature.
+passes the arity), and it lets the caller put `#[doc(fake_variadic)]` before the
+callback, as described above. Our `all_tuples!` has neither feature.
 
 ### Reporting errors
 
@@ -741,16 +751,17 @@ does.
 1. **`overloads`**, the entry point, receives two token streams: the
    attribute's arguments (which must be empty) and the item. An attribute macro
    *replaces* the item with whatever it returns.
-2. **`expand_overload`** walks the item: outer attributes (each is a `#` punct
-   followed by a bracketed group), the identifier `impl`, optional generics, the
-   self type, and the body, which is the last token, a brace-delimited group. It
-   refuses trait impls (a `for` in the header) and `where` clauses. Generics are
-   the first trap: `<` and `>` are not delimiters but ordinary puncts, so the
-   macro counts them to find the closing `>`, and must not count the `>` of a
-   `->` inside a bound such as `F: Fn() -> u8`.
+2. **`expand_overload`** walks the item with a small `Cursor` (an iterator over
+   the slice of tokens that can also peek at the next one): outer attributes
+   (each is a `#` punct followed by a bracketed group), the identifier `impl`,
+   optional generics, the self type, and the body, which is the last token, a
+   brace-delimited group. It refuses trait impls (a `for` in the header) and
+   `where` clauses. Generics are the first trap: `<` and `>` are not delimiters
+   but ordinary puncts, so the macro counts them to find the closing `>`, and
+   must not count the `>` of a `->` inside a bound such as `F: Fn() -> u8`.
 3. **`split_items`** cuts the body into items. A method ends at the first
    brace-delimited group after the keyword `fn` (its body); anything else ends
-   at a `;`.
+   at a `;` or at a brace-delimited group.
 4. **`parse_method`** takes a method apart: attributes, visibility (`pub`,
    possibly followed by a group such as `(crate)`), qualifiers, name, generics,
    the parenthesized parameter list, an optional `-> Type`, an optional `where`

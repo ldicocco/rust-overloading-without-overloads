@@ -12,7 +12,8 @@ Let us start by looking at some of them. The program
 mini-axum handlers and the marker of a few mini-bevy systems. The helpers have
 the same bounds as `get` and `add_systems`, so the compiler infers the same
 types, and they return their names (with module paths removed by
-`mini_bevy::short_type_name`):
+`mini_bevy::short_type_name`; like the `std::any::type_name` it is built on, its
+exact output is not guaranteed by Rust, but it is stable for a pinned compiler):
 
 ```rust
 /// The tag `T` of `H: Handler<T, S>`, for a router whose state is `S`.
@@ -539,8 +540,11 @@ rule proved the last argument.
 
 Chapter 6 introduced the overlap check: two impls of a trait may not have
 conclusions that could match the same type. In the language of rules, this says
-that *no question is ever matched by two rules*. At each step of a search, at
-most one rule applies, so for every question there is at most one proof.
+that *no question whose types are all known is ever matched by two rules*. At
+each step of a search for such a question, at most one rule applies, so there is
+at most one proof. (A question with an unknown, such as
+`String: FromRequest<(), ?M>` above, may match several rules; how the compiler
+copes with that is the subject of the section on inference below.)
 
 Why insist on that? Because the proof *is* the implementation. If
 `Show(Vec<i32>)` had two proofs, there would be two different `show` functions
@@ -583,8 +587,9 @@ proof it records:
 The Bevy markers read the same way. `(IsFunctionSystem, fn(ResMut<'_, Time>))`
 says: proved by the `IntoSystem` rule for functions of system parameters, whose
 own premise was proved by the `SystemParamFunction` rule for one parameter,
-`ResMut<'_, Time>`. The `'_` is the elided lifetime of the user's signature: the
-marker is a function-pointer type that works for any lifetime, which is the
+`ResMut<'_, Time>`. The `'_` stands for a lifetime that `type_name` does not
+spell out. What the marker records is the parameter *types*; that the function
+accepts them with whatever lifetimes a run produces is a separate premise, the
 subject of Chapter 11's double bound. `setup`'s marker names the other rule,
 `IsExclusiveFunctionSystem`. And Chapter 15's curried tags are complete
 derivations: `More<(Int, More<(Remaining, Done)>)>` lists every rule application
@@ -603,14 +608,16 @@ Each library records as much of the proof as it needs, and no more. axum's `M`
 records one bit (body or parts) because that is the only choice that two rules
 could otherwise share. Bevy's marker records the parameter list, because it must
 keep apart the `SystemParamFunction` rules of every arity, and for each arity
-the rule with an `In<T>` input from the rule without one. The curried tag records everything, because its two rules recur.
+the rule with an `In<T>` input from the rule without one. The curried tag records
+everything, because its two rules recur.
 
 ## Inference by unique candidate
 
 How does the compiler *find* the tag, if nobody writes it? Not by any
-declaration. In Haskell, a type class can declare a *functional dependency*,
-which tells the compiler that one parameter is determined by another (the idea
-is from Mark P. Jones, "Type Classes with Functional Dependencies", ESOP 2000).
+declaration. In Haskell (with a language extension that GHC supports), a type
+class with several parameters can declare a *functional dependency*, which tells
+the compiler that one parameter is determined by another (the idea is from
+Mark P. Jones, "Type Classes with Functional Dependencies", ESOP 2000).
 Rust has no such declaration for trait parameters. The closest thing is an
 associated type: in `Append<Rhs>` of Chapter 15, `Output` is determined by the
 impl, and the compiler may compute it. But a tag cannot be an associated type,
@@ -848,10 +855,10 @@ HCons<H, T>: Append<R>        if T: Append<R>, with Output = HCons<H, T::Output>
 ```
 
 The second rule of each pair has a premise of the same form as its conclusion,
-one size smaller. That is recursion, and it is why two rules suffice. The cap does not
-disappear; it becomes the depth to which the compiler is willing to search (the
-recursion limit), and it reappears wherever lists must be turned back into
-tuples or function signatures, which are not built from pairs.
+one size smaller. That is recursion, and it is why two rules suffice. The cap
+does not disappear; it becomes the depth to which the compiler is willing to
+search (the recursion limit), and it reappears wherever lists must be turned
+back into tuples or function signatures, which are not built from pairs.
 
 ## Open rules and closed rules
 
@@ -928,9 +935,9 @@ before it*. Our tag `RawRequest` is local, but it is `T1`, and `T0` is `F`, a
 bare type parameter ("uncovered": not inside any local type), which comes
 first. The reason is coherence across crates: if this impl were allowed, another
 crate could write the same kind of impl with its own tag for the same `F`, and
-mini-axum itself could later add rules that match the same closures. The rules
-that decide this were last revised in Rust's RFC 2451 ("re-rebalancing
-coherence"), which refined RFC 1023.
+mini-axum itself could later add rules that match the same closures. The rule
+stated in these notes comes from Rust's RFC 2451 ("re-rebalancing coherence"),
+which refined RFC 1023.
 
 So the extractors of a framework are open and its handler shapes are closed:
 only the framework's crate can add rules for `F: Handler<..>`. You can still
@@ -970,8 +977,9 @@ add a shape from outside by wrapping the function in a local type, which makes
   proof from the rules, and the proof is the implementation that runs. A trait
   error (E0277) is a failed search, printed from the missing leaf back to the
   question.
-- Coherence (no overlapping impls) means at most one rule per question, so at
-  most one proof, so the program's meaning does not depend on the search.
+- Coherence (no overlapping impls) means at most one rule per question whose
+  types are known, so at most one proof, so the program's meaning does not
+  depend on the search.
 - Tags are summaries of proofs turned into types: different proofs, different
   tags, non-overlapping rules. axum's tag records the arity and how the last
   argument was extracted; Bevy's records the parameter list; curried tags record

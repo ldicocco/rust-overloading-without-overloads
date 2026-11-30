@@ -15,7 +15,7 @@ trait FromConfig: Sized {
 
 impl FromConfig for u16 {
     fn from_config(key: &str, raw: Option<&str>) -> Result<u16, String> {
-        let raw = raw.ok_or(format!("missing `{key}`"))?;
+        let raw = raw.ok_or_else(|| format!("missing `{key}`"))?;
         raw.parse()
             .map_err(|_| format!("`{key}`: {raw:?} is not a port number"))
     }
@@ -23,7 +23,8 @@ impl FromConfig for u16 {
 
 impl FromConfig for String {
     fn from_config(key: &str, raw: Option<&str>) -> Result<String, String> {
-        raw.map(str::to_string).ok_or(format!("missing `{key}`"))
+        raw.map(str::to_string)
+            .ok_or_else(|| format!("missing `{key}`"))
     }
 }
 

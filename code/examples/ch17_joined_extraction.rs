@@ -60,15 +60,15 @@ where
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let this = &mut *self;
-        if this.a_out.is_none() {
-            if let Poll::Ready(out) = Pin::new(&mut this.a).poll(cx) {
-                this.a_out = Some(out);
-            }
+        if this.a_out.is_none()
+            && let Poll::Ready(out) = Pin::new(&mut this.a).poll(cx)
+        {
+            this.a_out = Some(out);
         }
-        if this.b_out.is_none() {
-            if let Poll::Ready(out) = Pin::new(&mut this.b).poll(cx) {
-                this.b_out = Some(out);
-            }
+        if this.b_out.is_none()
+            && let Poll::Ready(out) = Pin::new(&mut this.b).poll(cx)
+        {
+            this.b_out = Some(out);
         }
         match (this.a_out.take(), this.b_out.take()) {
             (Some(a), Some(b)) => Poll::Ready((a, b)),

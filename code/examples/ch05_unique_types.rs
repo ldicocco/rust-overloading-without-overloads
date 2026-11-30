@@ -29,7 +29,7 @@ fn main() {
     let c1 = |x: i32| x * 2;
     let c2 = |x: i32| x * 2;
     let factor = 5_i64;
-    let c3 = move |x: i32| x as i64 * factor;
+    let c3 = move |x: i32| i64::from(x) * factor;
     // ANCHOR_END: values
 
     // ANCHOR: report

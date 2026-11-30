@@ -101,12 +101,12 @@ impl Access {
     /// would create a mutable borrow that aliases another borrow.
     fn add(&mut self, key: Key, mode: Mode, param: String, data: String) {
         if let Some(previous) = self.entries.get(&key) {
-            if mode == Mode::Write || previous.mode == Mode::Write {
-                panic!(
-                    "system `{}`: {param} conflicts with {} in the same system",
-                    self.system, previous.param
-                );
-            }
+            assert!(
+                mode == Mode::Read && previous.mode == Mode::Read,
+                "system `{}`: {param} conflicts with {} in the same system",
+                self.system,
+                previous.param
+            );
             return;
         }
         self.entries.insert(key, Entry { mode, param, data });
@@ -116,11 +116,13 @@ impl Access {
     /// run one after the other and so never conflict with each other).
     pub fn extend(&mut self, other: &Access) {
         for (key, entry) in &other.entries {
-            match self.entries.get(key) {
-                Some(mine) if mine.mode == Mode::Write => {}
-                _ => {
-                    self.entries.insert(*key, entry.clone());
-                }
+            // Keep a write already recorded: it is the stronger access.
+            if self
+                .entries
+                .get(key)
+                .is_none_or(|mine| mine.mode == Mode::Read)
+            {
+                self.entries.insert(*key, entry.clone());
             }
         }
         self.exclusive |= other.exclusive;
@@ -152,18 +154,15 @@ impl Access {
 /// `type_name` without module paths: `Vec<Score>`, not
 /// `alloc::vec::Vec<game::Score>`.
 pub fn short_type_name<T: ?Sized>() -> String {
-    let full = std::any::type_name::<T>();
-    let mut out = String::new();
-    let mut segment = String::new();
-    for c in full.chars() {
-        if c.is_alphanumeric() || c == '_' || c == ':' {
-            segment.push(c);
-        } else {
-            out.push_str(segment.rsplit("::").next().unwrap_or(""));
-            segment.clear();
-            out.push(c);
-        }
-    }
-    out.push_str(segment.rsplit("::").next().unwrap_or(""));
-    out
+    let in_path = |c: char| c.is_alphanumeric() || c == '_' || c == ':';
+    // Pieces such as `alloc::vec::Vec<` and `game::Score>`: a path, then at
+    // most one other character. Keep the last segment of each path.
+    std::any::type_name::<T>()
+        .split_inclusive(|c| !in_path(c))
+        .flat_map(|piece| {
+            let path = piece.trim_end_matches(|c| !in_path(c));
+            let last = path.rsplit_once("::").map_or(path, |(_, last)| last);
+            [last, &piece[path.len()..]]
+        })
+        .collect()
 }

@@ -64,18 +64,18 @@ fn main() {
 /// Lay out a long tuple type one element per line (for reading, not for Rust).
 fn pretty(ty: &str, depth: usize) -> String {
     let pad = "    ".repeat(depth);
-    if ty.len() + pad.len() <= 72 || !ty.starts_with('(') {
+    let tuple = ty.strip_prefix('(').and_then(|t| t.strip_suffix(')'));
+    let Some(inner) = tuple.filter(|_| ty.len() + pad.len() > 72) else {
         return format!("{pad}{ty}");
-    }
-    let inner = &ty[1..ty.len() - 1];
+    };
     let (mut parts, mut start, mut level) = (Vec::new(), 0, 0);
-    let bytes = inner.as_bytes();
-    for (i, &b) in bytes.iter().enumerate() {
-        match b {
-            b'(' | b'<' => level += 1,
-            b')' => level -= 1,
-            b'>' if i == 0 || bytes[i - 1] != b'-' => level -= 1,
-            b',' if level == 0 => {
+    for (i, c) in inner.char_indices() {
+        match c {
+            '(' | '<' => level += 1,
+            ')' => level -= 1,
+            // The `>` of `->` closes nothing.
+            '>' if !inner[..i].ends_with('-') => level -= 1,
+            ',' if level == 0 => {
                 parts.push(inner[start..i].trim());
                 start = i + 1;
             }

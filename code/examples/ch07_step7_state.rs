@@ -240,7 +240,8 @@ fn remember(User(name): User, Rest(text): Rest, Data(quotes): Data<Quotes>) -> S
 }
 
 fn quote(Arg(n): Arg<usize>, Data(quotes): Data<Quotes>) -> String {
-    match quotes.borrow().get(n.wrapping_sub(1)) {
+    let quotes = quotes.borrow();
+    match n.checked_sub(1).and_then(|i| quotes.get(i)) {
         Some(q) => format!("#{n}: {q}"),
         None => format!("no quote #{n}"),
     }

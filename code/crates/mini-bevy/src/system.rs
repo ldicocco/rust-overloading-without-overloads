@@ -60,7 +60,8 @@ macro_rules! impl_system_function {
     ($($P:ident),*) => {
         // ANCHOR: fn_marker_impl
         #[allow(non_snake_case)]
-        impl<Out, Func, $($P: SystemParam),*> SystemParamFunction<fn($($P,)*) -> Out> for Func
+        impl<Out, Func, $($P: SystemParam),*> SystemParamFunction<fn($($P,)*) -> Out>
+            for Func
         where
             Func: 'static,
             // The first bound lets the compiler infer every `Pi` from the
@@ -75,10 +76,14 @@ macro_rules! impl_system_function {
             type Out = Out;
             type Param = ($($P,)*);
 
-            fn run(&mut self, _input: (), param: SystemParamItem<'_, '_, ($($P,)*)>) -> Out {
-                // Calling `self` directly does not compile: with two `FnMut`
-                // bounds in scope the compiler cannot pick the signature. A
-                // helper with a single bound settles it (Bevy does the same).
+            fn run(
+                &mut self,
+                _input: (),
+                param: SystemParamItem<'_, '_, ($($P,)*)>,
+            ) -> Out {
+                // Calling `self` directly does not compile: the compiler does not use
+                // the bound on `&'a mut Func` to treat `self` as callable. A helper
+                // taking `impl FnMut` checks that bound instead (Bevy does the same).
                 #[allow(clippy::too_many_arguments)]
                 fn call_inner<Out, $($P,)*>(
                     mut f: impl FnMut($($P,)*) -> Out,
@@ -95,7 +100,8 @@ macro_rules! impl_system_function {
         // ANCHOR: input_impl
         #[allow(non_snake_case)]
         impl<Input, Out, Func, $($P: SystemParam),*>
-            SystemParamFunction<(HasSystemInput, fn(In<Input>, $($P,)*) -> Out)> for Func
+            SystemParamFunction<(HasSystemInput, fn(In<Input>, $($P,)*) -> Out)>
+            for Func
         where
             Func: 'static,
             for<'a> &'a mut Func:

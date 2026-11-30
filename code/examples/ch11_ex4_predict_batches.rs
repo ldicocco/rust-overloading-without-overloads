@@ -30,7 +30,7 @@ fn harden(mut q: Query<(&Health, &mut Armor)>, d: Res<Difficulty>) {
     }
 }
 fn count(mut q: Query<&Health>, mut stats: ResMut<Stats>) {
-    stats.0 = q.iter_mut().count() as u32;
+    stats.0 = u32::try_from(q.iter_mut().count()).unwrap_or(u32::MAX);
 }
 fn tune(mut d: ResMut<Difficulty>, stats: Res<Stats>) {
     d.0 = 1 + stats.0;

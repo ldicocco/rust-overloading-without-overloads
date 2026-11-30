@@ -18,12 +18,13 @@ error[E0277]: the trait bound `for<'a> fn(Res<'a, Time>, f32) {wait}: IntoSchedu
             and 5 others
     = note: required for `for<'a> fn(Res<'a, Time>, f32) {wait}` to implement `IntoScheduleConfigs<_>`
 note: required by a bound in `Schedule::add_systems`
-   --> crates/mini-bevy/src/schedule.rs:106:23
+   --> crates/mini-bevy/src/schedule.rs:112:23
     |
-104 |     pub fn add_systems<M>(
-    |            ----------- required by a bound in this associated function
-105 |         &mut self,
-106 |         systems: impl IntoScheduleConfigs<M>,
+105 | impl Schedule {
+...
+110 |     pub fn add_systems<M>(
+111 |         &mut self,
+112 |         systems: impl IntoScheduleConfigs<M>,
     |                       ^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Schedule::add_systems`
     = note: the full name for the type has been written to 'ch11_not_a_system.long-type.txt'
     = note: consider using `--verbose` to print the full type name to the console

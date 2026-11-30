@@ -9,7 +9,7 @@ pub struct Text(pub String);
 #[diagnostic::on_unimplemented(
     message = "a `Text` cannot be indexed by `{Self}`",
     label = "not a text index",
-    note = "index a `Text` with a `usize`, a `Range<usize>` or a `&str`"
+    note = "index a `Text` with a `usize` or a `Range<usize>`"
 )]
 pub trait TextIndex {
     fn get(self, text: &Text) -> &str;

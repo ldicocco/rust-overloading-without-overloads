@@ -439,13 +439,14 @@ The message mentions `(i32,)`, a type that appears nowhere in the program.
 Two clauses fit the literal, so the compiler postponed the decision; nothing
 decided it, so the fallback made it an `i32`; and there is no `i32` clause. The
 first line is the message that `on_unimplemented` put on the `Overload` trait:
-"`small` has no overload for the arguments `(i32,)`". The label under the call
-repeats it, and the second label, "required by a bound introduced by this call",
-says that the requirement comes from the call. The rest of the diagnostic (not
-shown) lists the clauses the set does have, as in the next example, and a
-second copy of the same error follows. The fix is a
-suffix, `7u8` or `7i64`, which you choose; the compiler will not choose for you
-between two clauses that both fit.
+"`small` has no overload for the arguments `(i32,)`". The first label under the
+call, "no overload of `small` takes these arguments", comes from the same
+attribute (its `label`), and the second, "required by a bound introduced by this
+call", says that the requirement comes from the call. The rest of the diagnostic
+(not shown) lists the clauses the set does have, as in the next example, and a
+second copy of the same error follows. The fix is a suffix, `7u8` or `7i64`,
+which you choose; the compiler will not choose for you between two clauses that
+both fit.
 
 When no clause can take the argument at all, the diagnostic lists the clauses
 that exist (`code/compile_fail/ch12_no_matching_clause.rs`):
@@ -642,7 +643,7 @@ whole set travels.
 There is one thing a set cannot do: be called with function syntax by code that
 expects a function. `["a", "b"].map(describe)` does not compile, because
 `describe` implements `Overload`, not `FnMut`. The closure in the last call,
-`|w| ov!(f(w))`, is the bridge, and exercise 3 builds a reusable one.
+`|w| ov!(f(w))`, is the bridge, and Exercise 3 builds a reusable one.
 
 ## Overloaded methods with `#[overloads]`
 
@@ -817,7 +818,8 @@ impl Color {
     /// The average of any number of colors: a generic clause.
     fn new<const N: usize>(colors: [Color; N]) -> Color {
         let avg = |f: fn(&Color) -> u8| {
-            (colors.iter().map(|c| u32::from(f(c))).sum::<u32>() / N as u32) as u8
+            let sum: usize = colors.iter().map(|c| usize::from(f(c))).sum();
+            u8::try_from(sum / N).expect("an average of bytes fits in a byte")
         };
         Color {
             r: avg(|c| c.r),
@@ -1014,8 +1016,8 @@ that wanted this would give the hidden trait a lifetime parameter, or a generic
 associated type `Output<'a>`; ours keeps the expansion simple.
 
 **Inherent impls only, and no `where` clause on the impl block.** The macro
-reports both with `compile_error!`. Clauses cannot be `async`, `const` or
-`unsafe`: those qualifiers do not fit the generated trait method.
+reports both with `compile_error!`. Clauses cannot be `const`, `async`, `unsafe`
+or `extern`: those qualifiers do not fit the generated trait method.
 
 ## Open or closed?
 

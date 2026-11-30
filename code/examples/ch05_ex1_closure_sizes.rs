@@ -10,9 +10,9 @@ fn main() {
     let small: u8 = 1;
     let big: u64 = 2;
     // Moves a u8 and a u64 in: like `struct { small: u8, big: u64 }`.
-    let by_value = move || small as u64 + big;
+    let by_value = move || u64::from(small) + big;
     // Borrows both: like `struct { small: &u8, big: &u64 }`.
-    let by_reference = || small as u64 + big;
+    let by_reference = || u64::from(small) + big;
     // Uses `big` only: only `big` is captured.
     let one_capture = move || big * 2;
 

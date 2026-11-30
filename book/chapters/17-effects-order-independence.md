@@ -279,8 +279,8 @@ order-sensitive in a way that its type does not show.
 
 ## Joined extraction: Actix Web
 
-Actix Web makes the opposite choice. Its extractor trait, in actix-web 4.17.0
-(`src/extract.rs`), is
+Actix Web makes the opposite choice. The method of its extractor trait, in
+actix-web 4.20.0 (`src/extract.rs`), is
 
 ```rust
 fn from_request(req: &HttpRequest, payload: &mut Payload) -> Self::Future;
@@ -370,15 +370,15 @@ where
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let this = &mut *self;
-        if this.a_out.is_none() {
-            if let Poll::Ready(out) = Pin::new(&mut this.a).poll(cx) {
-                this.a_out = Some(out);
-            }
+        if this.a_out.is_none()
+            && let Poll::Ready(out) = Pin::new(&mut this.a).poll(cx)
+        {
+            this.a_out = Some(out);
         }
-        if this.b_out.is_none() {
-            if let Poll::Ready(out) = Pin::new(&mut this.b).poll(cx) {
-                this.b_out = Some(out);
-            }
+        if this.b_out.is_none()
+            && let Poll::Ready(out) = Pin::new(&mut this.b).poll(cx)
+        {
+            this.b_out = Some(out);
         }
         match (this.a_out.take(), this.b_out.take()) {
             (Some(a), Some(b)) => Poll::Ready((a, b)),
@@ -495,13 +495,13 @@ note: required by a bound in `post`
    --> crates/mini-axum/src/routing.rs:200:8
     |
 198 | pub fn post<H, T, S>(handler: H) -> MethodRouter<S>
-    |        ---- required by a bound in this function
 199 | where
 200 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `post`
 ```
 
-Chapter 8 read this diagnostic in detail. The point here is what it enforces:
+Chapter 8 read the same diagnostic in detail, for a `String` placed before a
+`Method`. The point here is what it enforces:
 the first `String` would have to be a `FromRequestParts`, and it is not,
 because it needs the body. The affine discipline of the body is checked by the
 compiler, with no run-time cost. The price is a rule users must learn ("the
@@ -511,7 +511,7 @@ body goes last"), and a diagnostic that does not state it directly.
 
 Actix Web gives every extractor `&mut Payload`, so any of them may take the
 body, in any position. The type system cannot tell which ones will. The rule is
-enforced by the payload itself: in actix-http 3.19.0, `Payload::take` is
+enforced by the payload itself: in actix-http 3.22.1, `Payload::take` is
 `mem::replace(self, Payload::None)`, so the first extractor that takes the
 payload leaves `None` behind. The program `code/examples/ch17_affine_body.rs`
 models it:
@@ -548,7 +548,7 @@ struct ContentType(String);
 impl FromRequest for ContentType {
     fn from_request(headers: &Headers, _: &mut Payload) -> ContentType {
         let value = headers.0.iter().find(|(k, _)| k == "content-type");
-        ContentType(value.map(|(_, v)| v.clone()).unwrap_or_default())
+        ContentType(value.map_or_default(|(_, v)| v.clone()))
     }
 }
 ```
@@ -690,8 +690,8 @@ and `audit` only read. The figure shows the conflicts and the batches.
 
 Bevy 0.20.0 does the same with more machinery. Its `Access` type
 (`src/query/access.rs`) keeps a set of `reads` (which, its comment notes, also
-includes the writes) and a set of `writes`, and decides compatibility in two
-lines, quoted verbatim:
+includes the writes) and a set of `writes`, and `Access::is_compatible` decides
+compatibility in one line, quoted verbatim with its comment:
 
 ```rust
 // We have a conflict if we write and they read or write, or if they
@@ -945,7 +945,7 @@ result in either order (Exercise 5). The scheduler cannot know that, so it
 orders them anyway. Second, real Bevy does not use the order in which you added
 systems: unless you order systems explicitly, conflicting systems run in an
 order the executor chooses. Bevy calls such a pair an *ambiguity*, and in
-bevy_ecs 0.20.0 a schedule can report ambiguities if you enable
+bevy_ecs 0.20.1 a schedule can report ambiguities if you enable
 `ScheduleBuildSettings::ambiguity_detection`, which is `LogLevel::Ignore` by
 default. Mini-bevy always uses the order of `add_systems`, so it has no
 ambiguities, only conflicts.
@@ -1042,9 +1042,10 @@ brings its own guarantees and its own surprises.
 ## Exercises
 
 1. Write a mini-axum extractor `Seen(u32)` that counts how many `Seen`
-   extractors have run before it on the same request, by reading and rewriting a
-   header `x-seen`. Predict what a handler with three `Seen` arguments returns,
-   for a request without the header and for one with `x-seen: 10`.
+   extractors have run on the same request, itself included, by reading and
+   rewriting a header `x-seen`. Predict what a handler with three `Seen`
+   arguments returns, for a request without the header and for one with
+   `x-seen: 10`.
    *Hint:* each extractor receives the same `&mut Parts`, so it can leave a note
    for the next one.
 2. Write two functions that extract two independent values from a request,

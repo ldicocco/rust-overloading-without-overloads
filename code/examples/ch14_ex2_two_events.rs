@@ -34,8 +34,8 @@ struct Left(&'static str);
 
 // ANCHOR: solution
 /// Both at once: never.
-fn both(On(Joined(a)): On<Joined>, On(Left(b)): On<Left>) -> Option<String> {
-    Some(format!("{a} joined and {b} left"))
+fn both(On(Joined(a)): On<Joined>, On(Left(b)): On<Left>) -> String {
+    format!("{a} joined and {b} left")
 }
 
 /// Either: one event type that is an enum.
@@ -45,11 +45,11 @@ enum Presence {
     Left(&'static str),
 }
 
-fn either(On(p): On<Presence>) -> Option<String> {
-    Some(match p {
+fn either(On(p): On<Presence>) -> String {
+    match p {
         Presence::Joined(who) => format!("{who} joined"),
         Presence::Left(who) => format!("{who} left"),
-    })
+    }
 }
 
 fn main() {

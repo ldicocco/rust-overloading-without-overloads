@@ -52,8 +52,8 @@ compiled together. With it, the meaning of a trait method call never depends on
 anything but the types involved.
 
 To enforce coherence, the compiler checks every pair of impls of the same trait
-for *overlap*. Roughly: it takes the two impl *headers* (the part
-`Handler for F`, called the impl's *head*), and asks whether some choice of
+for *overlap*. Roughly: it takes the *heads* of the two impls (the part
+`Handler for F`, also called the impl *header*), and asks whether some choice of
 types could make them describe the same trait-and-type pair. If so, it then asks
 whether it can *prove* that the two impls' `where` clauses can never both hold
 for that type. If it cannot prove it, the impls overlap, and the program is
@@ -184,12 +184,13 @@ learns `?T = (u8,)`. Notice that, unlike the method lookup of Chapter 4, there
 is no order here. The compiler does not try the first impl and fall back to the
 second; it considers every impl whose head can match, and succeeds only if
 exactly one survives. Swapping the two impls in the source changes nothing, and
-there is no way to give one of them priority. It did not deduce `T` from anything you wrote: it read it
-off the only impl that fits. The second call goes through the same steps and
-lands on the other impl. This way of getting a type parameter is worth a name,
-and this book calls it *inference by unique candidate*: the tag is inferred
-because exactly one impl can apply. Chapter 16 looks at it more closely, and
-at what happens when the "exactly one" stops being true.
+there is no way to give one of them priority. The compiler did not deduce `T`
+from anything you wrote: it read it off the only impl that fits. The second call
+goes through the same steps and lands on the other impl. This way of getting a
+type parameter is worth a name, and this book calls it *inference by unique
+candidate*: the tag is inferred because exactly one impl can apply. Chapter 16
+looks at it more closely, and at what happens when the "exactly one" stops being
+true.
 
 The tag can carry more than a fixed tuple. In
 `code/examples/ch06_inferred_tag.rs` the argument types are generic: anything
@@ -329,7 +330,7 @@ contents from the orphan rules": `Box<MyType>` counts as local, so you may write
 standard library promises never to add an impl of that trait for an existing
 type without it being a breaking change, so other crates may rely on a type
 *not* implementing it. The traits with this promise include `Sized` and the
-three `Fn` traits. In the standard library's source (rust-src for Rust 1.99.1,
+three `Fn` traits. In the standard library's source (rust-src for Rust 1.100.0,
 `library/core/src/ops/function.rs`), each `Fn` trait carries the attribute and a
 comment with the reason:
 
@@ -555,17 +556,19 @@ between the two choices. `Rc<String>` is neither `Send` nor `Sync`, yet
 ```
 
 ```text
-{{#include ../../code/compile_fail/ch06_phantom_not_send.stderr:1:12}}
+{{#include ../../code/compile_fail/ch06_phantom_not_send.stderr:1:19}}
 ```
 
-The note "required because it appears within the type `PhantomData<Rc<String>>`"
-shows the path: the struct contains (in the eyes of the compiler) a
-`PhantomData<Rc<String>>`, which is as non-`Send` as an `Rc<String>`. The rest of
-the diagnostic, omitted here, walks the path one more step, to `OwnsTag`, and
-points at the bound in `assert_send`. (The note's path into the standard
-library is in the portable `/rustc/<commit>/...` form; see the Preface.) A tag
-has no values and no one sends it anywhere; it would be absurd for it to stop a
-handler from moving to another thread. That is the first reason frameworks use
+The two notes show the path, from the inside out. The first, "required because
+it appears within the type `PhantomData<Rc<String>>`", says that a
+`PhantomData<Rc<String>>` is as non-`Send` as an `Rc<String>`. The second,
+"required because it appears within the type `OwnsTag<u8, Rc<String>>`", points
+at the field that holds it, `_tag: PhantomData<T>`, with the label "required by
+this field". The rest of the diagnostic, omitted here, points at the bound in
+`assert_send`. (The first note's path into the standard library is in the
+portable `/rustc/<commit>/...` form; see the Preface.) A tag has no values and
+no one sends it anywhere; it would be absurd for it to stop a handler from
+moving to another thread. That is the first reason frameworks use
 `PhantomData<fn() -> T>`.
 
 The second reason is *variance*: how the struct's subtyping follows the tag's.

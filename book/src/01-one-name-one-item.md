@@ -178,7 +178,7 @@ parameter, which would not match the trait: it stops at the duplicated name.
 
 > [!NOTE]
 > `rustc --explain E0201` still shows an inherent `impl` block as its first
-> example, but Rust 1.99 reports duplicates in inherent impls as E0592, as the
+> example, but Rust 1.100 reports duplicates in inherent impls as E0592, as the
 > two programs above show. E0201 is what you get inside a trait impl.
 
 So the compiler has three errors for the same idea, and none of them mentions

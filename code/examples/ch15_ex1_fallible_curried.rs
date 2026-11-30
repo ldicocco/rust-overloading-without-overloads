@@ -23,7 +23,7 @@ impl FromCtx for Int {
         let value = *ctx
             .args
             .get(ctx.next)
-            .ok_or(format!("missing argument #{}", ctx.next + 1))?;
+            .ok_or_else(|| format!("missing argument #{}", ctx.next + 1))?;
         ctx.next += 1;
         Ok(Int(value))
     }

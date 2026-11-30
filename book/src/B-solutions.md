@@ -94,7 +94,9 @@ status code here. `delete` is one more generic function with the same bound as
 `speed_up` runs before `movement` in each update, so the first entity moves with
 velocity 4.0 in the first update (2.0 units, with a step of 0.5) and 8.0 in the
 second (4.0 more units). The second entity has no velocity, so neither
-`speed_up` nor `movement` touches it (`code/examples/ch01_ex5_speed_up.rs`):
+`speed_up` nor `movement` touches it. To keep the output short, the solution
+leaves out `count_runs`, whose lines would be the same as in the teaser
+(`code/examples/ch01_ex5_speed_up.rs`):
 
 ```rust
 {{#include ../../code/examples/ch01_ex5_speed_up.rs:solution}}
@@ -230,8 +232,14 @@ The error is E0283 (`code/compile_fail/ch03_ex1_sum_unknown.rs`):
 
 The note "the type must implement `Sum<&i32>`" is the bound from the signature
 of `sum`, and the `help` lists some of the types that implement `Sum` for
-something, 96 impls in all. `println!("{total}")` only adds "must implement
-`Display`", which does not narrow the choice to one. Three fixes
+something, 96 impls in all. The last note quotes that bound in the standard
+library: the header of the trait, `pub const trait Iterator {`, then the line
+`fn sum<S>(self) -> S`, then the bound itself, in the `where` clause:
+`S: [const] Sum<Self::Item>`.
+The `[const]` belongs to the same unstable feature as the `const` in the header,
+and for your code the bound reads as a plain `S: Sum<Self::Item>`.
+`println!("{total}")` only adds "must implement `Display`", which does not
+narrow the choice to one. Three fixes
 (`code/examples/ch03_ex1_sum_fixes.rs`):
 
 ```rust
@@ -314,24 +322,26 @@ to the fallback. The fix is the suffix, `3000u16`.
 
 ### Exercise 4
 
-`connect2` requires the type of its second argument, `Option<?>` for a bare
-`None`, to implement `Into<Option<u16>>`. Every `Into` comes from a `From`
+`connect2` requires the type of its third argument, `Option<?>` for a bare
+`None`, to implement `Into<Option<Duration>>`. Every `Into` comes from a `From`
 through the standard library's blanket impl, so the question is which impls make
-`Option<u16>: From<Option<?>>` true. There are two candidates in the standard
-library:
+`Option<Duration>: From<Option<?>>` true. There are two candidates in the
+standard library:
 
-- `impl<T> From<T> for T`, which applies if `Option<?>` is `Option<u16>`, that
-  is, if `?` is `u16`;
-- `impl<T> From<T> for Option<T>`, which would need `Option<u16>` to equal
-  `Option<Option<?>>`, that is, `u16` to equal `Option<?>`: impossible.
+- `impl<T> From<T> for T`, which applies if `Option<?>` is `Option<Duration>`,
+  that is, if `?` is `Duration`;
+- `impl<T> From<T> for Option<T>`, which would need `Option<Duration>` to equal
+  `Option<Option<?>>`, that is, `Duration` to equal `Option<?>`: impossible.
 
-Only the first can apply, so the compiler uses it and learns `? = u16`. The same
-reasoning settles the third argument, with `Duration`.
+Only the first can apply, so the compiler uses it and learns `? = Duration`. It
+is the reasoning the chapter applied to the port in
+`connect2("example.org", None, None)`.
 
-With an extra impl that also accepts some `Option<..>`, there would be two
+With the extra impl, `From<Option<Option<Duration>>> for Option<Duration>`, the
+bare `None` could also be an `Option<Option<Duration>>`: there would be two
 candidates, and the compiler would refuse to choose. We cannot add impls to the
-standard library's `From`, but a local trait shows the effect
-(`code/compile_fail/ch03_ex4_two_candidates.rs`):
+standard library's `From`, but a local trait shows the effect, with `u16` in
+place of `Duration` (`code/compile_fail/ch03_ex4_two_candidates.rs`):
 
 ```rust
 {{#include ../../code/compile_fail/ch03_ex4_two_candidates.rs:impls}}
@@ -353,7 +363,7 @@ to compile, somewhere else entirely.
 
 ### Exercise 5
 
-The impl, in `library/std/src/net/socket_addr.rs` of Rust 1.99, begins like this:
+The impl, in `library/std/src/net/socket_addr.rs` of Rust 1.100, begins like this:
 
 ```rust,ignore
 impl ToSocketAddrs for (&str, u16) {
@@ -513,9 +523,10 @@ shared references. `Cell` allows changing a value through a shared reference
 {{#include ../../code/output/ch05_ex3_cell_counter.txt}}
 ```
 
-The closure captures `&Cell<i32>`. Calling `set` through a shared reference is
-allowed, so the body never needs `&mut`, and the closure implements `Fn`. The
-first call returns 1, the second 2.
+The closure captures `&Cell<u32>` (`u32` because the closure returns
+`count.get()` and `call_twice` wants a `u32`). Calling `set` through a shared
+reference is allowed, so the body never needs `&mut`, and the closure implements
+`Fn`. The first call returns 1, the second 2.
 
 ### Exercise 4
 
@@ -1002,12 +1013,13 @@ box.
 {{#include ../../code/output/ch09_ex5_api_key.txt}}
 ```
 
-The header is read *before* the `.await`, into an owned `Option<String>`, so the
-future does not keep a borrow of `parts` across the suspension point longer than
-it needs to (it could; `&mut Parts` is `Send`, but owned data is simpler to
-reason about). The rejection type `(StatusCode, &'static str)` implements
-`IntoResponse` through mini-axum's impl for `(StatusCode, R)`, so a failed
-extraction becomes the response, and `secret` never runs.
+The header is read *before* the `.await` and copied into an owned
+`Option<String>`, which `ApiKey` needs anyway. The order is a choice, not a
+requirement: `&mut Parts` is `Send`, so a version that keeps `parts` across the
+`.await` and reads the header afterward compiles too. The rejection type
+`(StatusCode, &'static str)` implements `IntoResponse` through mini-axum's impl
+for `(StatusCode, R)`, so a failed extraction becomes the response, and `secret`
+never runs.
 
 ## Chapter 10 · Inside Bevy I: System Parameters and Queries
 
@@ -1029,7 +1041,7 @@ replaces a component the entity already has, so the second `Health` wins
 
 Nothing in the types prevents the duplicate: `(Health, (Name, Health))` is a
 perfectly good bundle as far as the trait impls are concerned. Bevy checks it at
-run time instead: in bevy_ecs 0.20.0, `src/bundle/info.rs` panics with
+run time instead: in bevy_ecs 0.20.1, `src/bundle/info.rs` panics with
 "Bundle {bundle_type_name} has duplicate components" when a bundle's component
 types repeat. Silently keeping the last value, as `mini-bevy` does, is the kind
 of behavior a real engine avoids.
@@ -1109,7 +1121,7 @@ every entity matches (`code/examples/ch10_ex5_has.rs`):
 Should it register an access? In `mini-bevy`, yes: `fetch` takes a shared
 borrow of the column, so another parameter that borrows the same column mutably
 would make the `RefCell` panic; registering a read lets the access check report
-the conflict at initialization instead. Bevy's `Has<T>` (bevy_ecs 0.20.0,
+the conflict at initialization instead. Bevy's `Has<T>` (bevy_ecs 0.20.1,
 `src/query/fetch.rs`) is different: Bevy knows from its storage metadata which
 entities have a component without reading the component itself, and the
 documentation of `Has` points out that a query using it does not actually access
@@ -1144,7 +1156,7 @@ does any impl of `IntoSystem` (`code/compile_fail/ch11_ex2_thirteen.rs`):
 ```
 
 ```text
-{{#include ../../code/compile_fail/ch11_ex2_thirteen.stderr:1:17}}
+{{#include ../../code/compile_fail/ch11_ex2_thirteen.stderr:1:18}}
 ```
 
 As in the chapter, the error names the outer trait, `IntoSystem<(), _, _>`, and
@@ -1180,7 +1192,7 @@ It still does not compile (`code/compile_fail/ch11_ex3_one_bound_direct_call.rs`
 
 With a single bound there are not "multiple impls of `FnMut`" to choose from,
 and the direct call is rejected all the same; in `ch11_bound_on_func`, with two
-bounds written on `Func`, it is accepted. So with rustc 1.99.1 what decides is
+bounds written on `Func`, it is accepted. So with rustc 1.100.0 what decides is
 where the bound is written, not how many there are: the compiler does not use a
 `where` clause about `&'a mut Func` to treat a value of type `&mut Func` as
 callable. Bevy's comment says "potentially", and the experiments refine its
@@ -1392,9 +1404,10 @@ adds the elements with a repetition (`code/examples/ch13_ex2_sum.rs`):
 ```
 
 `0.0 $(+ $T.into())*` expands to `0.0` for the empty tuple and to
-`0.0 + A.into() + B.into()` for two elements: starting from `0.0` avoids
-treating the first element specially. The type of each `into()` is fixed by the
-addition with an `f64`.
+`0.0 + T0.into() + T1.into()` for two elements: starting from `0.0` avoids
+treating the first element specially. The type of each `into()` comes from the
+bound: inside the impl, `T0: Into<f64>` is what the compiler knows about `T0`,
+and it uses that bound to resolve the call, so each term is an `f64`.
 
 ### Exercise 3
 
@@ -1482,7 +1495,9 @@ uses an output of `Option<String>`, `None` meaning "not for me"):
 ```
 
 Extractors combine with *and*: a handler runs when all of them succeed. *Or*
-must live inside one extractor or one type, here the enum `Presence`.
+must live inside one extractor or one type, here the enum `Presence`. The
+handlers return a plain `String`, which the standard library's `From<T>` impl
+for `Option<T>` turns into `Some`.
 
 ### Exercise 3
 
@@ -1500,9 +1515,10 @@ place (`code/examples/ch14_ex3_shared.rs`):
 ```
 
 `Visits` holds a `Mutex` and is not `Clone`, yet it can be injected, and every
-call sees the same counter. The `unwrap` after `downcast` cannot fail: the map
-is keyed by `TypeId::of::<T>()`, so the service stored under that key has type
-`T`.
+call sees the same counter. The `downcast` cannot actually fail: the map is
+keyed by `TypeId::of::<T>()`, so the service stored under that key has type
+`T`. Its `Result` is turned into an `Option` with `ok()` only so that the lookup
+and the downcast share one error message.
 
 ### Exercise 4
 
@@ -1620,7 +1636,7 @@ succeeds; `/files` with nothing after it gives an empty `Vec`.
 
 ### Exercise 5
 
-In warp 0.4.3, `FilterBase` declares `type Extract: Tuple;`: whatever a filter
+In warp 0.4.4, `FilterBase` declares `type Extract: Tuple;`: whatever a filter
 extracts must be a tuple. `And` converts both tuples to lists, combines them
 (with no limit), and converts the result back with `HList::flatten`, which is
 implemented only for the lists that correspond to tuples. Those impls, and the
@@ -1773,8 +1789,10 @@ touches, so it joins too (`code/examples/ch17_ex3_batches.rs`):
 ```
 
 Note that `d` is compatible with `b` too (both only read `A`), but the greedy
-algorithm only ever adds to the *last* batch, to keep the order of the systems:
-`d` must not run before `a`, which writes `A`.
+algorithm only ever adds to the *last* batch. Putting `d` in batch 1 would make
+it run before `c`, which comes earlier in the list; that would be harmless here,
+since `c` does not touch `A`, but the simple algorithm keeps the order of the
+systems instead of checking every later batch.
 
 ### Exercise 4
 
@@ -1828,14 +1846,14 @@ where `Paging` is a struct without a `FromPairs` impl:
 The `Method` check passes; the `Query<Paging>` check fails, and the message goes
 straight to the root cause: `Paging: FromPairs` is not satisfied, `Paging` is
 the type to fix, the only type that does implement `FromPairs` is
-`Vec<(String, String)>`, and the note at the end connects the two: this is
+`Vec<(String, String)>`, and the first note connects the two: this is
 "required for `Query<Paging>` to implement `FromRequestParts<()>`".
 
 The error is detailed because there is exactly one impl that could make
-`Query<Paging>` a parts extractor, `impl<S, T> FromRequestParts<S> for Query<T>
-where T: FromPairs + Send`, and it carries no `do_not_recommend`. With a single
-candidate, the compiler commits to it and reports which of its conditions
-failed. Through `get`, the question was "which of the eighteen `Handler` impls
+`Query<Paging>` a parts extractor, `impl<S, T> FromRequestParts<S> for Query<T>`
+(with `S: Send + Sync` and `T: FromPairs + Send`), and it carries no
+`do_not_recommend`. With a single candidate, the compiler commits to it and
+reports which of its conditions failed. Through `get`, the question was "which of the eighteen `Handler` impls
 applies?", none did, and the compiler does not pick one to explain. The fix is
 `impl FromPairs for Paging`.
 

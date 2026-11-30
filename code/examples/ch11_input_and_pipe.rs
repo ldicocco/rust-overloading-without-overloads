@@ -54,7 +54,7 @@ fn main() {
 
     // ANCHOR: once
     let doubled = world.run_system_once(
-        parse.pipe(|In(r): In<Result<u32, String>>| r.map_or(-1, |n| 2 * n as i64)),
+        parse.pipe(|In(r): In<Result<u32, String>>| r.map_or(-1, |n| 2 * i64::from(n))),
     );
     println!("run once: {doubled}");
     // ANCHOR_END: once

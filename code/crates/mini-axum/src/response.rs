@@ -46,9 +46,11 @@ impl IntoResponse for StatusCode {
 /// A status and a body: `(StatusCode::CREATED, "made")`.
 impl<R: IntoResponse> IntoResponse for (StatusCode, R) {
     fn into_response(self) -> Response {
-        let mut response = self.1.into_response();
-        response.status = self.0;
-        response
+        let (status, body) = self;
+        Response {
+            status,
+            ..body.into_response()
+        }
     }
 }
 

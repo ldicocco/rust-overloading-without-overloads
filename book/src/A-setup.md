@@ -25,7 +25,7 @@ compiler in `code/rust-toolchain.toml`:
 {{#include ../../code/rust-toolchain.toml}}
 ```
 
-You do not need to install Rust 1.99.1 by hand: the first time you run `cargo`
+You do not need to install Rust 1.100.0 by hand: the first time you run `cargo`
 or `rustc` inside `code/`, rustup reads this file and installs the toolchain
 with the two listed components. `rust-src` is the source of the standard
 library. Editors need it to navigate into the standard library, and with it
@@ -34,8 +34,8 @@ book's diagnostics show. To check which compiler is active:
 
 ```sh
 cd code
-rustup show active-toolchain   # 1.99.1-... (overridden by '.../code/rust-toolchain.toml')
-rustc --version                # rustc 1.99.1 (58cf8f9c3 2026-10-13)
+rustup show active-toolchain   # 1.100.0-... (overridden by '.../code/rust-toolchain.toml')
+rustc --version                # rustc 1.100.0 (0ef1bc386 2026-11-09)
 ```
 
 If you use rust-analyzer, note that the workspace is one directory below the
@@ -69,7 +69,7 @@ cargo doc --workspace --no-deps --open
 ```
 
 `mini-axum` mirrors the types and traits of axum 0.8.9 and axum-core 0.5.6, and
-`mini-bevy` those of bevy_ecs 0.20.0. Both leave out everything that is not
+`mini-bevy` those of bevy_ecs 0.20.1. Both leave out everything that is not
 about types: there is no HTTP and no I/O in `mini-axum`, and no parallelism,
 change detection or `unsafe` code in `mini-bevy`. Chapters 8 and 10 list the
 differences.
@@ -132,8 +132,9 @@ written as rustc's `/rustc/<commit>/library/...`; paths into the repository are
 relative to `code/` (`crates/mini-axum/src/routing.rs`); and when rustc writes a
 very long type name to a file, the name of that file, which depends on a
 temporary directory and a hash, is replaced by `<program>.long-type.txt`. The
-trailing "aborting due to ..." lines are removed. Nothing else in a diagnostic is
-ever edited.
+summary lines at the end ("aborting due to ...", "For more information about
+this error ...") and trailing spaces are removed. Nothing else in a diagnostic
+is ever edited.
 
 ## Verifying everything
 
@@ -175,7 +176,7 @@ the compiler produced. Three options change what it does:
 - `--show` prints the diagnostics of every compile-fail program it checks.
 
 The repository's continuous integration runs the same script, with `--tests`,
-on every push.
+on every push to the main branch and on every pull request.
 
 ## Trying a newer (or older) compiler
 
@@ -197,6 +198,17 @@ different list of "the following other types implement trait"). If a program
 that should fail now compiles, the language has changed: look first at the
 places where the book discusses unstable features (specialization, variadic
 generics, the `Fn` traits), which are the most likely to move.
+
+An older compiler gets less far. Every package of the workspace inherits
+`rust-version = "1.100"` from the `[workspace.package]` table of
+`code/Cargo.toml`: the oldest compiler the code is known to build with. Cargo
+refuses to build a package whose `rust-version` is newer than the active
+compiler, so with Rust 1.99.1, for example, every example fails with "rustc
+1.99.1 is not supported by the following packages", and the script stops at the
+first compile-fail program that needs the libraries. To try anyway, lower
+`rust-version` in your copy of `code/Cargo.toml`, or run a single example with
+`cargo run --ignore-rust-version --example <name>`; a failure may then simply
+mean that the code uses something your compiler does not have.
 
 ## Nightly-only experiments
 
@@ -220,11 +232,12 @@ differs, check the status of the feature in its tracking issue.
 The chapters that describe axum, Bevy, Actix Web, warp, anyhow and clap name the
 version and the file each statement was checked in. The easiest way to read the
 same sources is through Cargo, which downloads a crate's source into its local
-registry when a project depends on it. In a scratch project:
+registry when a project depends on it. In a scratch project (the `=` asks for
+exactly that version; without it, Cargo would pick the newest compatible one):
 
 ```sh
 cargo new --lib scratch && cd scratch
-cargo add axum@0.8.9 bevy_ecs@0.20.0
+cargo add axum@=0.8.9 bevy_ecs@=0.20.1
 cargo fetch
 ls ~/.cargo/registry/src/*/ | grep -E '^(axum|bevy_ecs)-'
 ```
@@ -237,12 +250,12 @@ after changing an example, the repository's README lists the requirements
 
 ```sh
 python3 tools/build_book.py check   # includes, anchors and image links
-python3 tools/build_book.py all     # diagrams, per-chapter Markdown and PDFs, the book PDF
+python3 tools/build_book.py all     # diagrams, Markdown, PDFs, the README's contents
 ```
 
 ## Summary
 
-- The compiler is pinned in `code/rust-toolchain.toml` (Rust 1.99.1, edition
+- The compiler is pinned in `code/rust-toolchain.toml` (Rust 1.100.0, edition
   2024); rustup installs it on first use.
 - Run an example with `cargo run --example chNN_name` from `code/`.
 - See the diagnostics of a rejected program with
@@ -250,4 +263,5 @@ python3 tools/build_book.py all     # diagrams, per-chapter Markdown and PDFs, t
 - `python3 tools/run_examples.py` verifies every program, output and diagnostic;
   `--only`, `--bless`, `--codes-only`, `--show` and `--tests` select, update,
   relax, print and extend the checks.
-- `RUSTUP_TOOLCHAIN=<toolchain>` runs the verification with another compiler.
+- `RUSTUP_TOOLCHAIN=<toolchain>` runs the verification with another compiler;
+  Cargo refuses one older than the workspace's `rust-version`, 1.100.

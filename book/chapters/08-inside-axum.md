@@ -27,7 +27,7 @@ async fn show(
     Path(id): Path<usize>,
 ) -> Result<String, (StatusCode, String)> {
     let notes = state.notes.lock().unwrap();
-    match notes.get(id.wrapping_sub(1)) {
+    match id.checked_sub(1).and_then(|i| notes.get(i)) {
         Some(note) => Ok(note.clone()),
         None => Err((StatusCode::NOT_FOUND, format!("no note {id}"))),
     }
@@ -333,8 +333,9 @@ its own crate could implement it for a type that crate did not own. But
 `FromRequestParts<S>` mentions `S`, and the orphan rules let a crate implement
 a foreign trait for a foreign type when one of the trait's type arguments is
 local to that crate (there are further conditions on type parameters, which do
-not matter here; Chapter 6 states them). A crate that uses axum with its own `AppState` is
-allowed to write `impl FromRequestParts<AppState> for String`. If one did,
+not matter here; Chapter 6 states them). A crate that uses axum with its own
+`AppState` is allowed to write `impl FromRequestParts<AppState> for String`. If
+one did,
 `String` would be a `FromRequest<AppState>` twice: once as a body extractor and
 once through the blanket impl. The compiler cannot know that nobody will, so it
 rejects the pair now.
@@ -348,9 +349,9 @@ Chapter 7, one level down: the marker records *which impl* made a type a
 ## The per-arity impl
 
 With two kinds of extractors, the handler impls cannot treat all their
-arguments alike, as Chapter 7's did. Here is mini-axum's macro, which is
-nearly verbatim axum 0.8.9's `impl_handler!` (`src/handler/mod.rs`)
-(`code/crates/mini-axum/src/handler.rs`):
+arguments alike, as Chapter 7's did. Here is mini-axum's macro
+(`code/crates/mini-axum/src/handler.rs`), which is nearly verbatim axum
+0.8.9's `impl_handler!` (`src/handler/mod.rs`):
 
 ```rust
 /// One impl per arity: the arguments `T1 ... Tn-1` must be parts extractors and
@@ -516,7 +517,6 @@ note: required by a bound in `post`
    --> crates/mini-axum/src/routing.rs:200:8
     |
 198 | pub fn post<H, T, S>(handler: H) -> MethodRouter<S>
-    |        ---- required by a bound in this function
 199 | where
 200 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `post`
@@ -594,7 +594,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -618,7 +617,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -735,10 +733,11 @@ impl<S: Send + Sync> FromRequestParts<S> for UserAgent {
 }
 ```
 
-The bound `S: Send + Sync` is not decoration. The `async fn` returns a future
-that holds `&S` while it runs, and the trait requires that future to be `Send`;
-a `&S` is `Send` only when `S` is `Sync`. Axum's own extractors carry the same
-bound.
+The bound `S: Send + Sync` is not decoration, at least not its `Sync` half. The
+`async fn` returns a future that holds `&S` while it runs, and the trait
+requires that future to be `Send`; a `&S` is `Send` only when `S` is `Sync`.
+`Send` is not needed here, but axum's own extractors carry the same pair of
+bounds, and `get` and the router require both of the state anyway.
 
 The second extractor checks an API key against the application state, so it
 needs a particular state type, and implements the trait for that type only:
@@ -828,12 +827,15 @@ where
 ```
 
 (The `#[async_trait]` attribute comes from the async-trait crate, which axum 0.7
-used for async methods in traits.) The `.ok()` is the problem: a page number that is present but malformed became
-`None`, and the handler silently showed the first page. Axum 0.8 changed this.
-`Option<T>` is now an extractor only when `T` implements a separate trait,
-`OptionalFromRequestParts`, whose method itself returns `Option<T>`, so each
-extractor decides what "absent" means, and a malformed value can still be
-rejected. mini-axum follows axum 0.8:
+used for async methods in traits.) The `.ok()` is the problem: a page number
+that is present but malformed became `None`, and the handler silently showed
+the first page. Axum 0.8 changed this. `Option<T>` is now an extractor only
+when `T` implements a separate trait, `OptionalFromRequestParts` (or, for a
+body extractor, `OptionalFromRequest`; both are in axum-core 0.5.6,
+`src/extract/option.rs`), whose method itself returns an `Option` (inside its
+`Result`), so each extractor decides what "absent" means, and a malformed value
+can still be rejected. mini-axum follows axum 0.8 for parts extractors, and
+leaves out the body variant:
 
 ```rust
 /// An extractor that can be used as `Option<Self>`. As in axum 0.8, `Option<T>`
@@ -948,7 +950,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -1054,9 +1055,11 @@ impl IntoResponse for StatusCode {
 /// A status and a body: `(StatusCode::CREATED, "made")`.
 impl<R: IntoResponse> IntoResponse for (StatusCode, R) {
     fn into_response(self) -> Response {
-        let mut response = self.1.into_response();
-        response.status = self.0;
-        response
+        let (status, body) = self;
+        Response {
+            status,
+            ..body.into_response()
+        }
     }
 }
 
@@ -1279,8 +1282,8 @@ single candidate, the compiler takes it: the router's state is `Config`. Then
 `with_state` is handed an `AppState`, and that is the mismatch. The compiler is
 right, and the error points at the place where the inferred type and the actual
 type collide, not at the place where the inference happened. This is
-*inference by unique candidate* (Chapter 16), and it explains many puzzling
-errors in frameworks built on traits.
+*inference by unique candidate* (Chapters 6 and 16), and it explains many
+puzzling errors in frameworks built on traits.
 
 If the state type is fixed before the handler is checked, the missing impl is
 reported where it belongs (`code/compile_fail/ch08_state_without_from_ref.rs`
@@ -1299,7 +1302,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -1632,23 +1634,26 @@ the common case `S2` is inferred as `()`, and a `Router<()>`, which is what
 impl Router<()> {
     /// Find the route for a request and run its handler.
     pub async fn oneshot(&self, mut req: Request) -> Response {
-        for (pattern, methods) in &self.routes {
-            let Some(params) = match_path(pattern, &req.parts.path) else {
-                continue;
-            };
-            req.parts.path_params = params;
-            for (method, endpoint) in &methods.endpoints {
-                if *method == req.parts.method {
-                    let route = match endpoint {
-                        Endpoint::Route(r) => r.clone(),
-                        Endpoint::Handler(h) => h.clone().into_route(()),
-                    };
-                    return route.call(req).await;
-                }
-            }
+        // The first route whose pattern matches decides, whatever the method.
+        let matched = self.routes.iter().find_map(|(pattern, methods)| {
+            Some((methods, match_path(pattern, &req.parts.path)?))
+        });
+        let Some((methods, params)) = matched else {
+            return Response::new(StatusCode::NOT_FOUND, "not found");
+        };
+        req.parts.path_params = params;
+        let endpoint = methods
+            .endpoints
+            .iter()
+            .find(|(m, _)| *m == req.parts.method);
+        let Some((_, endpoint)) = endpoint else {
             return Response::new(StatusCode::METHOD_NOT_ALLOWED, "method not allowed");
-        }
-        Response::new(StatusCode::NOT_FOUND, "not found")
+        };
+        let route = match endpoint {
+            Endpoint::Route(r) => r.clone(),
+            Endpoint::Handler(h) => h.clone().into_route(()),
+        };
+        route.call(req).await
     }
 
     /// `oneshot`, run to completion on the current thread.
@@ -1765,7 +1770,6 @@ note: required by a bound in `post`
    --> crates/mini-axum/src/routing.rs:200:8
     |
 198 | pub fn post<H, T, S>(handler: H) -> MethodRouter<S>
-    |        ---- required by a bound in this function
 199 | where
 200 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `post`
@@ -1777,9 +1781,11 @@ help: consider specifying the generic arguments
 
 This is E0283, "type annotations needed". The first label says the compiler
 cannot infer the type parameter `T` of `post`, the tag. The first note says why:
-"multiple `impl`s satisfying `Length: FromRequest<(), _>` found", ours and the
-blanket one in mini-axum. The `_` is the marker. The next note shows how far
-inference got: the tag is `(_, Length)`, everything known but the marker. The
+"multiple `impl`s satisfying `Length: FromRequest<(), _>` found": ours, and
+(in the note below it) the blanket one in mini-axum. The `_` is the marker, and
+`()` is the state, inferred from the `Router` that `app` returns. The
+"required for" note shows how far inference got: the tag is `(_, Length)`,
+everything known but the marker. The
 `help` at the end suggests writing the tag by hand, `post::<_, (M, Length), ()>`,
 where `M` stands for the marker you would have to choose. In mini-axum you
 could write `ViaRequest` there. In axum you cannot even do that: the marker
@@ -1822,7 +1828,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -1838,16 +1843,18 @@ attribute on the impls: `#[diagnostic::do_not_recommend]`.
 
 ## Helping the diagnostics
 
-Every handler error in this chapter carried the note written in
-`#[diagnostic::on_unimplemented]` on the `Handler` trait. That attribute lets a
+Every error in this chapter that said a handler did not implement `Handler`
+carried the note written in `#[diagnostic::on_unimplemented]` on the `Handler`
+trait. That attribute lets a
 trait's author add a message, a label or notes to the error reported when the
 trait is not implemented. It is the cheapest help a library can give, and axum
 uses it for `Handler`.
 
 `#[diagnostic::do_not_recommend]` goes on an impl, and tells the compiler not to
 explain an error *through* that impl: not to say "this impl would apply if only
-this bound held". Axum 0.8.9 puts it on its handler impls and on several
-extractor impls, such as the `Option<T>` impls quoted above. The reason is that
+this bound held". Axum 0.8.9 puts it on its handler impls, and axum-core 0.5.6
+on several extractor impls, such as the `Option<T>` impls discussed above. The
+reason is that
 with sixteen candidate impls, each with half a dozen bounds, the compiler's
 explanation is often long and points at the wrong impl. The price is what you
 just saw: when the explanation would have been right, as for the missing
@@ -1872,7 +1879,8 @@ Chapter 18 builds a declarative version of it.
   cannot even be named.
 - **"`Option<T>` turns any failure into `None`."** That was axum 0.7. In
   axum 0.8, `Option<T>` works only for extractors that implement
-  `OptionalFromRequestParts`, and each of them decides what "absent" means.
+  `OptionalFromRequestParts` (or `OptionalFromRequest`, for body extractors),
+  and each of them decides what "absent" means.
 - **"`State` is shared, so I can mutate it."** The state is cloned for every
   request. Share mutable data through an `Arc<Mutex<..>>` (or another
   synchronized type) inside the state, as the notes service does.

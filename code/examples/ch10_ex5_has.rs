@@ -1,6 +1,6 @@
 // harness: run
 //! Exercise 10.5: `Has<T>`, a query item that says whether the entity has a
-//! component, without borrowing the component itself.
+//! component, without handing out the component itself.
 //!
 //! Run with: `cargo run --example ch10_ex5_has`
 

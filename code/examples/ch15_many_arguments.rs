@@ -1,6 +1,6 @@
 // harness: run
 //! The largest curried handler that compiles with the default recursion limit
-//! (128) and rustc 1.99.1: 124 arguments.
+//! (128) and rustc 1.100.0: 124 arguments.
 //!
 //! Run with: `cargo run --example ch15_many_arguments`
 
@@ -58,7 +58,8 @@ fn exec<M, H: Curried<M>>(handler: H, args: &[i64]) -> i64 {
 }
 
 // ANCHOR: macro
-/// `curried_sum!(a b c)` writes `move |Int(a)| move |Int(b)| move |Int(c)| 0 + a + b + c`:
+/// `curried_sum!(a b c)` writes
+/// `move |Int(a)| move |Int(b)| move |Int(c)| 0 + a + b + c`:
 /// closures nest by juxtaposition, so a flat repetition is enough.
 macro_rules! curried_sum {
     ($($arg:ident)*) => { $(move |Int($arg)|)* 0 $(+ $arg)* };

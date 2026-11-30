@@ -16,11 +16,12 @@ help: the trait `FnMut(&str)` is not implemented for `describe`
  10 | | }
     | |_^
 note: required by a bound in `array::<impl [T; N]>::map`
-   --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/array/mod.rs:594:12
+   --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/array/mod.rs:611:12
     |
-592 |     pub const fn map<F, U>(self, f: F) -> [U; N]
-    |                  --- required by a bound in this associated function
-593 |     where
-594 |         F: [const] FnMut(T) -> U + [const] Destruct,
+537 | impl<T, const N: usize> [T; N] {
+...
+609 |     pub const fn map<F, U>(self, f: F) -> [U; N]
+610 |     where
+611 |         F: [const] FnMut(T) -> U + [const] Destruct,
     |            ^^^^^^^^^^^^^^^^^^^^^ required by this bound in `array::<impl [T; N]>::map`
     = note: this error originates in the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)

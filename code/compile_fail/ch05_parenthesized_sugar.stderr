@@ -2,6 +2,11 @@ error[E0658]: the precise format of `Fn`-family traits' type parameters is subje
  --> compile_fail/ch05_parenthesized_sugar.rs:5:16
   |
 5 | pub fn call<F: Fn<(u8,), Output = u8>>(f: F) -> u8 {
-  |                ^^^^^^^^^^^^^^^^^^^^^^ help: use parenthetical notation instead: `Fn(u8) -> u8`
+  |                ^^^^^^^^^^^^^^^^^^^^^^
   |
   = note: see issue #29625 <https://github.com/rust-lang/rust/issues/29625> for more information
+help: use parenthetical notation instead
+  |
+5 - pub fn call<F: Fn<(u8,), Output = u8>>(f: F) -> u8 {
+5 + pub fn call<F: Fn(u8) -> u8>(f: F) -> u8 {
+  |

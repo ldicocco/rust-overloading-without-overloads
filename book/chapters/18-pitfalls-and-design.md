@@ -24,7 +24,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -461,7 +460,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -520,7 +518,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -531,7 +528,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -575,7 +571,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -650,7 +645,6 @@ note: required by a bound in `post`
    --> crates/mini-axum/src/routing.rs:200:8
     |
 198 | pub fn post<H, T, S>(handler: H) -> MethodRouter<S>
-    |        ---- required by a bound in this function
 199 | where
 200 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `post`
@@ -658,11 +652,13 @@ note: required by a bound in `post`
     = note: consider using `--verbose` to print the full type name to the console
 ```
 
-This time the tag in the message is complete, `Handler<(ViaRequest, String), ()>`:
-the compiler found the arity and the marker. So the arguments are fine, and the
-failing requirement is something else. The note lists the usual suspects but not
-the culprit, because `Clone` is a supertrait of `Handler`, not a rule about the
-arguments. Ask the specific question (`code/compile_fail/ch18_non_clone_pinpoint.rs`):
+This time the tag in the label under the closure is complete,
+`Handler<(ViaRequest, String), ()>` (the first line abbreviates the marker to
+`_`, as in the opening error): the compiler found the arity and the marker. So
+the arguments are fine, and the failing requirement is something else. The note
+lists the usual suspects but not the culprit, because `Clone` is a supertrait of
+`Handler`, not a rule about the arguments. Ask the specific question
+(`code/compile_fail/ch18_non_clone_pinpoint.rs`):
 
 ```rust
 pub fn check() {
@@ -688,11 +684,11 @@ error[E0277]: the trait bound `std::sync::Mutex<Vec<String>>: Clone` is not sati
    |     required by a bound introduced by this call
    |
    = help: within `{closure@compile_fail/ch18_non_clone_pinpoint.rs:11:19: 11:38}`, the trait `Clone` is not implemented for `std::sync::Mutex<Vec<String>>`
-note: required because it's used within this closure
-  --> compile_fail/ch18_non_clone_pinpoint.rs:11:19
+note: required because `log` is used within this closure
+  --> compile_fail/ch18_non_clone_pinpoint.rs:12:9
    |
-11 |     let handler = move |line: String| async move {
-   |                   ^^^^^^^^^^^^^^^^^^^
+12 |         log.lock().unwrap().push(line);
+   |         ^^^
 note: required by a bound in `assert_clone`
   --> compile_fail/ch18_non_clone_pinpoint.rs:6:20
    |
@@ -701,8 +697,16 @@ note: required by a bound in `assert_clone`
 ```
 
 "the trait bound `std::sync::Mutex<Vec<String>>: Clone` is not satisfied in
-`{closure@..}`": a closure is `Clone` only when everything it captures is, and
-the `help` says which capture is not.
+`{closure@..}`": a closure is `Clone` only when everything it captures is. The
+`help` repeats the type of the capture that is not, and the first note names the
+capture itself: "required because `log` is used within this closure", with the
+caret on `log` in the closure's body.
+
+> [!NOTE]
+> Rust 1.99 worded that note "required because it's used within this closure"
+> and pointed it at the whole closure, so you had to find the capture of type
+> `Mutex<Vec<String>>` yourself. Rust 1.100 names the variable and points at
+> its use.
 
 Why must handlers be `Clone` at all? Look back at mini-axum's `HandlerService`
 (Chapter 8): every request is handled by `self.handler.clone().call(req, ..)`.
@@ -817,7 +821,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -828,7 +831,8 @@ note: required by a bound in `mini_axum::get`
 Seventeen valid extractors, and the same error as for a bad one: there is
 simply no impl with seventeen type parameters. The `on_unimplemented` note
 mentions the limit, which is the best a library can do without a procedural
-macro. The cure is rarely to raise the cap (Chapter 15 shows how to remove it).
+macro. The cure is rarely to raise the cap (Chapter 15 shows how to go past it,
+trading it for the compiler's recursion limit).
 A handler with that many arguments usually wants a *struct extractor*: one type
 that implements `FromRequestParts` by extracting several things, and that
 documents, by its name, what the handler needs. Fewer, wider extractors also
@@ -1009,12 +1013,12 @@ parameters by name (`{T}`), as overload-lab's `Overload` trait does with `{Args}
 
 The attribute goes on the trait that appears in the failing bound. That is why
 mini-axum and axum put it on `Handler` (axum 0.8.9's note says "Consider using
-`#[axum::debug_handler]` to improve the error message") and also on the
-extractor traits: axum-core 0.5.6 attaches "Function argument is not a valid
-axum extractor" to both `FromRequestParts` and `FromRequest`, where it appears
-whenever an argument is checked on its own, as in `debug_handler`. The limit is
-that the message cannot depend on *why* the trait is not implemented; it can
-only list the possibilities, as the mini-axum note does.
+`#[axum::debug_handler]` to improve the error message"), and why axum also puts
+it on the extractor traits: axum-core 0.5.6 attaches "Function argument is not a
+valid axum extractor" to both `FromRequestParts` and `FromRequest`, where it
+appears whenever an argument is checked on its own, as in `debug_handler`. The
+limit is that the message cannot depend on *why* the trait is not implemented;
+it can only list the possibilities, as the mini-axum note does.
 
 ### `#[diagnostic::do_not_recommend]`
 
@@ -1235,7 +1239,7 @@ argument tuple, exactly as `ov!(describe(..))` was in Chapter 12, but without
 the macro. It also explains, once more, why the stable blanket impls of
 Chapter 6 overlap: on nightly, one type *can* implement both `Fn(i32)` and
 `Fn(&str, usize)`. The declarations in the standard library show where the
-argument tuple lives: in rust-src for 1.99.1, `core/src/ops/function.rs`
+argument tuple lives: in rust-src for 1.100.0, `core/src/ops/function.rs`
 declares `pub const trait FnOnce<Args: Tuple>`, and `Tuple`
 (`core::marker::Tuple`) is itself unstable, behind the feature `tuple_trait`.
 
@@ -1334,7 +1338,7 @@ title of this book means.
   questions: one assertion per argument (`FromRequestParts` for all but the
   last, `FromRequest` with an inferred marker for the last), plus `Clone`,
   `Send` and the output's `IntoResponse`. A `debug_handler!` macro, or axum's
-  `#[debug_handler]`, writes those checks for you.
+  `#[debug_handler]`, writes most of those checks for you.
 - E0283 on a handler means a type with two applicable impls, typically an
   extractor that implements both extractor traits. Make it one or the other.
 - Closures used as handlers need full, owned parameter types: their types are
@@ -1345,10 +1349,10 @@ title of this book means.
 - With one candidate impl, the compiler explains a failed bound down to its
   root cause; with one impl per arity it does not choose and says only that the
   bound failed.
-- `#[diagnostic::on_unimplemented]` (Rust 1.78) replaces the message, label and
-  notes of that error; `#[diagnostic::do_not_recommend]` (Rust 1.85) stops the
-  compiler from explaining through an impl. Both are hints, and neither changes
-  what compiles.
+- `#[diagnostic::on_unimplemented]` (Rust 1.78) replaces the message and label
+  of that error and adds notes; `#[diagnostic::do_not_recommend]` (Rust 1.85)
+  stops the compiler from explaining through an impl. Both are hints, and
+  neither changes what compiles.
 - Use the pattern for open, frequently used entry points whose signatures the
   library can exploit; prefer traits, enums, builders or macros otherwise. Keep
   markers private, treat new impls as potential breaking changes, and prefer few,

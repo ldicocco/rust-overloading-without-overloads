@@ -269,23 +269,26 @@ impl<S: Clone + Send + Sync + 'static> Default for Router<S> {
 impl Router<()> {
     /// Find the route for a request and run its handler.
     pub async fn oneshot(&self, mut req: Request) -> Response {
-        for (pattern, methods) in &self.routes {
-            let Some(params) = match_path(pattern, &req.parts.path) else {
-                continue;
-            };
-            req.parts.path_params = params;
-            for (method, endpoint) in &methods.endpoints {
-                if *method == req.parts.method {
-                    let route = match endpoint {
-                        Endpoint::Route(r) => r.clone(),
-                        Endpoint::Handler(h) => h.clone().into_route(()),
-                    };
-                    return route.call(req).await;
-                }
-            }
+        // The first route whose pattern matches decides, whatever the method.
+        let matched = self.routes.iter().find_map(|(pattern, methods)| {
+            Some((methods, match_path(pattern, &req.parts.path)?))
+        });
+        let Some((methods, params)) = matched else {
+            return Response::new(StatusCode::NOT_FOUND, "not found");
+        };
+        req.parts.path_params = params;
+        let endpoint = methods
+            .endpoints
+            .iter()
+            .find(|(m, _)| *m == req.parts.method);
+        let Some((_, endpoint)) = endpoint else {
             return Response::new(StatusCode::METHOD_NOT_ALLOWED, "method not allowed");
-        }
-        Response::new(StatusCode::NOT_FOUND, "not found")
+        };
+        let route = match endpoint {
+            Endpoint::Route(r) => r.clone(),
+            Endpoint::Handler(h) => h.clone().into_route(()),
+        };
+        route.call(req).await
     }
 
     /// `oneshot`, run to completion on the current thread.

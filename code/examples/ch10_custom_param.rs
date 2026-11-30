@@ -52,7 +52,7 @@ impl<T: 'static> SystemParam for Reader<'_, '_, T> {
 fn send(mut messages: ResMut<Messages<String>>, mut n: Local<u32>) {
     *n += 1;
     messages.0.push(format!("ping {}", *n));
-    if *n % 2 == 0 {
+    if n.is_multiple_of(2) {
         messages.0.push(format!("pong {}", *n));
     }
 }

@@ -70,7 +70,10 @@ ERROR_CODE_RE = re.compile(r"E\d{4}")
 
 def default_edition() -> str:
     cargo = tomllib.loads((RUST / "Cargo.toml").read_text())
-    return str(cargo["package"]["edition"])
+    edition = cargo["package"]["edition"]
+    if isinstance(edition, dict):  # `edition.workspace = true`
+        edition = cargo["workspace"]["package"]["edition"]
+    return str(edition)
 
 
 @dataclass

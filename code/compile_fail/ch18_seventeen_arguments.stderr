@@ -12,7 +12,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`

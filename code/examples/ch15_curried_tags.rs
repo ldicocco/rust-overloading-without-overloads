@@ -26,11 +26,12 @@ impl FromCtx for Int {
     }
 }
 
-pub struct Remaining(pub usize);
+pub struct Remaining(pub i64);
 
 impl FromCtx for Remaining {
     fn from_ctx(ctx: &mut Ctx) -> Remaining {
-        Remaining(ctx.args.len() - ctx.next)
+        let left = ctx.args.len() - ctx.next;
+        Remaining(i64::try_from(left).expect("fewer than i64::MAX numbers"))
     }
 }
 
@@ -71,7 +72,7 @@ fn main() {
     // ANCHOR: tags
     println!("{}", tag_of(&41i32));
     println!("{}", tag_of(&|Int(a)| a * 2));
-    println!("{}", tag_of(&|Int(a)| move |Remaining(r)| a + r as i64));
+    println!("{}", tag_of(&|Int(a)| move |Remaining(r)| a + r));
     println!(
         "{}",
         tag_of(&|Int(a)| move |Int(b)| move |Int(c)| a * b + c)

@@ -36,7 +36,7 @@ struct ContentType(String);
 impl FromRequest for ContentType {
     fn from_request(headers: &Headers, _: &mut Payload) -> ContentType {
         let value = headers.0.iter().find(|(k, _)| k == "content-type");
-        ContentType(value.map(|(_, v)| v.clone()).unwrap_or_default())
+        ContentType(value.map_or_default(|(_, v)| v.clone()))
     }
 }
 // ANCHOR_END: payload

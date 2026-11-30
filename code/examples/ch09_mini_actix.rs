@@ -1,5 +1,5 @@
 // harness: run
-//! A miniature of Actix Web's handler machinery (actix-web 4.17.0): the tag is
+//! A miniature of Actix Web's handler machinery (actix-web 4.20.0): the tag is
 //! the tuple of argument types, a tuple of extractors is itself an extractor,
 //! and the body is a run-time resource that the first body extractor takes.
 //!

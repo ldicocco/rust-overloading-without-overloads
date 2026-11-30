@@ -20,11 +20,11 @@ states the general rule. The theory (Part V) comes after the reader has built
 and used the machinery, and is told through programs too. See `tools/AUTHORING.md`,
 section 1, for what this means for every chapter.
 
-**Versions.** Rust 1.99.1, edition 2024, standard library only. The real
-libraries discussed were read at their latest versions (checked 2026-10-22):
-axum 0.8.9 and axum-core 0.5.6, bevy 0.20.0 (bevy_ecs 0.20.0), actix-web
-4.17.0, warp 0.4.3, anyhow 1.0.104, clap_builder 4.6.7, variadics_please 2.0.0,
-serde 1.0.229, sqlx-core 0.9.0, tower-service 0.3.3. Nightly-only features are
+**Versions.** Rust 1.100.0, edition 2024, standard library only. The real
+libraries discussed were read at their latest versions (checked 2026-11-30):
+axum 0.8.9 and axum-core 0.5.6, bevy 0.20.1 (bevy_ecs 0.20.1), actix-web
+4.17.0, warp 0.4.4, anyhow 1.0.105, clap_builder 4.6.10, variadics_please 2.0.0,
+serde 1.0.229, sqlx-core 0.9.1, tower-service 0.3.3. Nightly-only features are
 described as such, with the date of the nightly that was checked
 (1.101.0-nightly, 2026-10-08).
 
@@ -38,7 +38,7 @@ are new.
 
 **Method.** Every statement about what the compiler accepts or rejects is backed
 by a program: an example that compiles (its output is shown) or a program that is
-rejected (its diagnostics are shown, captured from rustc 1.99.1). Every statement
+rejected (its diagnostics are shown, captured from rustc 1.100.0). Every statement
 about a real library names the version and the file it was checked in.
 
 ## The code
@@ -185,9 +185,9 @@ acknowledgment of the original paper.
 - When no impl fits: E0277, and `#[diagnostic::on_unimplemented]` (stable since
   1.78; verify) to give the error a useful message.
 - Programs: `ch02_needle_steps`, `ch02_std_pattern`, `ch02_conversions`,
-  `ch02_inner_function`, `ch02_index`, `ch02_operators`,
-  `ch02_on_unimplemented`; compile-fail `ch02_upstream_may_add` (E0119),
-  `ch02_no_impl` (E0277), `ch02_custom_message` (E0277).
+  `ch02_inner_function`, `ch02_index`, `ch02_operators`; compile-fail
+  `ch02_upstream_may_add` (E0119), `ch02_no_impl` (E0277),
+  `ch02_custom_message` (E0277).
 
 ### Chapter 3 · Overloading on the Expected Type, and Optional Arguments — `03-expected-type-and-optional-arguments.md`
 
@@ -217,8 +217,8 @@ acknowledgment of the original paper.
   value, `&`, `&mut`, then one dereference and again), and why an impl whose
   `where` clause fails is skipped, not an error.
 - Build the three-tier `describe!` macro; why it must be a macro.
-- In the wild: anyhow's `anyhow!` (check anyhow 1.0.104, `src/kind.rs` and the
-  macro) and clap's `value_parser!` (check clap_builder 4.6.7; count the
+- In the wild: anyhow's `anyhow!` (check anyhow 1.0.105, `src/kind.rs` and the
+  macro) and clap's `value_parser!` (check clap_builder 4.6.10; count the
   levels).
 - Limits: macro-only; concrete types only (a generic function picks the tier
   from its declared bounds: show it); visibility of the tier traits.
@@ -334,7 +334,7 @@ acknowledgment of the original paper.
   `#[diagnostic::do_not_recommend]` changes; `#[debug_handler]` in axum-macros.
 - Programs: `ch08_notes_service`, `ch08_custom_extractors`,
   `ch08_optional_and_result`, `ch08_into_response`, `ch08_from_ref`,
-  `ch08_erasure_steps`, `ch08_value_handler`; compile-fail (`extern=mini_axum`)
+  `ch08_erasure_steps`, `ch08_handler_families`; compile-fail (`extern=mini_axum`)
   `ch08_body_not_last`, `ch08_not_an_extractor`, `ch08_ambiguous_marker`,
   `ch08_not_clone`, `ch08_option_not_opted_in`, `ch08_state_without_from_ref`;
   self-contained `ch08_no_marker_overlap` (E0119). Diagram `ch08-erasure.dot`.
@@ -364,7 +364,7 @@ acknowledgment of the original paper.
 
 ### Chapter 10 · Inside Bevy I: System Parameters and Queries — `10-bevy-system-params.md`
 
-- The simulation on `mini-bevy`; what mini-bevy keeps from bevy_ecs 0.20.0 and
+- The simulation on `mini-bevy`; what mini-bevy keeps from bevy_ecs 0.20.1 and
   what it leaves out.
 - The world: resources, entities, components; `Bundle` for one component and
   for tuples (overloading again, accepted thanks to crate-local negative
@@ -381,7 +381,7 @@ acknowledgment of the original paper.
   signature); iteration without a lending iterator.
 - Access sets: registered before running; a conflict inside one system panics
   at initialization (shown with `catch_unwind`); Bevy's error codes for the
-  same conflicts (check bevy_ecs 0.20.0 for the codes and messages).
+  same conflicts (check bevy_ecs 0.20.1 for the codes and messages).
 - Programs: `ch10_simulation`, `ch10_world_and_bundles`,
   `ch10_param_protocol`, `ch10_local_state`, `ch10_custom_param`,
   `ch10_queries`, `ch10_access_conflicts`; compile-fail (`extern=mini_bevy`)
@@ -396,7 +396,7 @@ acknowledgment of the original paper.
   user's signature (`Res<Score>` is `Res<'_, Score>`); the two ablations as
   compile-fail programs (only the first bound: E0308; only the second: E0283);
   why `for<'a> &'a mut Func`; the `call_inner` helper (the comment in
-  bevy_ecs 0.20.0's `function_system.rs`).
+  bevy_ecs 0.20.1's `function_system.rs`).
 - Systems with input: `In<T>`, the `HasSystemInput` tag, `pipe`.
 - `System` and `FunctionSystem` (state, access, `PhantomData<fn() -> Marker>`).
 - `IntoSystem<In, Out, Marker>` and its impls separated by tags
@@ -435,8 +435,9 @@ acknowledgment of the original paper.
 - Closed vs open sets; comparison with C++ and Java overloading.
 - Programs: `ch12_by_hand`, `ch12_overload_macro`, `ch12_sets_as_values`,
   `ch12_overloads_methods`, `ch12_constructors`; compile-fail
-  (`extern=overload_lab`) `ch12_no_matching_clause`, `ch12_ambiguous_literal`,
-  `ch12_overlapping_generic_clause`, `ch12_mixed_receivers`.
+  (`extern=overload_lab`) `ch12_no_matching_clause`, `ch12_ambiguous_argument`,
+  `ch12_literal_fallback`, `ch12_overlapping_generic_clause`,
+  `ch12_mixed_receivers`.
 
 ### Chapter 13 · Generating the Impls: Declarative and Procedural Macros — `13-generating-impls.md`
 
@@ -481,7 +482,7 @@ acknowledgment of the original paper.
   context; trade-offs.
 - Heterogeneous lists: `HCons`/`HNil`, an `hlist!` macro, type-level append
   (a trait with an associated `Output`), tuple ↔ HList conversions; warp's
-  filters (check warp 0.4.3: `Filter::and`, `Combine`, `HList`, `Func`); build
+  filters (check warp 0.4.4: `Filter::and`, `Combine`, `HList`, `Func`); build
   a mini-warp that combines filters and calls a handler with the extracted
   values spread as arguments.
 - The recursion limit; compile-time cost.
@@ -553,9 +554,8 @@ acknowledgment of the original paper.
   described conservatively.
 - Programs: `ch18_assert_extractor`, `ch18_debug_handler_macro`,
   `ch18_arc_capture`, `ch18_diagnostic_attributes`, `ch18_closure_params`;
-  compile-fail `ch18_borrowed_closure_param`, `ch18_captured_local_borrow`,
-  `ch18_non_clone_capture`, `ch18_without_do_not_recommend`,
-  `ch18_with_do_not_recommend`.
+  compile-fail `ch18_borrowed_param`, `ch18_captured_local_borrow`,
+  `ch18_non_clone_capture`, `ch18_with_do_not_recommend`.
 
 ## Appendices
 

@@ -36,8 +36,8 @@ fn try_run<M>(world: &mut World, name: &str, system: impl IntoSystem<(), (), M>)
         Err(payload) => {
             let message = payload
                 .downcast_ref::<String>()
-                .cloned()
-                .or_else(|| payload.downcast_ref::<&str>().map(|s| s.to_string()))
+                .map(String::as_str)
+                .or_else(|| payload.downcast_ref::<&str>().copied())
                 .unwrap_or_default();
             println!("{name}: panicked: {message}");
         }

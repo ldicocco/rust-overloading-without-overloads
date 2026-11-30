@@ -30,11 +30,12 @@ impl FromCtx for Int {
 }
 
 /// How many numbers are left: an extractor that only looks.
-pub struct Remaining(pub usize);
+pub struct Remaining(pub i64);
 
 impl FromCtx for Remaining {
     fn from_ctx(ctx: &mut Ctx) -> Remaining {
-        Remaining(ctx.args.len() - ctx.next)
+        let left = ctx.args.len() - ctx.next;
+        Remaining(i64::try_from(left).expect("fewer than i64::MAX numbers"))
     }
 }
 // ANCHOR_END: context
@@ -122,12 +123,12 @@ fn main() {
 
     // ANCHOR: observe
     // An extractor that observes how far the others have got.
-    let progress = |Int(first)| move |Remaining(left)| first * 100 + left as i64;
+    let progress = |Int(first)| move |Remaining(left)| first * 100 + left;
     println!("{}", exec(progress, &[7, 1, 1, 1]));
     // ANCHOR_END: observe
 
     // ANCHOR: registry
-    let registry: Vec<(&str, Box<dyn Fn(&mut Ctx) -> i64>)> = vec![
+    let registry = [
         ("answer", register(42i64)),
         ("double", register(|Int(a)| a * 2)),
         (

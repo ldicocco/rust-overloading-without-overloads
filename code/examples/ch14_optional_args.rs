@@ -30,7 +30,7 @@ impl<T: FromStr> FromCli for Arg<T> {
         let raw = ctx
             .positional
             .get(ctx.cursor)
-            .ok_or(format!("missing argument #{n}"))?;
+            .ok_or_else(|| format!("missing argument #{n}"))?;
         ctx.cursor += 1;
         raw.parse()
             .map(Arg)

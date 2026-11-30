@@ -20,7 +20,7 @@ fn identity<T>(x: T) -> T {
 
 fn main() {
     // ANCHOR: array
-    // Three different types, one function-pointer type: the array needs one.
+    // Four different types, one function-pointer type: the array needs one.
     let ops: [fn(i32) -> i32; 4] = [double, triple, |x| x + 1, identity::<i32>];
     let results: Vec<i32> = ops.iter().map(|op| op(10)).collect();
     println!("{results:?}");

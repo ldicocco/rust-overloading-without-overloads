@@ -6,9 +6,11 @@ error[E0283]: type annotations needed
      |
      = note: the type must implement `FromIterator<&str>`
 note: required by a bound in `collect`
-    --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/iter/traits/iterator.rs:2073:19
+    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/iter/traits/iterator.rs:2087:19
      |
-2073 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
+  42 | pub const trait Iterator {
+...
+2087 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
      |                   ^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::collect`
 help: consider giving `words` an explicit type
      |

@@ -30,12 +30,10 @@ impl Report {
 
 impl<E: Error> From<E> for Report {
     fn from(error: E) -> Report {
-        let mut chain = Vec::new();
-        let mut source = error.source();
-        while let Some(s) = source {
-            chain.push(s.to_string());
-            source = s.source();
-        }
+        // Each cause's `source()` is the next cause, until there is none.
+        let chain = std::iter::successors(error.source(), |&cause| cause.source())
+            .map(ToString::to_string)
+            .collect();
         Report {
             message: error.to_string(),
             chain,

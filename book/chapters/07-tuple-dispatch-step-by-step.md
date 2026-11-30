@@ -194,8 +194,10 @@ define `Handler::call` for `F` twice, once per `A`, and a call to
 `f.call(&msg)` would have no way to choose. Can a type really implement
 `Fn(A)` for two `A`s? More easily than you might think: a function
 `fn first_word(s: &str) -> &str` implements `Fn(&'a str)` for *every* lifetime
-`'a`, and `&'x str` and `&'y str` are different types. On nightly Rust a type
-can even implement `Fn(u8)` and `Fn(u16)` (Chapter 6 shows one). So "the type
+`'a`, and `&'x str` and `&'y str` are different types. On nightly Rust, where
+the `Fn` traits can be implemented by hand, a type can even implement `Fn(u8)`
+and `Fn(u16)` (Chapter 6 shows a type that implements them for two different
+argument lists). So "the type
 `A` such that `F: Fn(A)`" is not a function of `F`, and an impl cannot assume it
 is.
 
@@ -413,11 +415,11 @@ matched by the one-argument impl with tag `((User, Text),)`. Two different
 functions, two different tags, no ambiguity.
 
 This is the second job of the tag: it keeps the impls for different arities
-apart, *syntactically*. Actix Web uses exactly these tags (in actix-web 4.17.0,
+apart, *syntactically*. Actix Web uses exactly these tags (in actix-web 4.20.0,
 `src/handler.rs`, the macro `factory_tuple!` implements `Handler<(A,)>`,
 `Handler<(A, B)>` and so on). Axum's arity-zero impl uses the tag `((),)`, a
 one-element tuple, so that it can never collide with its other tags, which all
-have at least two elements; Chapter 8 explains why.
+have at least two elements (Chapter 8 explains the extra one).
 
 ## Step 4: every arity from a macro
 
@@ -500,7 +502,7 @@ ada said: hi there
 
 Six is an arbitrary cap. Axum stops at 16 (in axum 0.8.9, the macro
 `all_the_tuples!` in `src/macros.rs` lists arities 1 to 16, and the zero-arity
-impl is written separately), and so does Bevy for systems (bevy_ecs 0.20.0,
+impl is written separately), and so does Bevy for systems (bevy_ecs 0.20.1,
 `src/system/function_system.rs`: `all_tuples!(impl_system_function, 0, 16, F)`).
 Chapter 13 shows other ways to generate the impls, and Chapter 15 a way to have
 no cap at all.
@@ -551,15 +553,16 @@ order.
 
 ![How the compiler solves `roll: Handler<?T>`. Only the impl for two arguments matches `roll`'s signature; it fixes the tag and leaves three sub-goals, which all hold.](../images/ch07-solver.svg)
 
-The figure shows the search the compiler performs, for the `roll` handler of
-the next step. It is asked to prove `roll: Handler<?T>`. It considers every impl
+The figure jumps ahead a little: it shows the search the compiler performs for
+the `roll` handler of the next step, against the impls as they stand at the end
+of step 6. It is asked to prove `roll: Handler<?T>`. It considers every impl
 of `Handler`: the impls for zero, one and three to six arguments need a
 function of another arity, and fail at once. The impl for two arguments
 matches, and matching it *computes* `?T = (Arg<u32>, Arg<u32>)`. What remains
 are the impl's other bounds, which become new goals to prove. When they all
 hold, the call compiles. Because exactly one impl could apply, the compiler
-could infer the tag; Chapter 16 calls this *inference by unique candidate* and
-explains what happens when there are two.
+could infer the tag: this is the *inference by unique candidate* of Chapter 6,
+and Chapter 16 explains what happens when there are two.
 
 ## Step 5: extraction that can fail, results that convert
 
@@ -797,9 +800,11 @@ The error is E0525, and its labels tell the whole story. Under the closure:
 "this closure implements `FnOnce`, not `Fn`", and under `motd` inside it:
 "closure is `FnOnce` because it moves the variable `motd` out of its
 environment". Returning a captured `String` by value gives it away, so the
-closure can run only once. "The requirement to implement `Fn` derives from
-here" points at `dispatch`, and the two notes follow the chain: `dispatch`
-requires `Handler<T>`, and our impl requires `F: Fn() -> String`.
+closure can run only once. The third label under the closure, "the requirement
+to implement `Fn` derives from here", marks it as the argument the requirement
+applies to; the label under `dispatch` says that the requirement comes from a
+bound of the function being called, and the two notes follow the chain:
+`dispatch` requires `Handler<T>`, and our impl requires `F: Fn() -> String`.
 
 We could tell people to write `move || motd.clone()`. Axum chose differently,
 and so will we: a handler only needs to be `FnOnce`, which every closure is, and
@@ -1017,8 +1022,9 @@ impl FromMessage for Rest {
 }
 ```
 
-The bot gains a field and a method; the rest of it, including `command`, is
-unchanged:
+The bot gains a field and a method, `share`. `command` is unchanged, and
+`handle` gives way to `build`, which moves the shared values into an `Rc` and
+returns a closure that answers messages (see the full program):
 
 ```rust
 #[derive(Default)]
@@ -1046,7 +1052,8 @@ fn remember(User(name): User, Rest(text): Rest, Data(quotes): Data<Quotes>) -> S
 }
 
 fn quote(Arg(n): Arg<usize>, Data(quotes): Data<Quotes>) -> String {
-    match quotes.borrow().get(n.wrapping_sub(1)) {
+    let quotes = quotes.borrow();
+    match n.checked_sub(1).and_then(|i| quotes.get(i)) {
         Some(q) => format!("#{n}: {q}"),
         None => format!("no quote #{n}"),
     }
@@ -1095,13 +1102,13 @@ time (in axum 0.8.9, `src/extract/rejection.rs`, `MissingExtension`, with status
 type, so that a handler asking for state the router does not have is a compile
 error; Chapter 8 shows how.
 
-That is the whole framework: about 150 lines, no dependencies, and every
-handler signature you can build from seven extractors and up to six arguments.
+That is the whole framework: about 180 lines of code, no dependencies, and every
+handler signature you can build from five extractors and up to six arguments.
 
 ## When a handler is rejected
 
 A framework like this is pleasant when it works and puzzling when it does not.
-The three programs below each pass the bot a handler that does not fit, and the
+The three programs below each pass `dispatch` a handler that does not fit, and the
 compiler's messages are worth learning to read now, because axum and Bevy
 produce the same ones. Each program contains a compact copy of the framework,
 with impls for zero to three arguments.
@@ -1211,6 +1218,8 @@ pub fn caller(msg: &mut Message) -> Reply {
 error[E0277]: the trait bound `Greeting: Clone` is not satisfied in `{closure@compile_fail/ch07_not_clone.rs:77:14: 77:34}`
   --> compile_fail/ch07_not_clone.rs:77:14
    |
+35 | macro_rules! impl_handler {
+...
 77 |     dispatch(move |Text(t): Text| greeting.greet(&t), msg)
    |     -------- --------------------^^^^^^^^^^^^^^^^^^^
    |     |        |
@@ -1218,11 +1227,11 @@ error[E0277]: the trait bound `Greeting: Clone` is not satisfied in `{closure@co
    |     |        within this `{closure@compile_fail/ch07_not_clone.rs:77:14: 77:34}`
    |     required by a bound introduced by this call
    |
-note: required because it's used within this closure
-  --> compile_fail/ch07_not_clone.rs:77:14
+note: required because `greeting` is used within this closure
+  --> compile_fail/ch07_not_clone.rs:77:35
    |
 77 |     dispatch(move |Text(t): Text| greeting.greet(&t), msg)
-   |              ^^^^^^^^^^^^^^^^^^^^
+   |                                   ^^^^^^^^
 note: required for `{closure@compile_fail/ch07_not_clone.rs:77:14: 77:34}` to implement `Handler<(Text,)>`
   --> compile_fail/ch07_not_clone.rs:38:29
    |
@@ -1239,7 +1248,6 @@ note: required by a bound in `dispatch`
    |
 62 | pub fn dispatch<T, H: Handler<T>>(handler: H, msg: &mut Message) -> Reply {
    |                       ^^^^^^^^^^ required by this bound in `dispatch`
-   = note: this error originates in the macro `impl_handler` (in Nightly builds, run with -Z macro-backtrace for more info)
 help: consider annotating `Greeting` with `#[derive(Clone)]`
    |
 67 + #[derive(Clone)]
@@ -1248,19 +1256,28 @@ help: consider annotating `Greeting` with `#[derive(Clone)]`
 ```
 
 This time the compiler is much more specific. The message names the failing
-bound: "`Greeting: Clone` is not satisfied in `{closure@...}`". A closure is
-`Clone` exactly when everything it captures is, so the closure is not `Clone`
-because `Greeting` is not; the first note points at the closure that captures
-it. The second note is the interesting one: "required for `{closure@...}` to
-implement `Handler<(Text,)>`". The tag is no longer `_`. The closure's signature
-selected the impl for one argument, every other bound of that impl held, and so
-the compiler could single out the one bound that failed, `Clone`, and even point
+bound: "`Greeting: Clone` is not satisfied in `{closure@...}`". (The unlabeled
+line 35 above the call is the first line of our `impl_handler!` macro, in which
+that bound was written.) A closure is `Clone` exactly when everything it
+captures is, so the closure is not `Clone` because `Greeting` is not; the first
+note names the culprit, "`greeting` is used within this closure", and points at
+that use in the closure's body (compilers before 1.100 pointed at the whole
+closure instead). The second note is the interesting one: "required for
+`{closure@...}` to implement `Handler<(Text,)>`". The tag is no longer `_`. The
+closure takes one argument, which rules out every impl but the one for one
+argument, and that impl's other bounds hold. Its `Clone` bound cannot be
+decided yet: the compiler works out what a closure captures only after it has
+checked the whole body of `caller`. So that impl is the only candidate left; the
+compiler commits to it, which fixes the tag, and finds the failing bound when it
+finally checks `Clone`. That is why it can single out `Clone`, and even point
 into our macro at the line that introduced it. The final `help` suggests the
 obvious fix. The other fix, when the captured value cannot or should not be
 cloned, is to capture an `Arc` of it.
 
-rustc does not always manage to pick one impl and one failing bound, as the
-first two programs show; when it does, as here, the diagnostic is excellent.
+rustc does not always manage to pick one impl and one failing bound. In the
+first two programs every impl failed while the compiler was still choosing, so
+it could only report the goal; when it can pick one, as here, the diagnostic is
+excellent.
 Chapter 18 shows how library authors help it with
 `#[diagnostic::on_unimplemented]` and `#[diagnostic::do_not_recommend]`.
 

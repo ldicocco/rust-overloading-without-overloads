@@ -14,11 +14,11 @@ help: the trait `Yes` is conditionally implemented for `&Probe<'_, T>`
    | ^^^^^^^^----^^^^^^^^^^^^^^^^^^^^^^^
    |         |
    |         unsatisfied requirement introduced here: `{closure@compile_fail/ch05_probe_closure.rs:24:19: 24:26}: Send`
-note: required because it's used within this closure
-  --> compile_fail/ch05_probe_closure.rs:24:19
+note: required because `shared` is used within this closure
+  --> compile_fail/ch05_probe_closure.rs:24:28
    |
 24 |     let uses_rc = move || *shared + 1;
-   |                   ^^^^^^^
+   |                            ^^^^^^
 note: required for `&Probe<'_, {closure@compile_fail/ch05_probe_closure.rs:24:19: 24:26}>` to implement `Yes`
   --> compile_fail/ch05_probe_closure.rs:12:15
    |

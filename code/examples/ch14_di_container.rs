@@ -40,10 +40,12 @@ pub struct Inject<T>(pub T);
 
 impl<T: Clone + 'static> FromContainer for Inject<T> {
     fn extract(c: &mut Container) -> Result<Self, Result<String, String>> {
-        match c.services.get(&TypeId::of::<T>()) {
-            Some(service) => Ok(Inject(service.downcast_ref::<T>().unwrap().clone())),
-            None => Err(Err(format!("no service of type {}", type_name::<T>()))),
-        }
+        c.services
+            .get(&TypeId::of::<T>())
+            .and_then(|service| service.downcast_ref::<T>())
+            .cloned()
+            .map(Inject)
+            .ok_or_else(|| Err(format!("no service of type {}", type_name::<T>())))
     }
 }
 // ANCHOR_END: container

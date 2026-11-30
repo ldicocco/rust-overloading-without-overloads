@@ -18,19 +18,16 @@ async fn greet(State(s): State<AppState>, Path(name): Path<String>) -> String {
 
 /// `type_name` without module paths.
 fn short(name: &str) -> String {
-    let mut out = String::new();
-    let mut word = String::new();
-    for c in name.chars() {
-        if c.is_alphanumeric() || c == '_' || c == ':' {
-            word.push(c);
-        } else {
-            out.push_str(word.rsplit("::").next().unwrap());
-            word.clear();
-            out.push(c);
-        }
-    }
-    out.push_str(word.rsplit("::").next().unwrap());
-    out
+    let in_path = |c: char| c.is_alphanumeric() || c == '_' || c == ':';
+    // Pieces such as `mini_axum::extract::Path<` and `u32>`: a path, then at
+    // most one other character. Keep the last segment of each path.
+    name.split_inclusive(|c| !in_path(c))
+        .flat_map(|piece| {
+            let path = piece.trim_end_matches(|c| !in_path(c));
+            let last = path.rsplit_once("::").map_or(path, |(_, last)| last);
+            [last, &piece[path.len()..]]
+        })
+        .collect()
 }
 
 fn show<V>(stage: &str, value: &V) {

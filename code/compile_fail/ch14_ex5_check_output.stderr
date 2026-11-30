@@ -16,7 +16,6 @@ note: required by a bound in `assert_output`
   --> compile_fail/ch14_ex5_check_output.rs:31:8
    |
 28 | fn assert_output<F, A, R>(_: &F)
-   |    ------------- required by a bound in this function
 ...
 31 |     R: Into<String>,
    |        ^^^^^^^^^^^^ required by this bound in `assert_output`

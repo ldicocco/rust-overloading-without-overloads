@@ -69,7 +69,7 @@ an `f64` (printed as `42.0`), a `u8`, and `"10.0.0.42"` an IP address. The last
 call failed with `PosOverflow`, an error that only makes sense for a bounded
 integer type: the parser that ran knew it was parsing a `u8`.
 
-How? Here is the signature, from `library/core/src/str/mod.rs` in Rust 1.99:
+How? Here is the signature, from `library/core/src/str/mod.rs` in Rust 1.100:
 
 ```rust
 pub fn parse<F: FromStr>(&self) -> Result<F, F::Err>
@@ -153,7 +153,7 @@ println!("{n:?} {s:?} {v:?} {t:?}");
 
 `Default::default()` is a trait function with no parameters whatsoever. Which
 `default` runs is decided entirely by the annotation on the left. Note also the
-last line: the default of a tuple is the tuple of the defaults, because the
+last one, `t`: the default of a tuple is the tuple of the defaults, because the
 standard library implements `Default` for tuples whose elements implement it.
 We will build an impl like that ourselves in a moment.
 
@@ -341,7 +341,7 @@ trait FromConfig: Sized {
 
 impl FromConfig for u16 {
     fn from_config(key: &str, raw: Option<&str>) -> Result<u16, String> {
-        let raw = raw.ok_or(format!("missing `{key}`"))?;
+        let raw = raw.ok_or_else(|| format!("missing `{key}`"))?;
         raw.parse()
             .map_err(|_| format!("`{key}`: {raw:?} is not a port number"))
     }
@@ -349,7 +349,8 @@ impl FromConfig for u16 {
 
 impl FromConfig for String {
     fn from_config(key: &str, raw: Option<&str>) -> Result<String, String> {
-        raw.map(str::to_string).ok_or(format!("missing `{key}`"))
+        raw.map(str::to_string)
+            .ok_or_else(|| format!("missing `{key}`"))
     }
 }
 
@@ -450,7 +451,7 @@ a missing `timeout` is an error for `u16` but `None` for `Option<u16>`; and an
 delegates to `u16`'s. The behavior is chosen by the type the caller wrote, through
 the impl the compiler selected.
 
-Database libraries are built on this design. In sqlx-core 0.9.0
+Database libraries are built on this design. In sqlx-core 0.9.1
 (`src/row.rs`), `Row::get` is declared as `fn get<'r, T, I>(&'r self, index: I)
 -> T` with the bounds `I: ColumnIndex<Self>` and `T: Decode<'r,
 Self::Database> + Type<Self::Database>`. The result type selects an impl of
@@ -495,8 +496,9 @@ E0282, "type annotations needed for `Vec<_>`". The caret is under the variable
 `items`, and the dashes under `Vec::new()` say "type must be known at this point".
 The help proposes `let items: Vec<T>`, where you replace `T` with the element type
 you want. Nothing in the function puts an element into the vector, so the element
-type is undetermined, and `items.len()` cannot be compiled without it, because
-the size of the elements affects the code.
+type is undetermined. That `items.len()` would work the same for any element
+type does not help: every type in a function body must be known by the end of
+type checking, and without the call to `len` the error would be the same.
 
 ### E0283: a trait bound with an unknown type
 
@@ -518,9 +520,11 @@ error[E0283]: type annotations needed
      |
      = note: the type must implement `FromIterator<&str>`
 note: required by a bound in `collect`
-    --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/iter/traits/iterator.rs:2073:19
+    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/iter/traits/iterator.rs:2087:19
      |
-2073 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
+  42 | pub const trait Iterator {
+...
+2087 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
      |                   ^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::collect`
 help: consider giving `words` an explicit type
      |
@@ -534,10 +538,15 @@ constraint on the type of `words` (it must implement `FromIterator<&str>`), but
 many types satisfy it, and nothing tells me which one you mean. `println!("{words:?}")`
 does not help: it adds "must implement `Debug`", which `Vec`, `BTreeSet`,
 `String` and many others all do. The `note` then shows where the bound comes
-from, the signature of `collect` in the standard library, and the help suggests
-the most common answer, `Vec<_>`.
+from, the signature of `collect` in the standard library (line 2087), and the
+help suggests the most common answer, `Vec<_>`.
 
-The path in that note, `/rustc/58cf8f9c.../library/core/...`, is how rustc
+Above the signature, the note quotes line 42, `pub const trait Iterator {`, and
+the `...` between them stands for the lines it skips: when the bound is on a
+method, rustc also shows the header of the trait or `impl` block that contains
+the method. (The `const` in that header is an unstable feature that the standard
+library uses internally; for your code, `Iterator` is an ordinary trait.) The
+path at the top of the note, `/rustc/0ef1bc38.../library/core/...`, is how rustc
 refers to the standard library's sources; the commit hash identifies the exact
 compiler. (The book's harness writes these paths in this portable form; on your
 machine, with the `rust-src` component installed, they point into your local
@@ -564,9 +573,11 @@ error[E0284]: type annotations needed
      = note: cannot satisfy `<_ as FromStr>::Err == _`
      = note: the type must also implement `FromStr`
 note: required by a bound in `core::str::<impl str>::parse`
-    --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/str/mod.rs:2782:21
+    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/str/mod.rs:2776:21
      |
-2782 |     pub fn parse<F: FromStr>(&self) -> Result<F, F::Err> {
+ 131 | impl str {
+...
+2776 |     pub fn parse<F: FromStr>(&self) -> Result<F, F::Err> {
      |                     ^^^^^^^ required by this bound in `core::str::<impl str>::parse`
 help: consider giving `n` an explicit type
      |
@@ -579,8 +590,12 @@ FromStr>::Err == _`". Recall that `parse` returns `Result<F, F::Err>`. Calling
 `.unwrap()` needs to know the error type, which is an *associated type* of the
 unknown `F`. The compiler got stuck on that projection first, and reports it,
 with a second note adding that "the type must also implement `FromStr`". The
-cause is the same as for E0283: nothing says what `n` is. `println!("{n}")` only
-requires `Display`, which `i32`, `f64`, `u8` and `IpAddr` all implement.
+third note has the shape of the one in E0283: the bound `F: FromStr` in the
+signature of `parse` (line 2776), below the header of the block that contains
+it, `impl str {` (line 131). `parse` is an inherent method of `str`, which is
+why rustc names it `core::str::<impl str>::parse`. The cause is the same as for
+E0283: nothing says what `n` is. `println!("{n}")` only requires `Display`,
+which `i32`, `f64`, `u8` and `IpAddr` all implement.
 
 ### E0790: a trait function with no `Self` at all
 
@@ -608,17 +623,19 @@ help: use a fully-qualified path to a specific available implementation
 ```
 
 E0790, "cannot call associated function on trait without specifying the
-corresponding `impl` type". This one is about the *receiver* of the call:
-`Default::default` names a function of a trait, and a trait's function only
-exists once you say which type's impl you mean. The help shows the fully
+corresponding `impl` type". This one is about the call itself, not about its
+result: `Default::default` names a function of a trait, and a trait's function
+only exists once you say which type's impl you mean. The caret, under the whole
+call, says "cannot call associated function of trait". The help shows the fully
 qualified form from Chapter 1, `<Type as Default>::default()`, with a
 placeholder for the type.
 
 ### What the four have in common
 
-All four diagnostics have the same shape: a caret under the thing whose type is
-unknown, a label "type must be known at this point" under the expression that
-needed it, and a help that offers an annotation. They differ in what exactly was
+All four diagnostics have nearly the same shape: a caret under the thing whose
+type is unknown, a label "type must be known at this point" under the expression
+that needed it (E0790 has no such label: the call itself is what needs the
+type), and a help that offers an annotation. They differ in what exactly was
 unknown: a plain type parameter (E0282), the type in a trait bound (E0283), an
 associated type (E0284), or the `Self` type of a trait function (E0790). The fix
 is the same in every case: add information from one of the seven sources above.
@@ -997,7 +1014,7 @@ trait bounds and impls, not about what you meant.
 ### The standard library does it: `ToSocketAddrs`
 
 This design is in the standard library, in the signature of
-`TcpStream::connect`, which in Rust 1.99 is
+`TcpStream::connect`, which in Rust 1.100 is
 `pub fn connect<A: ToSocketAddrs>(addr: A) -> io::Result<TcpStream>`
 (`library/std/src/net/tcp.rs`). `ToSocketAddrs` is implemented, in
 `library/std/src/net/socket_addr.rs`, for `SocketAddr` and its V4 and V6
@@ -1139,7 +1156,7 @@ into a library? (Chapter 7, step by step.)
 4. Explain, without running anything, why `connect2("example.org", 8080, None)`
    compiles although `None` alone does not say what kind of `Option` it is. Then
    explain why the same reasoning would fail if the standard library also had an
-   impl `From<Option<Option<u16>>> for Option<u16>`.
+   impl `From<Option<Option<Duration>>> for Option<Duration>`.
    *Hint:* list the impls that could make `Option<?>: Into<Option<Duration>>`
    true.
 

@@ -68,7 +68,8 @@ fn tag_of<T, H: Handler<T>>(_: &H) -> &'static str {
 
 // ANCHOR: handlers
 fn square(n: u8) -> String {
-    format!("{}", n as u32 * n as u32)
+    let n = u32::from(n);
+    (n * n).to_string()
 }
 
 fn greet(name: String, loud: bool) -> String {

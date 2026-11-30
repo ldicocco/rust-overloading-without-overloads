@@ -123,7 +123,7 @@ macro_rules! ov {
 /// struct First(String);
 /// impl FromCtx for First {
 ///     fn extract(ctx: &mut Ctx) -> Result<Self, String> {
-///         ctx.words.first().cloned().map(First).ok_or("no words".to_string())
+///         ctx.words.first().cloned().map(First).ok_or_else(|| "no words".into())
 ///     }
 /// }
 ///
@@ -261,7 +261,7 @@ mod tests {
             self.n += a * b;
         }
         fn add<T: AsRef<str>>(&mut self, s: T, _marker: ()) {
-            self.n += s.as_ref().len() as i64;
+            self.n += i64::try_from(s.as_ref().len()).expect("a short string");
         }
         fn get(&self) -> i64 {
             self.n

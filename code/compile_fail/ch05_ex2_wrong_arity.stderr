@@ -13,7 +13,6 @@ note: required by a bound in `signature_of_2`
   --> compile_fail/ch05_ex2_wrong_arity.rs:7:8
    |
  5 | fn signature_of_2<F, A, B, R>(_: &F) -> String
-   |    -------------- required by a bound in this function
  6 | where
  7 |     F: Fn(A, B) -> R,
    |        ^^^^^^^^^^^^^ required by this bound in `signature_of_2`

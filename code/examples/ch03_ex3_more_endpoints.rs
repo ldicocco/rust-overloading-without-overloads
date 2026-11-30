@@ -24,11 +24,17 @@ impl IntoEndpoint for &str {
 
 impl IntoEndpoint for (&str, u16) {
     fn into_endpoint(self) -> Endpoint {
-        let (host, port) = self;
+        (self.0, self.1, Duration::from_secs(30)).into_endpoint()
+    }
+}
+
+impl IntoEndpoint for (&str, u16, Duration) {
+    fn into_endpoint(self) -> Endpoint {
+        let (host, port, timeout) = self;
         Endpoint {
             host: host.to_string(),
             port,
-            timeout: Duration::from_secs(30),
+            timeout,
         }
     }
 }

@@ -52,7 +52,7 @@ code.
 ## 2. Accuracy
 
 1. **Every Rust snippet that claims to be working code comes from a file that
-   compiles** with the pinned toolchain (Rust 1.99.1, edition 2024, see
+   compiles** with the pinned toolchain (Rust 1.100.0, edition 2024, see
    `code/rust-toolchain.toml`), included with `{{#include}}` (section 4). A
    fragment that is not compiled (pseudo-code, an expansion such as "the macro
    generates this", code from another crate, unstable syntax) uses the fence
@@ -68,17 +68,19 @@ code.
    against memory. Much of what is online describes older editions and
    compilers.
 5. **Real libraries are cited at the versions in OUTLINE.md, checked in their
-   source.** The sources are unpacked in the local Cargo registry
-   (`~/.cargo/registry/src/index.crates.io-*/`: axum-0.8.9, axum-core-0.5.6,
-   bevy_ecs-0.20.0, bevy_app-0.20.0, anyhow-1.0.104, clap_builder-4.6.7,
-   variadics_please-2.0.0, serde-1.0.229, tower-service-0.3.3, and older
-   versions such as axum-0.7.9, axum-core-0.4.5, bevy_ecs-0.19.1,
-   actix-web-4.14.0). Crates that are not there can be downloaded from
+   source.** Most of them are unpacked in the local Cargo registry once a
+   project has depended on them (`~/.cargo/registry/src/index.crates.io-*/`:
+   axum-0.8.9, axum-core-0.5.6, bevy_ecs-0.20.1, bevy_app-0.20.1,
+   anyhow-1.0.105, clap_builder-4.6.10, variadics_please-2.0.0, serde-1.0.229,
+   tower-service-0.3.3, and older versions such as axum-0.7.9, axum-core-0.4.5
+   and bevy_ecs-0.19.1). Crates that are not there can be downloaded from
    `https://static.crates.io/crates/<name>/<name>-<version>.crate` (a gzipped
-   tarball) into a scratch directory outside the repository; actix-web-4.17.0,
-   actix-router-0.5.3, warp-0.4.3 and sqlx-core-0.9.0 were fetched this way.
+   tarball) into a scratch directory outside the repository; actix-web-4.20.0,
+   actix-http-3.22.1, warp-0.4.4 and sqlx-core-0.9.1 were checked this way.
+   When a library releases a new version, diff the old and new sources and
+   check every file the book cites before changing the version in the text.
    Name the version and the file when you describe a library's internals
-   ("in bevy_ecs 0.20.0, `src/system/function_system.rs`"). Quote source code
+   ("in bevy_ecs 0.20.1, `src/system/function_system.rs`"). Quote source code
    only verbatim, in a `rust,ignore` block, and keep quotes short.
 6. **Unstable features** are described as such, with the date of the nightly
    you checked (`rustc +nightly --version`: 1.101.0-nightly, 2026-10-08), and

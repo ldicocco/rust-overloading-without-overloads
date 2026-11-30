@@ -23,7 +23,7 @@ The compiler rejects it:
 
 Nothing is wrong with any single argument. The closure simply has a shape for
 which no impl exists: `extractor_framework!` wrote impls for zero to twelve
-arguments, and a closure of thirteen matches none of them. The note at the end,
+arguments, and a closure of thirteen matches none of them. The first note,
 which the framework attached to its handler trait with
 `#[diagnostic::on_unimplemented]` (Chapter 2), says so plainly: "there can be at
 most twelve arguments".
@@ -133,7 +133,8 @@ context is a list of numbers read from left to right
 ```
 
 `Int` takes the next number; `Remaining` only looks at how many numbers are left,
-without taking any. Next come the tags. As in Chapter 6, they are types that are
+without taking any, and hands the count over as an `i64`, the type the handlers
+compute with. Next come the tags. As in Chapter 6, they are types that are
 never instantiated; their only job is to keep impls apart:
 
 ```rust
@@ -312,7 +313,7 @@ limit with `#![recursion_limit = "32"]` at the top of the crate. The last two
 notes say that the full type was too long to print and was written to a file
 (the book shows a fixed file name; yours will have a hash in it).
 
-With rustc 1.99.1, the largest curried handler that compiles is four arguments
+With rustc 1.100.0, the largest curried handler that compiles is four arguments
 below the limit: twelve with a limit of 16, and 124 with the default of 128.
 The program `code/examples/ch15_many_arguments.rs` builds a handler of 124
 arguments with a small macro (closures nest when you write them one after the
@@ -519,7 +520,7 @@ of every appended list. Before you run it: what is the type of `both` below?
 The second line answers the question: a four-element list whose element types
 are those of the two halves, in order. Two impls, every pair of lengths.
 
-warp does exactly this. In warp 0.4.3, `src/generic.rs` defines its HList with a
+warp does exactly this. In warp 0.4.4, `src/generic.rs` defines its HList with a
 struct `Product<H, T>` for the pair and `()` for the empty list, and a trait
 `Combine` with these two impls (quoted verbatim):
 
@@ -586,10 +587,11 @@ which stop at six (`code/compile_fail/ch15_combine_past_the_cap.rs`):
 ```
 
 This is one of the clearest diagnostics in the chapter. The seven-element list
-was built without trouble; the failure is `IntoTuple` for it. The help lists
-the impls that exist, for lengths one to six (the impl for the empty list,
-`HNil`, is not shown). The middle of the computation is unbounded; the edges, where
-lists meet tuples and function signatures, are not.
+was built without trouble; the failure is `IntoTuple` for it. The first help
+points at the definition of `HCons`, the type that lacks the impl, and the
+second lists the impls that exist, for lengths one to six (the impl for the
+empty list, `HNil`, is not shown). The middle of the computation is unbounded;
+the edges, where lists meet tuples and function signatures, are not.
 
 ## A mini-warp
 
@@ -671,7 +673,8 @@ nothing. The closure `|id: u32, slug: String|` is accepted by `map` because
 whose parameter does not parse (`x` is not a `u32`) is rejected by its filter,
 and the next route is tried; the search route needs both query values.
 
-Compare the bounds with warp's own. In warp 0.4.3, `Filter::and` is declared with
+Compare the bounds with warp's own. In warp 0.4.4, `Filter::and` is declared
+with these bounds (a last one, on the rejection types, is left out):
 
 ```rust,ignore
     fn and<F>(self, other: F) -> And<Self, F>
@@ -719,7 +722,7 @@ most sixteen elements, and `map` accepts functions of at most sixteen arguments.
   `More<(A, M)>` keep the two impls apart.
 - The inferred tag spells out the search: one `More` per extracted argument, in
   order, ending in `Done`.
-- The limit moves from the library to the compiler: with rustc 1.99.1 a curried
+- The limit moves from the library to the compiler: with rustc 1.100.0 a curried
   handler may have up to four arguments fewer than the recursion limit (124 by
   default); `#![recursion_limit]` raises it. Diagnostics report failures at the
   top of the search.
@@ -735,23 +738,32 @@ most sixteen elements, and `map` accepts functions of at most sixteen arguments.
    `Result<Self, String>` and `Curried::run` to return `Result<i64, String>`, and
    write an extractor `Positive` that rejects numbers that are not positive. What
    happens to the closures after a failed step?
+
    *Hint:* only the step impl changes in an interesting way; the `?` operator
    does the rest.
-2. Predict the tag of `|Remaining(r)| move |Int(a)| move |Int(b)| a + b + r as i64`,
+
+2. Predict the tag of `|Remaining(r)| move |Int(a)| move |Int(b)| a + b + r`,
    then check your answer with `tag_of`.
+
    *Hint:* one `More` per argument, in the order of the arguments, and the base
    case at the end.
+
 3. Write a trait that reverses a heterogeneous list, at the type level and at run
    time: `reverse(hlist![1, "two", 3.0])` should be `hlist![3.0, "two", 1]`.
+
    *Hint:* reversing is easiest with an accumulator: a helper trait
    `ReverseOnto<Acc>` that moves the elements of `Self` one by one onto the front
    of `Acc`.
+
 4. Add a filter `rest()` to the mini-warp that extracts all the segments that
    have not been matched yet as one `Vec<String>`, and use it for a route
    `/files/...` that returns the rest of the path.
+
    *Hint:* it extracts a one-element list, and it must mark the segments as
    matched so that `end()` succeeds after it.
+
 5. In warp, `and` concatenates lists of any length. Why, then, can a warp filter
    not extract seventeen values?
+
    *Hint:* look at the bound on `FilterBase::Extract` and at the macro that
    generates warp's tuple conversions.

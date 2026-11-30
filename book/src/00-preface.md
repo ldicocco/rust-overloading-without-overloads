@@ -4,7 +4,7 @@ Rust has no function overloading. You cannot write two functions called `area`,
 one for a circle and one for a rectangle; you cannot give a method a second
 version with one more argument. The compiler refuses, and the reasons are good
 ones. And yet, if you have written a web service with axum, you have passed
-`get` functions of every shape:
+functions of every shape to `get` and `post`:
 
 ```rust,ignore
 async fn health() -> &'static str { "ok" }
@@ -24,11 +24,11 @@ and if you have written a game or a simulation with Bevy, you have handed
 app.add_systems(Update, (movement, collisions, update_score, draw_hud));
 ```
 
-`get` is one function, and it accepts an `async fn` with no arguments, one with
-two, and one with arguments of completely different types. `add_systems` is one
-method, and it accepts any combination of functions whose parameters it knows
-how to fill in. That looks a lot like overloading. How does a language without
-overloading do it?
+`get` is one function, and it accepts an `async fn` with no arguments and one
+with two arguments of unrelated types; `post`, built the same way, accepts a
+third shape. `add_systems` is one method, and it accepts any combination of
+functions whose parameters it knows how to fill in. That looks a lot like
+overloading. How does a language without overloading do it?
 
 This book answers that question, completely, and then goes further. The answer
 is not a trick hidden in a macro: it is a combination of ordinary language
@@ -67,10 +67,11 @@ seen it work, and gets a name only then.
 The book builds the frameworks it explains. Part II builds a small framework
 from scratch, one verified step at a time. Part III then opens miniature
 versions of axum and Bevy, which keep their traits, type parameters and marker
-types exactly but leave out everything else (HTTP, I/O, threads, `unsafe`
-code), so that you can read every line that matters. Part IV turns the pattern
-into tools of your own. Only Part V names the theory, after you have used
-everything it explains.
+types close to the originals (the chapters point out each difference that
+matters) but leave out everything else (HTTP, I/O, threads, `unsafe` code), so
+that you can read every line that matters. Part IV turns the pattern into tools
+of your own. Only Part V names the theory, after you have used everything it
+explains.
 
 Every chapter ends with a summary and exercises. The exercises are meant to be
 done with the compiler at hand, and Appendix B has worked solutions, each one a
@@ -81,7 +82,7 @@ verified program.
 Every program in this book is a file in the accompanying `code/` directory, a
 Cargo workspace that uses only the standard library, and every listing is
 included from those files when the book is built. The compiler is pinned to
-**Rust 1.99.1** with **edition 2024**.
+**Rust 1.100.0** with **edition 2024**.
 
 The book makes two kinds of claims about programs, and both are checked
 mechanically:
@@ -97,18 +98,20 @@ mechanically:
   (Appendix A lists exactly which).
 
 A script, `tools/run_examples.py`, recompiles every program and compares every
-output and diagnostic with the snapshots in the book. It also runs the tests of
-the four libraries the book builds. Appendix A explains how to run it, and how to
-use it to see what changes when you try a newer compiler.
+output and diagnostic with the snapshots in the book. With the option `--tests`,
+it also runs the tests of the four libraries the book builds. Appendix A
+explains how to run it, and how to use it to see what changes when you try a
+newer compiler.
 
 The book also makes claims about real libraries: what a trait in axum looks
 like, which tag Bevy uses for a tuple of systems. Each of those was checked in
 the source of the latest release at the time of writing, and the text names the
-version and the file: **axum 0.8.9** (with axum-core 0.5.6), **bevy_ecs
-0.20.0**, **actix-web 4.17.0**, **warp 0.4.3**, **anyhow 1.0.104** and
-**clap_builder 4.6.7**. These libraries change their surface between versions
-far more often than the language changes; the patterns underneath have been
-stable for years. When you read their source, read the version you use.
+version and the file. The main ones are **axum 0.8.9** (with axum-core 0.5.6),
+**bevy_ecs 0.20.1**, **actix-web 4.20.0**, **warp 0.4.4**, **anyhow 1.0.105**
+and **clap_builder 4.6.10**; a few others (serde, sqlx-core, variadics_please)
+appear in passing. These libraries change their surface between versions far
+more often than the language changes; the patterns underneath have been stable
+for years. When you read their source, read the version you use.
 
 Some features are not stable yet: implementing the `Fn` traits by hand,
 specialization, variadic generics. The book describes them where they matter,
@@ -214,7 +217,7 @@ exactly one candidate, and in diagnostics that need help.
 
 This book grew out of an earlier, much shorter paper, *Overloading Without
 Overloads*, which dissected axum 0.7 and Bevy 0.14–0.17 with miniatures compiled
-by rustc 1.75. Its material was rechecked against Rust 1.99 and the current
+by rustc 1.75. Its material was rechecked against Rust 1.100 and the current
 releases of every library it discusses, corrected where they had moved on, and
 rewritten and extended into the chapters that follow. The original paper and
 its code are kept in the repository's `reference/` directory.

@@ -40,7 +40,7 @@ async fn show(
     Path(id): Path<usize>,
 ) -> Result<String, (StatusCode, String)> {
     let notes = state.notes.lock().unwrap();
-    match notes.get(id.wrapping_sub(1)) {
+    match id.checked_sub(1).and_then(|i| notes.get(i)) {
         Some(note) => Ok(note.clone()),
         None => Err((StatusCode::NOT_FOUND, format!("no note {id}"))),
     }

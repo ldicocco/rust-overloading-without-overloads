@@ -5,7 +5,6 @@
 //! Run with: `cargo run --example ch16_dictionary_passing`
 
 use std::any::Any;
-use std::mem::size_of;
 
 // ANCHOR: trait
 pub trait Shape {

@@ -32,8 +32,8 @@ impl<F: FnMut(char) -> bool> Needle for F {
 }
 
 // ANCHOR: dyn_fn
-/// One copy of the function for every needle type: the call to `find_in` goes
-/// through the vtable of the `dyn Needle`.
+/// One copy of the function, whatever the needle's type: the call to `find_in`
+/// goes through the vtable of the `dyn Needle`.
 fn split_once_at_dyn<'a>(
     s: &'a str,
     needle: &mut dyn Needle,

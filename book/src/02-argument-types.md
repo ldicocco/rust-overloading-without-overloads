@@ -36,8 +36,8 @@ first rules that decide which implementations may coexist.
 
 ## A trait is an overload set
 
-We will build the function in five steps. Each step adds one kind of needle,
-and the function never changes. The whole program is in
+We will build the function in five steps. Each step after the first adds one
+kind of needle, and the function never changes. The whole program is in
 `code/examples/ch02_needle_steps.rs`.
 
 ### Step 1: the trait and the function
@@ -241,7 +241,7 @@ same kinds of arguments, through a trait called `Pattern`
 {{#include ../../code/output/ch02_std_pattern.txt:1:7}}
 ```
 
-In the 1.99 standard library, `str::find` is declared as
+In the 1.100 standard library, `str::find` is declared as
 `pub fn find<P: Pattern>(&self, pat: P) -> Option<usize>` (in
 `library/core/src/str/mod.rs`), and `library/core/src/str/pattern.rs` implements
 `Pattern` for `char`, `&str`, `&&str`, `[char; N]`, `&[char; N]`, `&[char]` and,
@@ -381,14 +381,15 @@ The first line of `word_count` prints the name of `S` (with `type_name`, whose
 format is for humans and may change between compiler versions), and you can see
 three different copies of the shell: for `&str`, `&String` and `String`. But
 `inner` is an ordinary function nested in the body, not a closure and not
-generic: it is compiled once. Each copy of the shell is two lines of conversion
-and a call. In the 1.99 standard library, `std::fs::read` (in
+generic: it is compiled once. Each copy of the shell is a conversion,
+`text.as_ref()`, and a call (plus, here, the `println!` that shows which copy
+runs). In the 1.100 standard library, `std::fs::read` (in
 `library/std/src/fs.rs`) is written this way:
 
 ```rust,ignore
 pub fn read<P: AsRef<Path>>(path: P) -> io::Result<Vec<u8>> {
     fn inner(path: &Path) -> io::Result<Vec<u8>> {
-        // ... opens the file and reads it, about six lines ...
+        // ... opens the file and reads it, five lines ...
     }
     inner(path.as_ref())
 }
@@ -525,8 +526,8 @@ statically or through a vtable. Second, the conversion from a concrete type to
 `dyn Needle` happens at a point where the concrete type is still known, here
 `Box::new('=')`; afterwards the type is gone for good. Forgetting a type behind a
 pointer like this is called *erasure*. Chapter 5 looks at it for functions, and
-Chapter 7 uses it to store handlers of different types in one router: checked
-statically when they are registered, called dynamically when a request arrives.
+Chapter 7 uses it to store handlers of different types in one registry: checked
+statically when they are registered, called dynamically when a message arrives.
 
 ## Two impls that might one day overlap
 

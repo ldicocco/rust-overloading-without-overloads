@@ -6,7 +6,7 @@
 
 use mini_bevy::{Component, Query, Res, Schedule, World};
 
-struct Position(i32);
+struct Position(u32);
 impl Component for Position {}
 struct Wave(u32);
 
@@ -15,7 +15,7 @@ struct Wave(u32);
 fn spawn_wave(world: &mut World) {
     let wave = world.resource::<Wave>().0;
     for i in 0..wave {
-        world.spawn(Position(i as i32));
+        world.spawn(Position(i));
     }
     world.resource_mut::<Wave>().0 += 1;
 }
@@ -31,7 +31,7 @@ fn count(mut query: Query<&Position>, wave: Res<Wave>) {
 fn sum(mut query: Query<&Position>) {
     println!(
         "sum of positions: {}",
-        query.iter_mut().map(|p| p.0).sum::<i32>()
+        query.iter_mut().map(|p| p.0).sum::<u32>()
     );
 }
 // ANCHOR_END: systems

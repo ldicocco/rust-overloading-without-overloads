@@ -55,7 +55,7 @@ fn main() {
     println!("i32::pow:   {}", signature_of_2(&i32::pow));
     // ANCHOR_END: calls
 
-    assert_eq!(parse_port("8080") as f64 + area(1.0, 2.0), 8082.0);
+    assert_eq!(f64::from(parse_port("8080")) + area(1.0, 2.0), 8082.0);
     let ada = User {
         name: "Ada".to_string(),
     };

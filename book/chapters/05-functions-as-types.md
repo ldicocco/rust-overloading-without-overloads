@@ -60,7 +60,7 @@ let g = triple;
 let c1 = |x: i32| x * 2;
 let c2 = |x: i32| x * 2;
 let factor = 5_i64;
-let c3 = move |x: i32| x as i64 * factor;
+let c3 = move |x: i32| i64::from(x) * factor;
 ```
 
 For each value it prints its size and its type's name (with
@@ -160,7 +160,7 @@ and so do closures that capture nothing, because such a closure is, underneath,
 just a function (`code/examples/ch05_fn_pointers.rs`):
 
 ```rust
-// Three different types, one function-pointer type: the array needs one.
+// Four different types, one function-pointer type: the array needs one.
 let ops: [fn(i32) -> i32; 4] = [double, triple, |x| x + 1, identity::<i32>];
 let results: Vec<i32> = ops.iter().map(|op| op(10)).collect();
 println!("{results:?}");
@@ -227,8 +227,8 @@ note: closures can only be coerced to `fn` types if they do not capture any vari
   |                                         ^^^^^^ `factor` captured here
 ```
 
-The main label, "expected fn pointer, found closure", and the note explains why:
-"closures can only be coerced to `fn` types if they do not capture any
+The main label says "expected fn pointer, found closure", and the note explains
+why: "closures can only be coerced to `fn` types if they do not capture any
 variables", with the culprit marked: "`factor` captured here". A function
 pointer is only an address; there is nowhere to put `factor`.
 
@@ -249,7 +249,7 @@ The three traits differ in how the callee may be called:
 
 | Trait | Called through | Promise | Can be called |
 |---|---|---|---|
-| `FnOnce` | `self` | may consume its captures | at least once |
+| `FnOnce` | `self` | may consume its captures | once |
 | `FnMut` | `&mut self` | may change its captures | many times, not at once |
 | `Fn` | `&self` | only reads its captures | many times, even at once |
 
@@ -385,7 +385,7 @@ really written with parentheses. `Fn(A, B) -> R` is a piece of syntax sugar that
 only these three traits are allowed to use. The real trait has one type
 parameter, and that parameter is a *tuple* of all the argument types. The
 declaration of `FnOnce` in the standard library's source (rust-src for Rust
-1.99.1, `library/core/src/ops/function.rs`) is:
+1.100.0, `library/core/src/ops/function.rs`) is:
 
 ```rust
 pub const trait FnOnce<Args: Tuple> {
@@ -419,18 +419,25 @@ error[E0658]: the precise format of `Fn`-family traits' type parameters is subje
  --> compile_fail/ch05_parenthesized_sugar.rs:5:16
   |
 5 | pub fn call<F: Fn<(u8,), Output = u8>>(f: F) -> u8 {
-  |                ^^^^^^^^^^^^^^^^^^^^^^ help: use parenthetical notation instead: `Fn(u8) -> u8`
+  |                ^^^^^^^^^^^^^^^^^^^^^^
   |
   = note: see issue #29625 <https://github.com/rust-lang/rust/issues/29625> for more information
+help: use parenthetical notation instead
+  |
+5 - pub fn call<F: Fn<(u8,), Output = u8>>(f: F) -> u8 {
+5 + pub fn call<F: Fn(u8) -> u8>(f: F) -> u8 {
+  |
 ```
 
 Error E0658 is the compiler's code for "this is an unstable feature". The
 headline explains why it is unstable: "the precise format of `Fn`-family traits'
-type parameters is subject to change". The `help` translates your bound back
-into the sugar. The `Tuple` trait, the `extern "rust-call"` calling convention
-and the ability to implement the `Fn` traits for your own types (`fn_traits`,
-`unboxed_closures`) are all unstable for the same reason. Chapter 6 shows what
-you could do with them on nightly, and why that matters.
+type parameters is subject to change". The `help`, "use parenthetical notation
+instead", translates your bound back into the sugar: the line marked `-` is the
+one you wrote, and the line marked `+` has `Fn(u8) -> u8` in its place. The
+`Tuple` trait, the `extern "rust-call"` calling convention and the ability to
+implement the `Fn` traits for your own types (`fn_traits`, `unboxed_closures`)
+are all unstable for the same reason. Chapter 6 shows what you could do with
+them on nightly, and why that matters.
 
 Even on stable, the tuple shows through in diagnostics. When callbacks with
 different signatures meet (you will see the whole program at the end of this
@@ -531,11 +538,13 @@ was written with parameters `&User` and `bool`, and its body returns a `String`.
 The only way to satisfy the obligation is `A = &User`, `B = bool` and
 `R = String`, so those become the answers, and `type_name` prints them. Nothing
 here is special to `type_name`: once `A` is known, any trait bound on `A` can be
-checked, and any function of `A` can be called. For `signature_of_1(&parse_port)` the compiler had to satisfy
-`fn(&str) -> u16 {parse_port}: Fn(A) -> R`. The function item implements
-`Fn(&str) -> u16` and nothing else, so `A` must be `&str` and `R` must be `u16`.
-The same works for a closure (`greet`, whose parameters are annotated) and for a
-method used as a function (`i32::pow`, whose exponent is a `u32`).
+checked, and any function of `A` can be called.
+
+A function item is even simpler. For `signature_of_1(&parse_port)` the compiler
+had to satisfy `fn(&str) -> u16 {parse_port}: Fn(A) -> R`. The function item
+implements `Fn(&str) -> u16` and nothing else, so `A` must be `&str` and `R`
+must be `u16`. The same works for a method used as a function (`i32::pow`, whose
+exponent is a `u32`).
 
 Take a moment with this, because it is the hinge of the book. **A bound on a
 function type lets the compiler read the function's parameter types and pass
@@ -558,10 +567,9 @@ obvious way to write those impls fails, and the trick that makes it work.
 
 Closures add one complication. A function item has a written signature; a
 closure's parameters may have no annotations, and the compiler must find their
-types somewhere. It looks, in this order of preference, at the bound of the
-function the closure is passed to, then at how the closure is used later, and
-finally at annotations you wrote. `code/examples/ch05_closure_inference.rs` has
-two consumers:
+types somewhere. It has three places to look: the bound of the function the
+closure is passed to, how the closure is used later, and annotations you wrote.
+`code/examples/ch05_closure_inference.rs` has two consumers:
 
 ```rust
 fn apply<F: Fn(i32) -> i32>(f: F, x: i32) -> i32 {
@@ -624,10 +632,12 @@ help: consider giving this closure parameter an explicit type
    |                 ++++++++++++
 ```
 
-The two labels are a short story. "type annotations needed" is on `s`, and
-"type must be known at this point" is on `.len()`. To look up a method, the
-compiler must know the receiver's type *at that point* of the body, and nothing
-before it has said what `s` is; it does not look ahead to the call of `measure`.
+The diagnostic is a short story. The headline, "type annotations needed",
+points at the parameter `s`, and the label "type must be known at this point" is
+on the `s` of `s.len()`, the receiver of the method call. To look up a method,
+the compiler must know the receiver's type *at that point* of the body, and
+nothing before it has said what `s` is; it does not look ahead to the call of
+`measure`.
 (This program is in `code/compile_fail/ch05_closure_needs_annotation.rs`.) The
 `help` gives the fix, and the example uses it:
 
@@ -727,11 +737,11 @@ error[E0277]: `Rc<i32>` cannot be sent between threads safely
    |     required by a bound introduced by this call
    |
    = help: within `{closure@compile_fail/ch05_closure_not_send.rs:10:19: 10:26}`, the trait `Send` is not implemented for `Rc<i32>`
-note: required because it's used within this closure
-  --> compile_fail/ch05_closure_not_send.rs:10:19
+note: required because `shared` is used within this closure
+  --> compile_fail/ch05_closure_not_send.rs:10:28
    |
 10 |     let uses_rc = move || *shared + 1;
-   |                   ^^^^^^^
+   |                            ^^^^^^
 note: required by a bound in `assert_send`
   --> compile_fail/ch05_closure_not_send.rs:5:19
    |
@@ -740,10 +750,19 @@ note: required by a bound in `assert_send`
 ```
 
 The labels walk from the closure to the field: the closure is the type "within"
-which the problem lies, the `help` names the field's type, `Rc<i32>`, and the
-first note says "required because it's used within this closure". A closure that
-holds a mutable borrow is not `Clone`, because a clone would be a second `&mut`
-to the same variable (`code/compile_fail/ch05_closure_not_clone.rs`):
+which the problem lies (the label on `move ||`), the `help` names the field's
+type, `Rc<i32>`, and the first note names the field itself, "required because
+`shared` is used within this closure", with its arrow on `shared` in the
+closure's body. That is the capture to change.
+
+> [!NOTE]
+> Rust 1.99 worded this note "required because it's used within this closure"
+> and pointed it at the whole closure, not at the capture. With a compiler of
+> that age, finding the capture that causes the error is up to you.
+
+A closure that holds a mutable borrow is not `Clone`, because a clone would be a
+second `&mut` to the same variable
+(`code/compile_fail/ch05_closure_not_clone.rs`):
 
 ```rust
 pub fn caller() {
@@ -769,7 +788,10 @@ error[E0277]: the trait bound `&mut i32: Clone` is not satisfied in `{closure@co
 
 The note "`Clone` is implemented for `&i32`, but not for `&mut i32`" is the whole
 explanation. (The rest of the diagnostic, omitted here, repeats the pattern of
-the previous one.)
+the previous one: a note "required because `total` is used within this closure"
+points at `total` in the closure's body, and another at the bound in
+`assert_clone`. A final `help` suggests removing the `&` from `&add`; ignore it,
+since `assert_clone` takes a reference.)
 
 These rules matter for frameworks because frameworks ask for them. axum
 requires every handler to be `Clone + Send + Sync + 'static`; Bevy requires
@@ -999,7 +1021,7 @@ with one impl per arity are for. That is Chapters 6 and 7.
    `parse_port`, a one-argument function. Predict the error code and the labels.
    *Hint:* which bound fails, and what does it say about the number of
    arguments?
-3. Make the counter of `code/examples/ch05_fn_traits.rs` work with
+3. Make the counter of `code/compile_fail/ch05_fnmut_not_fn.rs` work with
    `call_twice`, which requires `Fn`, without changing `call_twice`.
    *Hint:* `Fn` closures may only read their captures through `&`; find a type
    that can be changed through a shared reference.

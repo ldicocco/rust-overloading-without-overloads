@@ -1,6 +1,6 @@
 # Further Reading
 
-Every link below was opened and checked on 2026-10-22. Documentation moves;
+Every link below was opened and checked on 2026-11-30. Documentation moves;
 when a link breaks, search for the title.
 
 ## The language
@@ -78,17 +78,17 @@ The book describes these versions; the documentation links are pinned to them.
   <https://docs.rs/axum/0.8.9/axum/handler/index.html>,
   <https://docs.rs/axum/0.8.9/axum/extract/index.html>; the repository:
   <https://github.com/tokio-rs/axum>
-- `#[debug_handler]`, in axum-macros:
-  <https://docs.rs/axum-macros/latest/axum_macros/attr.debug_handler.html>
-- bevy_ecs 0.20.0: <https://docs.rs/bevy_ecs/0.20.0/bevy_ecs/>; Bevy's
+- `#[debug_handler]`, in axum-macros 0.5.1 (the version axum 0.8.9 uses):
+  <https://docs.rs/axum-macros/0.5.1/axum_macros/attr.debug_handler.html>
+- bevy_ecs 0.20.1: <https://docs.rs/bevy_ecs/0.20.1/bevy_ecs/>; Bevy's
   repository and site: <https://github.com/bevyengine/bevy>, <https://bevy.org/>
 - variadics_please 2.0.0, the `all_tuples!` macro that Bevy uses:
   <https://docs.rs/variadics_please/2.0.0/variadics_please/>
-- actix-web 4.17.0: <https://docs.rs/actix-web/4.17.0/actix_web/>; the
+- actix-web 4.20.0: <https://docs.rs/actix-web/4.20.0/actix_web/>; the
   repository: <https://github.com/actix/actix-web>
-- warp 0.4.3: <https://docs.rs/warp/0.4.3/warp/>; the repository:
+- warp 0.4.4: <https://docs.rs/warp/0.4.4/warp/>; the repository:
   <https://github.com/seanmonstar/warp>
-- anyhow 1.0.104: <https://docs.rs/anyhow/1.0.104/anyhow/>
+- anyhow 1.0.105: <https://docs.rs/anyhow/1.0.105/anyhow/>
 
 ## Articles
 

@@ -16,7 +16,7 @@ impl FromCtx for Int {
         Int(0)
     }
 }
-pub struct Remaining(pub usize);
+pub struct Remaining(pub i64);
 impl FromCtx for Remaining {
     fn from_ctx(_: &mut Ctx) -> Remaining {
         Remaining(0)
@@ -27,8 +27,13 @@ pub struct Done;
 pub struct More<M>(PhantomData<M>);
 pub trait Curried<M> {}
 impl<R: Into<i64>> Curried<Done> for R {}
-impl<F, A: FromCtx, G: Curried<M>, M> Curried<More<(A, M)>> for F where F: FnOnce(A) -> G
-{}
+impl<F, A, G, M> Curried<More<(A, M)>> for F
+where
+    F: FnOnce(A) -> G,
+    A: FromCtx,
+    G: Curried<M>,
+{
+}
 
 fn tag_of<M, H: Curried<M>>(_: &H) -> String {
     type_name::<M>().replace("ch15_ex2_predict_tag::", "")
@@ -36,7 +41,7 @@ fn tag_of<M, H: Curried<M>>(_: &H) -> String {
 
 fn main() {
     // ANCHOR: solution
-    let handler = |Remaining(r)| move |Int(a)| move |Int(b)| a + b + r as i64;
+    let handler = |Remaining(r)| move |Int(a)| move |Int(b)| a + b + r;
     println!("{}", tag_of(&handler));
     // ANCHOR_END: solution
 }

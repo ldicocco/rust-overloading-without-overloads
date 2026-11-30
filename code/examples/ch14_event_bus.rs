@@ -60,9 +60,12 @@ impl FromDelivery for Seq {
 // ANCHOR_END: extractors
 
 // ANCHOR: bus
+/// A subscriber with its type erased.
+type BoxedSubscriber = Box<dyn Fn(&mut Delivery) -> Handled>;
+
 #[derive(Default)]
 pub struct Bus {
-    subscribers: Vec<(String, Box<dyn Fn(&mut Delivery) -> Handled>)>,
+    subscribers: Vec<(String, BoxedSubscriber)>,
     seq: u64,
 }
 
@@ -74,6 +77,7 @@ impl Bus {
 
     fn publish<E: 'static>(&mut self, event: E) {
         self.seq += 1;
+        println!("event {}:", self.seq);
         let mut delivery = Delivery {
             event: Box::new(event),
             seq: self.seq,
@@ -102,11 +106,8 @@ fn welcome(On(UserJoined(name)): On<UserJoined>) -> String {
 }
 
 fn bill(On(order): On<OrderPlaced>, Seq(seq): Seq) -> String {
-    format!(
-        "order {} for {:.2} (event #{seq})",
-        order.id,
-        order.total_cents as f64 / 100.0
-    )
+    let (units, cents) = (order.total_cents / 100, order.total_cents % 100);
+    format!("order {} for {units}.{cents:02} (event #{seq})", order.id)
 }
 
 fn main() {
@@ -115,16 +116,11 @@ fn main() {
     bus.subscribe("billing", bill);
     bus.subscribe("audit", |Seq(seq): Seq| format!("saw event #{seq}"));
 
-    for step in 0..3 {
-        println!("event {}:", step + 1);
-        match step {
-            0 => bus.publish(UserJoined("Ada".into())),
-            1 => bus.publish(OrderPlaced {
-                id: 7,
-                total_cents: 1999,
-            }),
-            _ => bus.publish("an event nobody but the auditor wants"),
-        }
-    }
+    bus.publish(UserJoined("Ada".into()));
+    bus.publish(OrderPlaced {
+        id: 7,
+        total_cents: 1999,
+    });
+    bus.publish("an event nobody but the auditor wants");
 }
 // ANCHOR_END: subscribers

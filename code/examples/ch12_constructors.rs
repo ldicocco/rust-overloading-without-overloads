@@ -48,7 +48,8 @@ impl Color {
     /// The average of any number of colors: a generic clause.
     fn new<const N: usize>(colors: [Color; N]) -> Color {
         let avg = |f: fn(&Color) -> u8| {
-            (colors.iter().map(|c| u32::from(f(c))).sum::<u32>() / N as u32) as u8
+            let sum: usize = colors.iter().map(|c| usize::from(f(c))).sum();
+            u8::try_from(sum / N).expect("an average of bytes fits in a byte")
         };
         Color {
             r: avg(|c| c.r),

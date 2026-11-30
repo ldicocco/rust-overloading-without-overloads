@@ -108,8 +108,8 @@ identical signatures still return different types, exactly as two functions
 with identical signatures have different function item types (Chapter 5).
 
 You have already seen these types in diagnostics without being told: when
-rustc prints `fn() -> impl Future<Output = String> {visits}`, the
-`impl Future<Output = String>` is the future type of `visits`.
+rustc printed `fn(u32) -> impl Future<Output = String> {show}` in Chapter 8,
+the `impl Future<Output = String>` was the future type of `show`.
 
 For the tuple-dispatch pattern, this is one more type the compiler must read
 off a handler's signature. The bound on mini-axum's handler impls says
@@ -476,7 +476,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -550,13 +549,14 @@ This diagnostic is one of the best rustc produces; read it all:
 - The last note points at the `Send` bound in `require_send`, the requirement
   we asked for.
 
-The middle note is the heart of it. A local variable that is still alive at an
+The first note is the heart of it. A local variable that is still alive at an
 `.await` must be stored in the state machine, because the function will need it
 when it resumes; and whatever the state machine stores decides whether it is
-`Send`. "Alive" here means *in scope*: `counter` is used after the `.await`,
-but even if it were not, it would be dropped only at the end of its scope, after
-the `.await`, and it would still be stored. The words "maybe used later" are the
-compiler admitting that it reasons about scopes, not about actual uses.
+`Send`. For a value with a destructor, such as an `Rc`, "alive" means *in
+scope*: `counter` is used after the `.await`, but even if it were not, it would
+be dropped only at the end of its scope, after the `.await`, and it would still
+be stored. The words "maybe used later" cover that case too: the drop at the
+end of the scope is a use.
 
 That suggests the two fixes (`code/examples/ch09_send_fix.rs`). End the `Rc`'s
 scope before the `.await`, so that only the `String` built from it crosses the
@@ -677,8 +677,8 @@ pub fn caller<E: Extract>() {
 }
 ```
 
-Will `caller` compile? Every implementation the reader can imagine might well
-be `Send`. But `caller` is generic over `E`, so it is checked against the trait
+Will `caller` compile? Every implementation you can imagine might well be
+`Send`. But `caller` is generic over `E`, so it is checked against the trait
 and nothing else:
 
 ```text
@@ -775,7 +775,6 @@ note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8
     |
 187 | pub fn get<H, T, S>(handler: H) -> MethodRouter<S>
-    |        --- required by a bound in this function
 188 | where
 189 |     H: Handler<T, S>,
     |        ^^^^^^^^^^^^^ required by this bound in `get`
@@ -786,7 +785,8 @@ This time the note does contain the answer: "the function must be `async`".
 `fn() -> &'static str` implements `FnOnce() -> &'static str`, and the
 arity-zero impl needs `FnOnce() -> Fut` with `Fut: Future`; `&'static str` is
 not a future. The value-handler impl, which would accept a string, does not
-apply either, because `hello` is a function item, not a string.
+apply either: `hello` is a function item, not a string, and function items do
+not implement `IntoResponse`.
 
 Closures work as long as they return a future, and there are two ways to write
 one (`code/examples/ch09_async_closure.rs`):
@@ -824,7 +824,7 @@ async closures", and the standard library's `AsyncFn`, `AsyncFnMut` and
 bound `FnOnce(Path<u32>) -> Fut + Clone + Send + Sync + 'static`: it can be
 called like a closure that returns a future, and the third one, which moves a
 `String` into itself, is `Clone` because a `String` is. In all three, the
-argument type is written out in full, as `Path(id): Path<u32>`. Chapter 18
+argument type is written out in full, as in `Path(id): Path<u32>`. Chapter 18
 shows what happens when it is not.
 
 ## Actix Web's variant
@@ -832,7 +832,7 @@ shows what happens when it is not.
 Actix Web solves the same problem as axum (accept any async function whose
 arguments can be extracted) with the same pattern (a handler trait with a tag,
 one impl per arity), and yet the details differ in almost every respect. Here
-is its trait, from actix-web 4.17.0, `src/handler.rs` (quoted, not compiled):
+is its trait, from actix-web 4.20.0, `src/handler.rs` (quoted, not compiled):
 
 ```rust
 pub trait Handler<Args>: Clone + 'static {
@@ -877,13 +877,14 @@ Compare with axum, one point at a time:
   function's own future. No async block is written in the impl, so nothing
   unnameable needs boxing.
 - **`Fn`, not `FnOnce`**, and `call(&self, ..)`: the handler is called through a
-  shared reference, as many times as needed. (axum clones the handler for each
-  request and consumes the clone.)
-- **No `Send` anywhere.** Neither the handler nor its future must be `Send`.
+  shared reference, as many times as needed. (axum's `call` takes `self`, so
+  axum clones the handler for each request and consumes the clone. actix-web
+  clones it per request too, but only to move it into the request's future.)
+- **No `Send` anywhere.** Neither the handler nor its future needs to be `Send`.
 
 Where did extraction go? To the code that serves a request, which extracts the
 whole argument tuple as *one* extractor and then calls the handler. In
-actix-web 4.17.0 that is `handler_service`, also in `src/handler.rs`: its core
+actix-web 4.20.0 that is `handler_service`, also in `src/handler.rs`: its core
 is `Args::from_request(&req, &mut payload).await`, followed by
 `handler.call(data).await`. For that to work, a tuple of extractors must itself
 be an extractor, and it is: `src/extract.rs` implements `FromRequest` for `()`
@@ -907,9 +908,10 @@ pub trait FromRequest: Sized {
 ```
 
 The body extractor is where the two designs part ways. In axum, consuming the
-body is a *type rule*: only the last argument may implement `FromRequest`
-(Chapter 8). In Actix, the payload is a value that the first body extractor
-takes, and whoever comes later finds it empty:
+body is a *type rule*: only the last argument may consume the request; the
+others must implement `FromRequestParts` (Chapter 8). In Actix, the payload is
+a value that the first body extractor takes, and whoever comes later finds it
+empty:
 
 ```rust
 /// The body as text. Nothing in the types stops a handler from asking for it
@@ -924,10 +926,10 @@ impl FromRequest for Body {
 }
 ```
 
-The real one works the same way. actix-web 4.17.0's documentation of
+The real one works the same way. actix-web 4.20.0's documentation of
 `FromRequest` says: "Note that the request payload can only be consumed by one
 extractor." Its body extractors take the payload with `payload.take()` (in
-`src/types/payload.rs`), and in actix-http 3.19.0 `Payload::take` replaces it
+`src/types/payload.rs`), and in actix-http 3.22.1 `Payload::take` replaces it
 with `Payload::None`, a stream that yields no data.
 
 Next, tuples. A tuple's `from_request` starts every element's extraction right
@@ -975,7 +977,9 @@ and boxes the futures to keep the code short; actix-web's macro generates one
 named future type per arity (`TupleFromRequest1` to `TupleFromRequest16`) and
 uses pin projection instead of boxes, but the polling logic is the same: poll
 every element that is not done yet, return `Pending` while any is pending, then
-return the tuple. The handler trait and its impls are the ones quoted above,
+return the tuple. (One difference: actix-web returns an error as soon as one
+element fails, while the miniature waits for all of them and then reports the
+leftmost error.) The handler trait and its impls are the ones quoted above,
 cut down to four arities:
 
 ```rust
@@ -1100,7 +1104,7 @@ All five compile, and each line of output tells part of the story:
   the types into the values.
 - `not_send` holds an `Rc` across an `.await`, the handler that axum rejected at
   the start of the chapter. Actix accepts it, because nothing asks for `Send`.
-  This is not carelessness: in actix-web 4.17.0, `HttpServer::new` takes a
+  This is not carelessness: in actix-web 4.20.0, `HttpServer::new` takes a
   factory closure that must be `Send` (`src/server.rs`), and the documentation
   of `HttpServer::workers` says that this factory "will be instantiated at least
   once per worker". Each worker thread builds its own `App`, with its own
@@ -1176,15 +1180,15 @@ async fn join<A: Future, B: Future>(a: A, b: B) -> (A::Output, B::Output) {
     let (mut a, mut b) = (pin!(a), pin!(b));
     let (mut out_a, mut out_b) = (None, None);
     poll_fn(|cx| {
-        if out_a.is_none() {
-            if let Poll::Ready(v) = a.as_mut().poll(cx) {
-                out_a = Some(v);
-            }
+        if out_a.is_none()
+            && let Poll::Ready(v) = a.as_mut().poll(cx)
+        {
+            out_a = Some(v);
         }
-        if out_b.is_none() {
-            if let Poll::Ready(v) = b.as_mut().poll(cx) {
-                out_b = Some(v);
-            }
+        if out_b.is_none()
+            && let Poll::Ready(v) = b.as_mut().poll(cx)
+        {
+            out_b = Some(v);
         }
         match (out_a.take(), out_b.take()) {
             (Some(x), Some(y)) => Poll::Ready((x, y)),
@@ -1256,11 +1260,12 @@ shapes their names.
   Value handlers avoid it because their future type has a name; Actix avoids it
   because its handler does no extraction.
 - **"`Send` means the handler runs on several threads at once."** It means the
-  future may *move* to another thread between two polls. Running the same value
+  future may *move* to another thread between two polls. Using the same value
   from several threads at once is what `Sync` is about.
-- **"The `Rc` is not used after the `.await`, so it cannot matter."** The
-  compiler stores whatever is in scope at the `.await`, as the words "maybe used
-  later" admit. End the scope before the `.await`, or use a `Send` type.
+- **"The `Rc` is not used after the `.await`, so it cannot matter."** It is
+  still dropped at the end of its scope, after the `.await`, so the compiler
+  stores it, as the words "maybe used later" admit. End the scope before the
+  `.await`, or use a `Send` type.
 - **"Actix does not require `Send`, so it is single-threaded."** It starts
   several worker threads (by default, as many as
   `std::thread::available_parallelism()` reports). Each worker builds its own

@@ -113,7 +113,7 @@ impl QueryData for Entity {
     where
         Self: 'f,
     {
-        Box::new((0..n as u32).map(|i| Some(Entity(i))))
+        Box::new((0..).map(|i| Some(Entity(i))).take(n))
     }
 }
 
@@ -148,7 +148,12 @@ impl<D: QueryData> QueryData for Option<D> {
 /// A tuple of query data matches the entities that match every element.
 macro_rules! impl_query_data_tuple {
     ($($D:ident),*) => {
-        #[allow(non_snake_case, unused_variables, unreachable_patterns, clippy::unused_unit)]
+        #[allow(
+            non_snake_case,
+            unused_variables,
+            unreachable_patterns,
+            clippy::unused_unit
+        )]
         impl<$($D: QueryData),*> QueryData for ($($D,)*) {
             type Fetch<'w> = ($($D::Fetch<'w>,)*);
             type Item<'f>

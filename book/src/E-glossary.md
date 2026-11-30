@@ -21,8 +21,9 @@ Web and Bevy's function systems). Chapters 7, 13, 15.
 **autoref specialization** — choosing an implementation by the traits a type
 implements, on stable Rust, by giving each choice an impl for a different
 number of references and letting method lookup try them in order. Works only in
-macros, on concrete types. **Autoderef specialization** is the variant that uses
-dereferences and supports any number of levels. Chapter 4.
+macros, on concrete types. **Autoderef specialization** (Chapter 4's *autoderef
+tower*) is the variant whose methods take `self` by value, so that each
+dereference tries exactly one tier, in strict order. Chapter 4.
 
 **blanket impl** — an impl for every type that satisfies a bound, such as
 `impl<F: Fn(u8)> Handler for F`. Chapters 2, 6.
@@ -75,9 +76,9 @@ its own zero-sized type, which can be coerced to a **function pointer** type
 such as `fn(u8) -> u8`. Chapters 1, 5.
 
 **`#[fundamental]`** — an internal attribute on a few types (`&T`, `&mut T`,
-`Box<T>`, `Pin<P>`) and traits (the `Fn` traits, `Sized`) that changes the
-orphan and overlap rules: for a fundamental trait, the compiler may assume that
-a type does not implement it unless an impl says so. Chapters 2, 6.
+`Box<T>`, `Pin<P>`) and traits (among them the `Fn` traits and `Sized`) that
+changes the orphan and overlap rules: for a fundamental trait, the compiler may
+assume that a type does not implement it unless an impl says so. Chapters 2, 6.
 
 **generic associated type (GAT)** — an associated type with its own generic
 parameters, such as Bevy's `type Item<'w, 's>`. Chapter 10.
@@ -86,7 +87,7 @@ parameters, such as Bevy's `type Item<'w, 's>`. Chapter 10.
 pattern; Bevy calls it a *system*. Chapters 7, 8.
 
 **higher-ranked trait bound** — a bound that must hold for every lifetime, such
-as `for<'a> &'a mut F: FnMut(Res<'a, T>)`. Chapter 11.
+as `for<'a> &'a mut F: FnMut(Res<'a, T>)`. Chapters 5, 11.
 
 **HList** — a heterogeneous list built from nested pairs (`HCons<A, HCons<B,
 HNil>>`), which can be appended and taken apart at the type level, without an
@@ -110,7 +111,7 @@ and the same again. Chapter 4.
 
 **monomorphization** — compiling a separate copy of generic code for every set
 of type arguments it is used with. It is why trait-based overloading costs
-nothing at run time. Chapter 16.
+nothing at run time. Chapters 1, 2, 16.
 
 **negative reasoning** — the compiler's conclusion that a type does *not*
 implement a trait, used to accept impls that would otherwise overlap. It is
@@ -147,8 +148,9 @@ response and the handler does not run. Chapter 8.
 **run condition** — a system that returns `bool`, deciding whether other systems
 run. Chapter 11.
 
-**schedule** — an ordered collection of systems. Bevy groups systems with
-compatible access sets into batches that may run in parallel. Chapter 11.
+**schedule** — an ordered collection of systems. `mini-bevy` groups systems with
+compatible access sets into batches that could run in parallel; Bevy's executor
+makes that decision as it runs, from the same access sets. Chapters 11, 17.
 
 **system, system parameter** — Bevy's names for a handler and an extractor. A
 system parameter has persistent state, registers its accesses when the system

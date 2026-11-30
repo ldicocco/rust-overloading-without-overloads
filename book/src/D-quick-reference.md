@@ -15,7 +15,7 @@ to the chapter that explains it; nothing here is new.
 | the traits a type implements | autoref or autoderef specialization (macros only) | 4 |
 | the shape of a function | the tuple-dispatch pattern | 7–11, 14 |
 | a named function, several signatures | `overload!` / `#[overloads]` | 12 |
-| the syntax of a call | a macro | 13 |
+| the syntax of a call | a macro | 12, 13 |
 
 ## The tuple-dispatch pattern
 
@@ -56,8 +56,8 @@ fn register<T: 'static, H: Handler<T>>(h: H) -> Box<dyn Fn(&mut Ctx) -> Out> {
 }
 ```
 
-`extractor_framework!` in `overload-lab` generates steps 2–4 for arities 0 to
-12 (Chapter 14).
+`extractor_framework!` in `overload-lab` generates steps 2–5 for arities 0 to
+12, step 5 as the handler trait's method `into_boxed` (Chapter 14).
 
 ## How libraries choose the tag
 
@@ -68,7 +68,7 @@ fn register<T: 'static, H: Handler<T>>(h: H) -> Box<dyn Fn(&mut Ctx) -> Out> {
 | Actix Web 4 | `Handler<Args>` | `(A, B)` | the argument tuple itself |
 | Bevy 0.20 | `SystemParamFunction<Marker>` | `fn(A, B) -> Out` | the parameter list, as a function-pointer type |
 | Bevy 0.20 | the same, with input | `(HasSystemInput, fn(In<I>, A, B) -> Out)` | that the first argument is the input |
-| Bevy 0.20 | `IntoSystem<In, Out, Marker>` | `(IsFunctionSystem, M)` | which of the three impls applied |
+| Bevy 0.20 | `IntoSystem<In, Out, Marker>` | `(IsFunctionSystem, M)` | which impl applied (`()`: already a system) |
 | Bevy 0.20 | `IntoScheduleConfigs<.., Marker>` | `(ScheduleConfigTupleMarker, M1, M2)` | the tags of the elements of a tuple |
 | curried (Ch. 15) | `Curried<M>` | `More<(A, More<(B, Done)>)>` | the chain of steps |
 
@@ -110,13 +110,13 @@ second, the function cannot be called with the items of a particular run
 pub trait Handler<T> { /* ... */ }
 
 #[diagnostic::do_not_recommend]            // Rust 1.85
-impl<F, A> Handler<(A,)> for F where /* ... */ {}  // not listed as a candidate in errors
+impl<F, A> Handler<(A,)> for F where /* ... */ {}  // errors do not explain through it
 ```
 
 ## Debugging "is not a handler"
 
 1. Check each argument on its own: `fn assert_extractor<E: FromCtx>() {}` and
-   `assert_extractor::<MyArg>();` (Chapter 18).
+   `assert_extractor::<MyArg>();` (Chapters 14, 18).
 2. Check the return type: does it implement the output trait?
 3. Is a body-consuming extractor anywhere but last? (axum, Chapter 8)
 4. Is the handler `Clone`, `Send` and `'static`? Wrap captured state in `Arc`.

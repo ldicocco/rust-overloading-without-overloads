@@ -210,12 +210,10 @@ fn endpoint<F: Filter<Extract = HList![String]> + 'static>(f: F) -> Endpoint {
 }
 
 fn serve(endpoints: &[Endpoint], uri: &str) -> String {
-    for endpoint in endpoints {
-        if let Some(reply) = endpoint(&mut Route::new(uri)) {
-            return reply;
-        }
-    }
-    "404 not found".to_string()
+    endpoints
+        .iter()
+        .find_map(|endpoint| endpoint(&mut Route::new(uri)))
+        .unwrap_or_else(|| "404 not found".to_string())
 }
 
 // ANCHOR: solution

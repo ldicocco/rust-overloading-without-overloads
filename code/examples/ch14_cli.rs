@@ -82,7 +82,7 @@ impl From<i64> for Reply {
 /// `None` is a failure.
 impl<T: Into<Reply>> From<Option<T>> for Reply {
     fn from(value: Option<T>) -> Reply {
-        value.map(Into::into).unwrap_or_else(|| fail("no result"))
+        value.map_or_else(|| fail("no result"), Into::into)
     }
 }
 // ANCHOR_END: context
@@ -164,10 +164,13 @@ impl OptKey for Verbose {
 // ANCHOR_END: extractors
 
 // ANCHOR: dispatcher
-/// Commands by name, with their types erased.
+/// A command with its type erased.
+type Command = Box<dyn Fn(&mut CliCtx) -> Reply>;
+
+/// Commands by name.
 #[derive(Default)]
 pub struct Cli {
-    commands: BTreeMap<String, Box<dyn Fn(&mut CliCtx) -> Reply>>,
+    commands: BTreeMap<String, Command>,
 }
 
 impl Cli {
@@ -191,17 +194,16 @@ fn add(Arg(a): Arg<i64>, Arg(b): Arg<i64>) -> i64 {
     a + b
 }
 
-fn show(Arg(n): Arg<u32>, Opt(base): Opt<Base>) -> Option<String> {
-    let digits = "0123456789abcdef";
+fn show(Arg(mut n): Arg<u32>, Opt(base): Opt<Base>) -> Option<String> {
     if !(2..=16).contains(&base) {
         return None;
     }
-    let (mut n, mut out) = (n, Vec::new());
+    let mut digits = Vec::new();
     loop {
-        out.push(digits.as_bytes()[(n % base) as usize] as char);
+        digits.push(char::from_digit(n % base, base)?);
         n /= base;
         if n == 0 {
-            return Some(out.iter().rev().collect());
+            return Some(digits.iter().rev().collect());
         }
     }
 }

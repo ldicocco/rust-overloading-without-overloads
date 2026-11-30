@@ -340,12 +340,12 @@ The second mistake is putting two tiers at the same level. In
 Error E0034, "multiple applicable items in scope", is the compiler refusing to
 choose. Both notes point at a `describe` defined "in an impl ... for the type
 `&W<T>`": the same step found two candidates, because `i32` satisfies both
-bounds. The two `help` suggestions show the fully qualified syntax that would
-pick one explicitly, `ViaDebug::describe(&(&&W(42)))`. That is the right fix
-when the ambiguity is real; here it is a bug in the tiers, and the fix is to
-move the `Debug` tier one level down. The lesson is general: autoref
-specialization never *chooses* among candidates found at the same step. Every
-tier must have a step of its own.
+bounds. The two `help` suggestions rewrite the call in fully qualified syntax,
+`ViaDebug::describe(..)` or `ViaDisplay::describe(..)`, which names the trait
+and so picks one explicitly. That is the right fix when the ambiguity is real;
+here it is a bug in the tiers, and the fix is to move the `Debug` tier one level
+down. The lesson is general: autoref specialization never *chooses* among
+candidates found at the same step. Every tier must have a step of its own.
 
 ## In the wild: anyhow and clap
 
@@ -358,7 +358,7 @@ anyhow's `anyhow!` macro accepts either an error value or a message. When you
 pass something that implements `std::error::Error`, the resulting
 `anyhow::Error` should keep that error's `source()` chain (and backtrace); when
 you pass something that is only `Display + Debug`, such as a string, it should
-just store the message. The source file `src/kind.rs` of anyhow 1.0.104 opens
+just store the message. The source file `src/kind.rs` of anyhow 1.0.105 opens
 with a long comment that names the technique. Two of its sentences:
 
 ```rust,ignore
@@ -385,10 +385,13 @@ version, is:
     };
 ```
 
-There are two traits, both with a method `anyhow_kind(&self)`.
+Two traits, both with a method `anyhow_kind(&self)`, do the work.
 `TraitKind` is implemented for every `E` that converts into `anyhow::Error`
 (which is the case for every `std::error::Error + Send + Sync + 'static`), and
 `AdhocKind` for every `&T` where `T: Display + Debug + Send + Sync + 'static`.
+(A third trait in the same file, `BoxedKind`, is implemented only for
+`Box<dyn std::error::Error + Send + Sync>`, which does not implement
+`std::error::Error` itself; we leave it aside.)
 The receiver is `&error`, of type `&E`. Its first step matches a `&self` method
 of an impl for `E`: `TraitKind`. Its autoref step matches an impl for `&E`:
 `AdhocKind`. The "extra autoref" in the comment is that second step.
@@ -416,7 +419,7 @@ The comment on `Report` is not decoration. If `Report` implemented
 `std::error::Error`, the impl `From<E> for Report` with `E: Error` would also
 cover `From<Report> for Report`, and the standard library already provides
 `impl<T> From<T> for T`. Exercise 4 asks you to try it. anyhow's `Error`
-does not implement `std::error::Error` for the same reason (in anyhow 1.0.104
+does not implement `std::error::Error` for the same reason (in anyhow 1.0.105
 there is no such impl).
 
 The kinds and the macro follow anyhow closely:
@@ -448,7 +451,7 @@ nothing, and the autoref step found `AdhocKind`.
 ### clap: seven levels
 
 clap's `value_parser!(T)` picks how a command-line argument is parsed into a
-`T`. In clap_builder 4.6.7 (`src/builder/value_parser.rs`) the macro is short:
+`T`. In clap_builder 4.6.10 (`src/builder/value_parser.rs`) the macro is short:
 
 ```rust,ignore
 macro_rules! value_parser {
@@ -475,9 +478,9 @@ are implemented for it at seven reference levels, each with a different bound:
 | `_infer_ValueParser_for<T>` | `FromStr` | with `str::parse` |
 
 The traits are sealed (each has a private supertrait), so no other crate can add
-impls to the tower. (The `for<'s>` in two bounds is a higher-ranked bound: "for every lifetime
-`'s`". Chapter 5 meets it in closure signatures, and Chapter 11 shows why Bevy
-depends on it.)
+impls to the tower. (The `for<'s>` in two bounds is a higher-ranked bound: "for
+every lifetime `'s`". Chapter 5 meets it in closure signatures, and Chapter 11
+shows why Bevy depends on it.)
 
 Now a question to test your understanding of the lookup table. A type that
 implements both `ValueParserFactory` and `ValueEnum`: which parser does

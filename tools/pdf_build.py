@@ -137,7 +137,7 @@ def about_page(date: str) -> str:
 
 Copyright © 2026 #book-author
 
-First edition, {date}. This book targets *Rust 1.99* (edition 2024), axum 0.8
+First edition, {date}. This book targets *Rust 1.100* (edition 2024), axum 0.8
 and Bevy 0.20. The code uses only the standard library: the miniature versions
 of axum and Bevy that it builds are part of the accompanying code.
 

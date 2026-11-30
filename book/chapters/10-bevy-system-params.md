@@ -27,7 +27,7 @@ engine calls it, once per frame, with a query over every entity that has a
 `report`, whose arguments have nothing in common with those of `movement`, and
 for `speed_up`, which takes one argument. And before it runs any of them, it
 already knows that `movement` reads `Time` while `speed_up` writes it, so the two
-must not run at the same time, whereas `report` and `movement` touch different
+must not run at the same time, whereas `report` and `speed_up` touch different
 data and could.
 
 Chapter 7 built the core of this: a handler trait with a tag, one blanket impl
@@ -116,7 +116,7 @@ Everything in this program looks like Bevy, but it runs on `mini-bevy`. The
 miniature keeps the types and traits of `bevy_ecs` 0.20.0 that make the
 overloading work and leaves out everything else:
 
-| | bevy_ecs 0.20.0 | mini-bevy |
+| | bevy_ecs 0.20.1 | mini-bevy |
 |---|---|---|
 | storage | archetype tables and sparse sets | one `RefCell` per resource and per component column |
 | safety argument | `unsafe` code, justified by access sets | `RefCell` borrows, checked again by access sets |
@@ -178,7 +178,7 @@ Entity(3): name None, position None, health None
 
 ### Bundles
 
-The trait is `Bundle`, and it has exactly two impls in `mini-bevy`:
+The trait is `Bundle`, and `mini-bevy` implements it in exactly two ways:
 
 ```rust
 /// What `spawn` accepts: a component, or a tuple of bundles.
@@ -264,7 +264,7 @@ because of the crate-local negative reasoning you met in Chapter 6: `Component`
 belongs to this crate and no tuple implements it here; a tuple belongs to no
 crate, so the orphan rules forbid any other crate to write
 `impl Component for (A, B)`. The set of tuples that implement `Component` is
-known, and it is empty. Bevy relies on the same reasoning: in bevy_ecs 0.20.0,
+known, and it is empty. Bevy relies on the same reasoning: in bevy_ecs 0.20.1,
 `src/bundle/impls.rs` contains `unsafe impl<C: Component> Bundle for C`, and the
 same file generates the tuple impls, for 0 to 15 elements, with
 `all_tuples_enumerated!` from the `variadics_please` crate.
@@ -295,6 +295,8 @@ error[E0277]: the trait bound `(Position, Score): Bundle` is not satisfied
 note: required by a bound in `World::spawn`
   --> crates/mini-bevy/src/world.rs:77:21
    |
+39 | impl World {
+...
 77 |     pub fn spawn<B: Bundle>(&mut self, bundle: B) -> Entity {
    |                     ^^^^^^ required by this bound in `World::spawn`
 ```
@@ -307,7 +309,9 @@ fault; it cannot, because "not a bundle" is the whole story from its point of
 view. The help line lists the impls that do exist, and abbreviates the tuple
 impls as `(T₁, T₂, …, Tₙ) up to tuples of arity 12`: rustc recognizes a family
 of impls generated for tuples and summarizes it. The note points into the
-library, at the bound on `spawn`. To find the culprit, you check each element:
+library, at the bound on `spawn`; the line `impl World {` above it, followed by
+`...`, only shows which `impl` block the method belongs to. To find the culprit,
+you check each element:
 `Position` implements `Component`, `Score` does not. Chapter 18 shows helpers
 that make the compiler do this element by element.
 
@@ -467,7 +471,7 @@ one particular run.
 
 ### What Bevy adds
 
-Bevy's trait, in bevy_ecs 0.20.0 `src/system/system_param.rs`, has the same
+Bevy's trait, in bevy_ecs 0.20.1 `src/system/system_param.rs`, has the same
 skeleton and more around it. Abridged, with documentation removed:
 
 ```rust
@@ -763,7 +767,7 @@ access. `get_param` asks `Res` for its item too, passing `&mut ()` as `Res`'s
 fn send(mut messages: ResMut<Messages<String>>, mut n: Local<u32>) {
     *n += 1;
     messages.0.push(format!("ping {}", *n));
-    if *n % 2 == 0 {
+    if n.is_multiple_of(2) {
         messages.0.push(format!("pong {}", *n));
     }
 }
@@ -799,7 +803,7 @@ frame 1, and in frame 2 receives everything since its cursor, which is still at
 0: the backlog of both frames. Two systems read the same resource with two
 independent cursors, because each system has its own state.
 
-Bevy's `MessageReader` (bevy_ecs 0.20.0, `src/message/message_reader.rs`) is
+Bevy's `MessageReader` (bevy_ecs 0.20.1, `src/message/message_reader.rs`) is
 this parameter, grown up: a struct with a field
 `reader: Local<'s, MessageCursor<M>>` and a field
 `messages: Res<'w, Messages<M>>`, and `#[derive(SystemParam)]` on top. The derive
@@ -918,7 +922,12 @@ A tuple of query data matches the entities that match every element:
 /// A tuple of query data matches the entities that match every element.
 macro_rules! impl_query_data_tuple {
     ($($D:ident),*) => {
-        #[allow(non_snake_case, unused_variables, unreachable_patterns, clippy::unused_unit)]
+        #[allow(
+            non_snake_case,
+            unused_variables,
+            unreachable_patterns,
+            clippy::unused_unit
+        )]
         impl<$($D: QueryData),*> QueryData for ($($D,)*) {
             type Fetch<'w> = ($($D::Fetch<'w>,)*);
             type Item<'f>
@@ -1113,18 +1122,20 @@ help: the trait `QueryData` is not implemented for `Position`
               (D0, D1, D2, D3, D4)
             and 5 others
 note: required by a bound in `Query`
-   --> crates/mini-bevy/src/query.rs:193:29
+   --> crates/mini-bevy/src/query.rs:198:29
     |
-193 | pub struct Query<'w, 's, D: QueryData> {
+198 | pub struct Query<'w, 's, D: QueryData> {
     |                             ^^^^^^^^^ required by this bound in `Query`
 ```
 
 This time the error is detected in the signature itself, before the function is
 used as a system: the struct `Query<'w, 's, D: QueryData>` has a bound, and a
-signature that names `Query<Position>` is not well formed. The help lists the
-types that do implement the trait, and the first one is the fix: `&T`.
+signature that names `Query<Position>` is not well formed. The first help
+points at the definition of `Position`, the type that lacks the impl; the second
+lists the types that do implement the trait, and the first of them is the fix:
+`&T`.
 
-Bevy's `QueryData` (bevy_ecs 0.20.0, `src/query/fetch.rs`) is an `unsafe trait`
+Bevy's `QueryData` (bevy_ecs 0.20.1, `src/query/fetch.rs`) is an `unsafe trait`
 with more machinery (a read-only variant, a state, archetype matching), and its
 item has two lifetimes, `Item<'w, 's>`. The item of `&T` is `&'w T`; the item of
 `&mut T` is not a plain reference but `Mut<'w, T>`, a smart pointer that records
@@ -1193,7 +1204,7 @@ note: ...does not necessarily outlive the static lifetime introduced by the comp
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ```
 
-Read the notes in order. "incompatible lifetime on type" points at
+Read it in order. The error, "incompatible lifetime on type", points at
 `Query<&Position>` in the signature. The first note points at the struct's
 bound, `D: QueryData`, which "introduces a `'static` lifetime requirement",
 because the only impl is for `&'static T`. The second note points at the
@@ -1307,12 +1318,12 @@ impl Access {
     /// would create a mutable borrow that aliases another borrow.
     fn add(&mut self, key: Key, mode: Mode, param: String, data: String) {
         if let Some(previous) = self.entries.get(&key) {
-            if mode == Mode::Write || previous.mode == Mode::Write {
-                panic!(
-                    "system `{}`: {param} conflicts with {} in the same system",
-                    self.system, previous.param
-                );
-            }
+            assert!(
+                mode == Mode::Read && previous.mode == Mode::Read,
+                "system `{}`: {param} conflicts with {} in the same system",
+                self.system,
+                previous.param
+            );
             return;
         }
         self.entries.insert(key, Entry { mode, param, data });
@@ -1322,11 +1333,13 @@ impl Access {
     /// run one after the other and so never conflict with each other).
     pub fn extend(&mut self, other: &Access) {
         for (key, entry) in &other.entries {
-            match self.entries.get(key) {
-                Some(mine) if mine.mode == Mode::Write => {}
-                _ => {
-                    self.entries.insert(*key, entry.clone());
-                }
+            // Keep a write already recorded: it is the stronger access.
+            if self
+                .entries
+                .get(key)
+                .is_none_or(|mine| mine.mode == Mode::Read)
+            {
+                self.entries.insert(*key, entry.clone());
             }
         }
         self.exclusive |= other.exclusive;
@@ -1358,9 +1371,9 @@ impl Access {
 An `Access` maps each piece of data (a resource type or a component type) to a
 mode, read or write, and remembers how the system asked for it, for error
 messages. `add` is the heart of it: a second read of the same data is fine;
-anything involving a write panics. That is the rule of Rust's references,
-*shared XOR mutable*, applied to the parameters of one system: many readers or
-one writer, never both.
+anything involving a write fails its `assert!`, which panics. That is the rule
+of Rust's references, *shared XOR mutable*, applied to the parameters of one
+system: many readers or one writer, never both.
 
 Here are four systems, three of which break the rule
 (`code/examples/ch10_access_conflicts.rs`):
@@ -1392,8 +1405,8 @@ fn try_run<M>(world: &mut World, name: &str, system: impl IntoSystem<(), (), M>)
         Err(payload) => {
             let message = payload
                 .downcast_ref::<String>()
-                .cloned()
-                .or_else(|| payload.downcast_ref::<&str>().map(|s| s.to_string()))
+                .map(String::as_str)
+                .or_else(|| payload.downcast_ref::<&str>().copied())
                 .unwrap_or_default();
             println!("{name}: panicked: {message}");
         }
@@ -1494,10 +1507,10 @@ That is the subject of Chapter 11.
    component type twice?
    *Hint:* follow `Bundle::insert` for nested tuples and look at what
    `World::insert` does with a component the entity already has. For Bevy, look
-   for "duplicate" in bevy_ecs 0.20.0's `src/bundle/info.rs`.
+   for "duplicate" in bevy_ecs 0.20.1's `src/bundle/info.rs`.
 2. Write a system parameter `Elapsed` whose `get` method returns the seconds
-   since the system last ran, reading a resource `Clock(f32)` that holds the
-   current time. Use it in two systems that run at different rates.
+   since the system last called it, reading a resource `Clock(f32)` that holds
+   the current time. Use it in two systems that call it at different rates.
    *Hint:* the state is an `Option<f32>`; delegate the access to
    `Res<Clock>`, as `Reader` does.
 3. `Local<'s, T>` borrows the state for `'s`. Explain what would go wrong if its

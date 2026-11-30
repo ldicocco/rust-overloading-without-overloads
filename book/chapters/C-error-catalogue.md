@@ -6,7 +6,7 @@ own macros. For each one it gives what the diagnostic usually means in code that
 overloads through traits, the typical fixes, and where the book explains it,
 with the programs that reproduce it. Every program named here is in
 `code/compile_fail/`, and its `.stderr` snapshot shows the full diagnostic as
-rustc 1.99.1 prints it; `python3 tools/run_examples.py --only <name> --show`
+rustc 1.100.0 prints it; `python3 tools/run_examples.py --only <name> --show`
 prints it again.
 
 Three habits make these diagnostics easier to read:
@@ -125,16 +125,18 @@ book, and its meaning depends on which bound failed:
   extractor or system parameter, the result is not convertible, a body extractor
   is not last, there are more arguments than the arity cap, or a sync function is
   used where an async one is expected. Check each argument separately.
-  (Chapters 7–11, 14, 18; `ch07_not_an_extractor`, `ch07_too_many_arguments`,
-  `ch08_body_not_last`, `ch08_not_an_extractor`, `ch08_too_many_arguments`,
-  `ch09_sync_fn_handler`, `ch11_not_a_system`, `ch11_ex2_thirteen`,
-  `ch14_not_an_extractor`, `ch14_wrong_output`, `ch17_two_bodies`, `ch18_which_argument`, `ch18_many_arities`,
-  `ch18_one_candidate`, `ch18_seventeen_arguments`, `ch18_on_unimplemented`,
-  `ch18_with_do_not_recommend`, `ch18_ex1_find_argument`,
-  `ch18_ex3_extract_message`)
-- **An assertion helper pinpointing the argument.** The same error, reported for
-  one argument at a time. (Chapters 14, 18; `ch14_assert_pinpoints`,
-  `ch14_ex5_check_output`, `ch18_assert_pinpoints`, `ch18_debug_handler_catches`,
+  (Chapters 7–11, 14, 15, 17, 18; `ch07_not_an_extractor`,
+  `ch07_too_many_arguments`, `ch08_body_not_last`, `ch08_not_an_extractor`,
+  `ch08_too_many_arguments`, `ch09_sync_fn_handler`, `ch11_not_a_system`,
+  `ch11_ex2_thirteen`, `ch14_not_an_extractor`, `ch14_wrong_output`,
+  `ch15_curried_not_an_extractor`, `ch17_two_bodies`, `ch18_which_argument`,
+  `ch18_many_arities`, `ch18_one_candidate`, `ch18_seventeen_arguments`,
+  `ch18_on_unimplemented`, `ch18_with_do_not_recommend`,
+  `ch18_ex1_find_argument`, `ch18_ex3_extract_message`)
+- **An assertion helper pinpointing the cause.** The same error, reported for
+  one part of the handler at a time: an argument, the result, the captures.
+  (Chapters 14, 18; `ch14_assert_pinpoints`, `ch14_ex5_check_output`,
+  `ch18_assert_pinpoints`, `ch18_debug_handler_catches`,
   `ch18_non_clone_pinpoint`)
 - **A handler that is not `Clone`.** It captured a non-`Clone` value; share it
   with `Arc`. (Chapters 5, 7, 8, 18; `ch05_closure_not_clone`, `ch07_not_clone`,
@@ -152,18 +154,18 @@ book, and its meaning depends on which bound failed:
 - **A trait that stops at an arity cap.** std's tuple impls stop at 12 elements;
   `extractor_framework!` and HList conversions stop where their macros stop.
   (Chapters 13, 15; `ch13_thirteen_tuple`, `ch15_thirteen_arguments`,
-  `ch15_combine_past_the_cap`, `ch15_curried_not_an_extractor`)
+  `ch15_combine_past_the_cap`)
 - **Other cases**: the autoref probe committing to the first tier for a local
   closure (Chapter 5; `ch05_probe_closure`), a method on an `async fn` trait
-  whose future is not `Send` (Chapter 9; `ch09_async_fn_in_trait`), a closure
-  argument that is a borrow where an owned extractor is required (Chapter 18;
-  `ch18_borrowed_param`).
+  whose future is not `Send` (Chapter 9; `ch09_async_fn_in_trait`), a handler
+  parameter that is a borrow (`&Method`) where an owned extractor is required
+  (Chapter 18; `ch18_borrowed_param`).
 
 ### E0282 — type annotations needed
 
 **Means:** a type is unknown and nothing in the program could determine it: a
-closure with no bound to take its signature from, a generic call whose result is
-never used. Annotate it. (Chapters 2, 3, 5; `ch02_closure_needs_type`,
+closure with no bound to take its signature from, the element type of a `Vec`
+that nothing fills. Annotate it. (Chapters 2, 3, 5; `ch02_closure_needs_type`,
 `ch03_cannot_infer`, `ch05_closure_needs_annotation`)
 
 ### E0283 — type annotations needed (cannot satisfy ...)
@@ -188,12 +190,13 @@ example the error type of `str::parse` when the result type is unknown.
 ### E0308 — mismatched types
 
 **Means:** two types that must be equal are not. In this book: two different
-function items (each has its own type) in one variable or one `Vec`; a
-capturing closure where a function pointer is required; the state type inferred
-from one place and given another at `with_state`; the item of a Bevy parameter
-passed where the declared parameter type is expected (Bevy's semantic bound is
-missing); a `let` that tries to reuse the name of an overload set, which is a
-unit struct and cannot be shadowed by a binding. (Chapters 5, 8, 11, 12;
+function items (each has its own type) in one variable; boxed callbacks with
+different signatures in one `Vec`; a capturing closure where a function pointer
+is required; the state type inferred from one place and given another at
+`with_state`; the item of a Bevy parameter passed where the declared parameter
+type is expected (Bevy's semantic bound is missing); a `let` that tries to reuse
+the name of an overload set, which is a unit struct and cannot be shadowed by a
+binding. (Chapters 5, 8, 11, 12;
 `ch05_two_fn_items`, `ch05_mixed_signatures`, `ch05_capturing_to_fn_pointer`,
 `ch08_state_inferred`, `ch11_only_inference_bound`, `ch12_shadowed_set`)
 
@@ -272,7 +275,7 @@ the callable bounds are written on another type (`for<'a> &'a mut Func`). Bevy's
 
 ### E0658 — use of an unstable feature
 
-**Means:** the code uses a feature that is not stable in Rust 1.99. In this book:
+**Means:** the code uses a feature that is not stable in Rust 1.100. In this book:
 the parenthesized `Fn<(A, B)>` spelling of the `Fn` traits, and `impl Trait` in
 an associated type (which is why handlers box their futures). (Chapters 5, 9;
 `ch05_parenthesized_sugar`, `ch09_impl_trait_in_assoc_type`)

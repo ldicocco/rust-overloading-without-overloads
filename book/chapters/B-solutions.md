@@ -155,7 +155,9 @@ status code here. `delete` is one more generic function with the same bound as
 `speed_up` runs before `movement` in each update, so the first entity moves with
 velocity 4.0 in the first update (2.0 units, with a step of 0.5) and 8.0 in the
 second (4.0 more units). The second entity has no velocity, so neither
-`speed_up` nor `movement` touches it (`code/examples/ch01_ex5_speed_up.rs`):
+`speed_up` nor `movement` touches it. To keep the output short, the solution
+leaves out `count_runs`, whose lines would be the same as in the teaser
+(`code/examples/ch01_ex5_speed_up.rs`):
 
 ```rust
 /// Doubles every velocity: one parameter, a query with mutable access.
@@ -322,7 +324,7 @@ that is responsible for it.
 #[diagnostic::on_unimplemented(
     message = "a `Text` cannot be indexed by `{Self}`",
     label = "not a text index",
-    note = "index a `Text` with a `usize`, a `Range<usize>` or a `&str`"
+    note = "index a `Text` with a `usize` or a `Range<usize>`"
 )]
 pub trait TextIndex {
     fn get(self, text: &Text) -> &str;
@@ -343,7 +345,7 @@ error[E0277]: a `Text` cannot be indexed by `{float}`
    |      ^^^^^^^^^ not a text index
    |
    = help: the trait `TextIndex` is not implemented for `{float}`
-   = note: index a `Text` with a `usize`, a `Range<usize>` or a `&str`
+   = note: index a `Text` with a `usize` or a `Range<usize>`
 help: the trait `TextIndex` is implemented for `usize`
   --> compile_fail/ch02_ex5_index_message.rs:19:1
    |
@@ -399,12 +401,13 @@ error[E0283]: type annotations needed
                `Saturating<u16>` implements `Sum`
              and 88 others
 note: required by a bound in `std::iter::Iterator::sum`
-    --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/iter/traits/iterator.rs:3668:12
+    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/iter/traits/iterator.rs:3692:12
      |
-3665 |     fn sum<S>(self) -> S
-     |        --- required by a bound in this associated function
+  42 | pub const trait Iterator {
 ...
-3668 |         S: [const] Sum<Self::Item>,
+3689 |     fn sum<S>(self) -> S
+...
+3692 |         S: [const] Sum<Self::Item>,
      |            ^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::sum`
 help: consider giving `total` an explicit type
      |
@@ -414,8 +417,14 @@ help: consider giving `total` an explicit type
 
 The note "the type must implement `Sum<&i32>`" is the bound from the signature
 of `sum`, and the `help` lists some of the types that implement `Sum` for
-something, 96 impls in all. `println!("{total}")` only adds "must implement
-`Display`", which does not narrow the choice to one. Three fixes
+something, 96 impls in all. The last note quotes that bound in the standard
+library: the header of the trait, `pub const trait Iterator {`, then the line
+`fn sum<S>(self) -> S`, then the bound itself, in the `where` clause:
+`S: [const] Sum<Self::Item>`.
+The `[const]` belongs to the same unstable feature as the `const` in the header,
+and for your code the bound reads as a plain `S: Sum<Self::Item>`.
+`println!("{total}")` only adds "must implement `Display`", which does not
+narrow the choice to one. Three fixes
 (`code/examples/ch03_ex1_sum_fixes.rs`):
 
 ```rust
@@ -546,24 +555,26 @@ to the fallback. The fix is the suffix, `3000u16`.
 
 ### Exercise 4
 
-`connect2` requires the type of its second argument, `Option<?>` for a bare
-`None`, to implement `Into<Option<u16>>`. Every `Into` comes from a `From`
+`connect2` requires the type of its third argument, `Option<?>` for a bare
+`None`, to implement `Into<Option<Duration>>`. Every `Into` comes from a `From`
 through the standard library's blanket impl, so the question is which impls make
-`Option<u16>: From<Option<?>>` true. There are two candidates in the standard
-library:
+`Option<Duration>: From<Option<?>>` true. There are two candidates in the
+standard library:
 
-- `impl<T> From<T> for T`, which applies if `Option<?>` is `Option<u16>`, that
-  is, if `?` is `u16`;
-- `impl<T> From<T> for Option<T>`, which would need `Option<u16>` to equal
-  `Option<Option<?>>`, that is, `u16` to equal `Option<?>`: impossible.
+- `impl<T> From<T> for T`, which applies if `Option<?>` is `Option<Duration>`,
+  that is, if `?` is `Duration`;
+- `impl<T> From<T> for Option<T>`, which would need `Option<Duration>` to equal
+  `Option<Option<?>>`, that is, `Duration` to equal `Option<?>`: impossible.
 
-Only the first can apply, so the compiler uses it and learns `? = u16`. The same
-reasoning settles the third argument, with `Duration`.
+Only the first can apply, so the compiler uses it and learns `? = Duration`. It
+is the reasoning the chapter applied to the port in
+`connect2("example.org", None, None)`.
 
-With an extra impl that also accepts some `Option<..>`, there would be two
+With the extra impl, `From<Option<Option<Duration>>> for Option<Duration>`, the
+bare `None` could also be an `Option<Option<Duration>>`: there would be two
 candidates, and the compiler would refuse to choose. We cannot add impls to the
-standard library's `From`, but a local trait shows the effect
-(`code/compile_fail/ch03_ex4_two_candidates.rs`):
+standard library's `From`, but a local trait shows the effect, with `u16` in
+place of `Duration` (`code/compile_fail/ch03_ex4_two_candidates.rs`):
 
 ```rust
 pub trait IntoPort {
@@ -622,7 +633,7 @@ to compile, somewhere else entirely.
 
 ### Exercise 5
 
-The impl, in `library/std/src/net/socket_addr.rs` of Rust 1.99, begins like this:
+The impl, in `library/std/src/net/socket_addr.rs` of Rust 1.100, begins like this:
 
 ```rust
 impl ToSocketAddrs for (&str, u16) {
@@ -678,7 +689,7 @@ impl<T: Error> ViaError for &&W<T> {
         let source = self
             .0
             .source()
-            .map_or("none".to_string(), |s| s.to_string());
+            .map_or("none".to_string(), ToString::to_string);
         format!("Error    {} (source: {source})", self.0)
     }
 }
@@ -833,9 +844,9 @@ use when it is checked, from its declared bounds.
 let small: u8 = 1;
 let big: u64 = 2;
 // Moves a u8 and a u64 in: like `struct { small: u8, big: u64 }`.
-let by_value = move || small as u64 + big;
+let by_value = move || u64::from(small) + big;
 // Borrows both: like `struct { small: &u8, big: &u64 }`.
-let by_reference = || small as u64 + big;
+let by_reference = || u64::from(small) + big;
 // Uses `big` only: only `big` is captured.
 let one_capture = move || big * 2;
 
@@ -882,7 +893,6 @@ note: required by a bound in `signature_of_2`
   --> compile_fail/ch05_ex2_wrong_arity.rs:7:8
    |
  5 | fn signature_of_2<F, A, B, R>(_: &F) -> String
-   |    -------------- required by a bound in this function
  6 | where
  7 |     F: Fn(A, B) -> R,
    |        ^^^^^^^^^^^^^ required by this bound in `signature_of_2`
@@ -916,9 +926,10 @@ sum of the two calls: 3
 count afterwards:     2
 ```
 
-The closure captures `&Cell<i32>`. Calling `set` through a shared reference is
-allowed, so the body never needs `&mut`, and the closure implements `Fn`. The
-first call returns 1, the second 2.
+The closure captures `&Cell<u32>` (`u32` because the closure returns
+`count.get()` and `call_twice` wants a `u32`). Calling `set` through a shared
+reference is allowed, so the body never needs `&mut`, and the closure implements
+`Fn`. The first call returns 1, the second 2.
 
 ### Exercise 4
 
@@ -1754,12 +1765,13 @@ async fn secret(ApiKey(key): ApiKey) -> String {
 200 hello, holder of k-42
 ```
 
-The header is read *before* the `.await`, into an owned `Option<String>`, so the
-future does not keep a borrow of `parts` across the suspension point longer than
-it needs to (it could; `&mut Parts` is `Send`, but owned data is simpler to
-reason about). The rejection type `(StatusCode, &'static str)` implements
-`IntoResponse` through mini-axum's impl for `(StatusCode, R)`, so a failed
-extraction becomes the response, and `secret` never runs.
+The header is read *before* the `.await` and copied into an owned
+`Option<String>`, which `ApiKey` needs anyway. The order is a choice, not a
+requirement: `&mut Parts` is `Send`, so a version that keeps `parts` across the
+`.await` and reads the header afterward compiles too. The rejection type
+`(StatusCode, &'static str)` implements `IntoResponse` through mini-axum's impl
+for `(StatusCode, R)`, so a failed extraction becomes the response, and `secret`
+never runs.
 
 ## Chapter 10 · Inside Bevy I: System Parameters and Queries
 
@@ -1787,7 +1799,7 @@ name = x
 
 Nothing in the types prevents the duplicate: `(Health, (Name, Health))` is a
 perfectly good bundle as far as the trait impls are concerned. Bevy checks it at
-run time instead: in bevy_ecs 0.20.0, `src/bundle/info.rs` panics with
+run time instead: in bevy_ecs 0.20.1, `src/bundle/info.rs` panics with
 "Bundle {bundle_type_name} has duplicate components" when a bundle's component
 types repeat. Silently keeping the last value, as `mini-bevy` does, is the kind
 of behavior a real engine avoids.
@@ -1960,7 +1972,7 @@ pond: frozen = true
 Should it register an access? In `mini-bevy`, yes: `fetch` takes a shared
 borrow of the column, so another parameter that borrows the same column mutably
 would make the `RefCell` panic; registering a read lets the access check report
-the conflict at initialization instead. Bevy's `Has<T>` (bevy_ecs 0.20.0,
+the conflict at initialization instead. Bevy's `Has<T>` (bevy_ecs 0.20.1,
 `src/query/fetch.rs`) is different: Bevy knows from its storage metadata which
 entities have a component without reading the component itself, and the
 documentation of `Has` points out that a query using it does not actually access
@@ -2027,12 +2039,13 @@ error[E0277]: the trait bound `fn(Local<'a, u8>, Local<'b, u16>, Local<'c, u32>,
     |
     = help: the trait `IntoSystem<(), _, _>` is not implemented for fn item `fn(Local<'a, u8>, Local<'b, u16>, Local<'c, u32>, Local<'d, u64>, Local<'e, i8>, Local<'f, i16>, Local<'g, i32>, Local<'h, i64>, Local<'i, bool>, Local<'j, char>, Local<'k, String>, Local<'l, f32>, Local<'m, f64>) {thirteen}`
 note: required by a bound in `system::<impl World>::run_system_once`
-   --> crates/mini-bevy/src/system.rs:351:22
+   --> crates/mini-bevy/src/system.rs:357:22
     |
-349 |     pub fn run_system_once<Out, M>(
-    |            --------------- required by a bound in this associated function
-350 |         &mut self,
-351 |         system: impl IntoSystem<(), Out, M>,
+353 | impl World {
+354 |     /// Initialize and run a system once.
+355 |     pub fn run_system_once<Out, M>(
+356 |         &mut self,
+357 |         system: impl IntoSystem<(), Out, M>,
     |                      ^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `system::<impl World>::run_system_once`
 ```
 
@@ -2112,7 +2125,7 @@ error[E0618]: expected function, found `&mut Func`
 
 With a single bound there are not "multiple impls of `FnMut`" to choose from,
 and the direct call is rejected all the same; in `ch11_bound_on_func`, with two
-bounds written on `Func`, it is accepted. So with rustc 1.99.1 what decides is
+bounds written on `Func`, it is accepted. So with rustc 1.100.0 what decides is
 where the bound is written, not how many there are: the compiler does not use a
 `where` clause about `&'a mut Func` to treat a value of type `&mut Func` as
 callable. Bevy's comment says "potentially", and the experiments refine its
@@ -2481,9 +2494,10 @@ fn main() {
 ```
 
 `0.0 $(+ $T.into())*` expands to `0.0` for the empty tuple and to
-`0.0 + A.into() + B.into()` for two elements: starting from `0.0` avoids
-treating the first element specially. The type of each `into()` is fixed by the
-addition with an `f64`.
+`0.0 + T0.into() + T1.into()` for two elements: starting from `0.0` avoids
+treating the first element specially. The type of each `into()` comes from the
+bound: inside the impl, `T0: Into<f64>` is what the compiler knows about `T0`,
+and it uses that bound to resolve the call, so each term is an `f64`.
 
 ### Exercise 3
 
@@ -2625,8 +2639,8 @@ uses an output of `Option<String>`, `None` meaning "not for me"):
 
 ```rust
 /// Both at once: never.
-fn both(On(Joined(a)): On<Joined>, On(Left(b)): On<Left>) -> Option<String> {
-    Some(format!("{a} joined and {b} left"))
+fn both(On(Joined(a)): On<Joined>, On(Left(b)): On<Left>) -> String {
+    format!("{a} joined and {b} left")
 }
 
 /// Either: one event type that is an enum.
@@ -2636,11 +2650,11 @@ enum Presence {
     Left(&'static str),
 }
 
-fn either(On(p): On<Presence>) -> Option<String> {
-    Some(match p {
+fn either(On(p): On<Presence>) -> String {
+    match p {
         Presence::Joined(who) => format!("{who} joined"),
         Presence::Left(who) => format!("{who} left"),
-    })
+    }
 }
 
 fn main() {
@@ -2666,7 +2680,9 @@ Some("Bob left")
 ```
 
 Extractors combine with *and*: a handler runs when all of them succeed. *Or*
-must live inside one extractor or one type, here the enum `Presence`.
+must live inside one extractor or one type, here the enum `Presence`. The
+handlers return a plain `String`, which the standard library's `From<T>` impl
+for `Option<T>` turns into `Some`.
 
 ### Exercise 3
 
@@ -2700,12 +2716,12 @@ pub struct Shared<T>(pub Arc<T>);
 
 impl<T: Send + Sync + 'static> FromContainer for Shared<T> {
     fn extract(c: &mut Container) -> Result<Self, String> {
-        let service = c
-            .services
+        c.services
             .get(&TypeId::of::<T>())
-            .ok_or_else(|| format!("no service of type {}", type_name::<T>()))?;
-        // `Arc<dyn Any + Send + Sync>` can be downcast to `Arc<T>`.
-        Ok(Shared(Arc::clone(service).downcast::<T>().unwrap()))
+            // `Arc<dyn Any + Send + Sync>` can be downcast to `Arc<T>`.
+            .and_then(|service| Arc::clone(service).downcast::<T>().ok())
+            .map(Shared)
+            .ok_or_else(|| format!("no service of type {}", type_name::<T>()))
     }
 }
 ```
@@ -2717,9 +2733,10 @@ visit #2
 ```
 
 `Visits` holds a `Mutex` and is not `Clone`, yet it can be injected, and every
-call sees the same counter. The `unwrap` after `downcast` cannot fail: the map
-is keyed by `TypeId::of::<T>()`, so the service stored under that key has type
-`T`.
+call sees the same counter. The `downcast` cannot actually fail: the map is
+keyed by `TypeId::of::<T>()`, so the service stored under that key has type
+`T`. Its `Result` is turned into an `Option` with `ok()` only so that the lookup
+and the downcast share one error message.
 
 ### Exercise 4
 
@@ -2823,7 +2840,6 @@ note: required by a bound in `assert_output`
   --> compile_fail/ch14_ex5_check_output.rs:31:8
    |
 28 | fn assert_output<F, A, R>(_: &F)
-   |    ------------- required by a bound in this function
 ...
 31 |     R: Into<String>,
    |        ^^^^^^^^^^^^ required by this bound in `assert_output`
@@ -2855,7 +2871,7 @@ impl FromCtx for Int {
         let value = *ctx
             .args
             .get(ctx.next)
-            .ok_or(format!("missing argument #{}", ctx.next + 1))?;
+            .ok_or_else(|| format!("missing argument #{}", ctx.next + 1))?;
         ctx.next += 1;
         Ok(Int(value))
     }
@@ -2923,7 +2939,7 @@ first in each pair and `Done` at the end:
 `code/examples/ch15_ex2_predict_tag.rs` checks it:
 
 ```rust
-let handler = |Remaining(r)| move |Int(a)| move |Int(b)| a + b + r as i64;
+let handler = |Remaining(r)| move |Int(a)| move |Int(b)| a + b + r;
 println!("{}", tag_of(&handler));
 ```
 
@@ -3023,7 +3039,7 @@ succeeds; `/files` with nothing after it gives an empty `Vec`.
 
 ### Exercise 5
 
-In warp 0.4.3, `FilterBase` declares `type Extract: Tuple;`: whatever a filter
+In warp 0.4.4, `FilterBase` declares `type Extract: Tuple;`: whatever a filter
 extracts must be a tuple. `And` converts both tuples to lists, combines them
 (with no limit), and converts the result back with `HList::flatten`, which is
 implemented only for the lists that correspond to tuples. Those impls, and the
@@ -3289,8 +3305,10 @@ fn e(_: ResMut<C>) {}
 ```
 
 Note that `d` is compatible with `b` too (both only read `A`), but the greedy
-algorithm only ever adds to the *last* batch, to keep the order of the systems:
-`d` must not run before `a`, which writes `A`.
+algorithm only ever adds to the *last* batch. Putting `d` in batch 1 would make
+it run before `c`, which comes earlier in the list; that would be harmless here,
+since `c` does not touch `A`, but the simple algorithm keeps the order of the
+systems instead of checking every later batch.
 
 ### Exercise 4
 
@@ -3359,9 +3377,9 @@ help: the trait `FromPairs` is not implemented for `Paging`
   8 | pub struct Paging {
     | ^^^^^^^^^^^^^^^^^
 help: the trait `FromPairs` is implemented for `Vec<(String, String)>`
-   --> crates/mini-axum/src/extract.rs:195:1
+   --> crates/mini-axum/src/extract.rs:194:1
     |
-195 | impl FromPairs for Vec<(String, String)> {
+194 | impl FromPairs for Vec<(String, String)> {
     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     = note: required for `Query<Paging>` to implement `FromRequestParts<()>`
 note: required by a bound in `assert_parts`
@@ -3374,14 +3392,14 @@ note: required by a bound in `assert_parts`
 The `Method` check passes; the `Query<Paging>` check fails, and the message goes
 straight to the root cause: `Paging: FromPairs` is not satisfied, `Paging` is
 the type to fix, the only type that does implement `FromPairs` is
-`Vec<(String, String)>`, and the note at the end connects the two: this is
+`Vec<(String, String)>`, and the first note connects the two: this is
 "required for `Query<Paging>` to implement `FromRequestParts<()>`".
 
 The error is detailed because there is exactly one impl that could make
-`Query<Paging>` a parts extractor, `impl<S, T> FromRequestParts<S> for Query<T>
-where T: FromPairs + Send`, and it carries no `do_not_recommend`. With a single
-candidate, the compiler commits to it and reports which of its conditions
-failed. Through `get`, the question was "which of the eighteen `Handler` impls
+`Query<Paging>` a parts extractor, `impl<S, T> FromRequestParts<S> for Query<T>`
+(with `S: Send + Sync` and `T: FromPairs + Send`), and it carries no
+`do_not_recommend`. With a single candidate, the compiler commits to it and
+reports which of its conditions failed. Through `get`, the question was "which of the eighteen `Handler` impls
 applies?", none did, and the compiler does not pick one to explain. The fix is
 `impl FromPairs for Paging`.
 

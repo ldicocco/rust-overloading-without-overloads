@@ -10,8 +10,10 @@ struct Req {
 
 impl Req {
     fn header(&self, name: &str) -> Result<&'static str, String> {
-        let found = self.headers.iter().find(|(k, _)| *k == name);
-        found.map(|(_, v)| *v).ok_or(format!("missing {name}"))
+        self.headers
+            .iter()
+            .find_map(|&(k, v)| (k == name).then_some(v))
+            .ok_or_else(|| format!("missing {name}"))
     }
 }
 

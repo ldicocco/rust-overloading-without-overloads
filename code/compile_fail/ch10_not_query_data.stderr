@@ -20,9 +20,9 @@ help: the trait `QueryData` is not implemented for `Position`
               (D0, D1, D2, D3, D4)
             and 5 others
 note: required by a bound in `Query`
-   --> crates/mini-bevy/src/query.rs:193:29
+   --> crates/mini-bevy/src/query.rs:198:29
     |
-193 | pub struct Query<'w, 's, D: QueryData> {
+198 | pub struct Query<'w, 's, D: QueryData> {
     |                             ^^^^^^^^^ required by this bound in `Query`
 
 error[E0277]: the trait bound `Position: QueryData` is not satisfied

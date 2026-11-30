@@ -46,8 +46,8 @@ Here is the recipe, distilled from Chapter 7 and from axum and Bevy:
 2. **Define the extractor trait**: `fn extract(ctx: &mut Ctx) -> Result<Self, Out>`.
    The error type is the framework's *output* type. A failed extraction is not
    an exception to be handled later; it is already the answer, which the
-   framework returns without running the handler. This is axum's rejections,
-   which must implement `IntoResponse`, made simpler.
+   framework returns without running the handler. This is a simpler form of
+   axum's rejections, which must implement `IntoResponse`.
 3. **Define the handler trait** with a tag: `Handler<T>: Clone + 'static`.
 4. **Write one blanket impl per arity**, from a macro. The tag is the tuple of
    the argument types; a marker such as axum's `M` is needed only when two
@@ -129,8 +129,8 @@ Each part is one step of the recipe:
   its arguments in order and returns early with the extractor's error, which is
   already a `String`; the result of the call goes through `Into<String>`.
 
-Here is a short program that uses the expansion with a `Next` extractor that
-takes the next word:
+The rest of the file defines a `Next` extractor that takes the next word, boxes
+the two handlers with `into_boxed`, and calls them. It prints:
 
 ```text
 no arguments
@@ -169,7 +169,7 @@ Here is `extractor_framework!`, from `code/crates/overload-lab/src/lib.rs`:
 /// struct First(String);
 /// impl FromCtx for First {
 ///     fn extract(ctx: &mut Ctx) -> Result<Self, String> {
-///         ctx.words.first().cloned().map(First).ok_or("no words".to_string())
+///         ctx.words.first().cloned().map(First).ok_or_else(|| "no words".into())
 ///     }
 /// }
 ///
@@ -381,7 +381,7 @@ impl From<i64> for Reply {
 /// `None` is a failure.
 impl<T: Into<Reply>> From<Option<T>> for Reply {
     fn from(value: Option<T>) -> Reply {
-        value.map(Into::into).unwrap_or_else(|| fail("no result"))
+        value.map_or_else(|| fail("no result"), Into::into)
     }
 }
 ```
@@ -486,10 +486,13 @@ The dispatcher is step 5 of the recipe: it erases each handler as it is
 registered, with `into_boxed`, and keeps the boxes in a map:
 
 ```rust
-/// Commands by name, with their types erased.
+/// A command with its type erased.
+type Command = Box<dyn Fn(&mut CliCtx) -> Reply>;
+
+/// Commands by name.
 #[derive(Default)]
 pub struct Cli {
-    commands: BTreeMap<String, Box<dyn Fn(&mut CliCtx) -> Reply>>,
+    commands: BTreeMap<String, Command>,
 }
 
 impl Cli {
@@ -517,17 +520,16 @@ fn add(Arg(a): Arg<i64>, Arg(b): Arg<i64>) -> i64 {
     a + b
 }
 
-fn show(Arg(n): Arg<u32>, Opt(base): Opt<Base>) -> Option<String> {
-    let digits = "0123456789abcdef";
+fn show(Arg(mut n): Arg<u32>, Opt(base): Opt<Base>) -> Option<String> {
     if !(2..=16).contains(&base) {
         return None;
     }
-    let (mut n, mut out) = (n, Vec::new());
+    let mut digits = Vec::new();
     loop {
-        out.push(digits.as_bytes()[(n % base) as usize] as char);
+        digits.push(char::from_digit(n % base, base)?);
         n /= base;
         if n == 0 {
-            return Some(out.iter().rev().collect());
+            return Some(digits.iter().rev().collect());
         }
     }
 }
@@ -712,8 +714,9 @@ although `Option` comes from the standard library, because `FromCli` belongs to
 our crate (the macro declared it here). And this `Option<E>` turns *every*
 failure into `None`, including a count that is present but malformed, such as
 `repeat 3x hey`. axum 0.8 draws that line more carefully: `Option<T>` is an
-extractor only for types that implement `OptionalFromRequestParts`, which
-decide what "absent" means, and a malformed value is still rejected (Chapter 8).
+extractor only for types that implement `OptionalFromRequestParts` (or
+`OptionalFromRequest`, for extractors that read the body), which decide what
+"absent" means, and a malformed value is still rejected (Chapter 8).
 Chapter 17 comes back to extraction as a sequence of effects on a shared
 context, which is what makes optional and alternative extraction subtle.
 
@@ -858,10 +861,11 @@ putting the jobs that asked for a retry back at the end with one more attempt:
 
 ```rust
 fn main() {
-    let mut workers: BTreeMap<&str, Box<dyn Fn(&mut Job) -> Outcome>> = BTreeMap::new();
-    workers.insert("square", square.into_boxed());
-    workers.insert("busy", always_busy.into_boxed());
-    workers.insert("greet", greet.into_boxed());
+    let workers = BTreeMap::from([
+        ("square", square.into_boxed()),
+        ("busy", always_busy.into_boxed()),
+        ("greet", greet.into_boxed()),
+    ]);
 
     let jobs = [
         ("square", "12", 10),
@@ -989,13 +993,16 @@ impl FromDelivery for Seq {
 for any other type, and the extractor turns that into `Handled::NotForMe`. So a
 subscriber that takes `On<UserJoined>` runs for `UserJoined` events and is
 skipped for all others, and a subscriber that takes no `On` at all runs for
-every event. The bus delivers every event to every subscriber and prints the
-ones that ran:
+every event. The bus numbers each event, delivers it to every subscriber, and
+prints the ones that ran:
 
 ```rust
+/// A subscriber with its type erased.
+type BoxedSubscriber = Box<dyn Fn(&mut Delivery) -> Handled>;
+
 #[derive(Default)]
 pub struct Bus {
-    subscribers: Vec<(String, Box<dyn Fn(&mut Delivery) -> Handled>)>,
+    subscribers: Vec<(String, BoxedSubscriber)>,
     seq: u64,
 }
 
@@ -1007,6 +1014,7 @@ impl Bus {
 
     fn publish<E: 'static>(&mut self, event: E) {
         self.seq += 1;
+        println!("event {}:", self.seq);
         let mut delivery = Delivery {
             event: Box::new(event),
             seq: self.seq,
@@ -1026,11 +1034,8 @@ fn welcome(On(UserJoined(name)): On<UserJoined>) -> String {
 }
 
 fn bill(On(order): On<OrderPlaced>, Seq(seq): Seq) -> String {
-    format!(
-        "order {} for {:.2} (event #{seq})",
-        order.id,
-        order.total_cents as f64 / 100.0
-    )
+    let (units, cents) = (order.total_cents / 100, order.total_cents % 100);
+    format!("order {} for {units}.{cents:02} (event #{seq})", order.id)
 }
 
 fn main() {
@@ -1039,17 +1044,12 @@ fn main() {
     bus.subscribe("billing", bill);
     bus.subscribe("audit", |Seq(seq): Seq| format!("saw event #{seq}"));
 
-    for step in 0..3 {
-        println!("event {}:", step + 1);
-        match step {
-            0 => bus.publish(UserJoined("Ada".into())),
-            1 => bus.publish(OrderPlaced {
-                id: 7,
-                total_cents: 1999,
-            }),
-            _ => bus.publish("an event nobody but the auditor wants"),
-        }
-    }
+    bus.publish(UserJoined("Ada".into()));
+    bus.publish(OrderPlaced {
+        id: 7,
+        total_cents: 1999,
+    });
+    bus.publish("an event nobody but the auditor wants");
 }
 ```
 
@@ -1073,7 +1073,7 @@ one list of subscribers per event type, keyed by `TypeId`, and call only that
 list. That is faster when there are many subscribers, but it requires knowing,
 at registration, which event a subscriber is for, which means the subscriber
 can depend on only one event type. The extractor design keeps subscribers free
-to combine `On<E>` with any other extractor; exercise 2 shows its limit.
+to combine `On<E>` with any other extractor; Exercise 2 shows its limit.
 
 ## Domain 4: dependency injection
 
@@ -1112,10 +1112,12 @@ pub struct Inject<T>(pub T);
 
 impl<T: Clone + 'static> FromContainer for Inject<T> {
     fn extract(c: &mut Container) -> Result<Self, Result<String, String>> {
-        match c.services.get(&TypeId::of::<T>()) {
-            Some(service) => Ok(Inject(service.downcast_ref::<T>().unwrap().clone())),
-            None => Err(Err(format!("no service of type {}", type_name::<T>()))),
-        }
+        c.services
+            .get(&TypeId::of::<T>())
+            .and_then(|service| service.downcast_ref::<T>())
+            .cloned()
+            .map(Inject)
+            .ok_or_else(|| Err(format!("no service of type {}", type_name::<T>())))
     }
 }
 ```
@@ -1124,7 +1126,10 @@ The container stores at most one service per type, keyed by `TypeId`, and
 `Inject<T>` hands out a clone of the service of type `T`, or fails with a
 message naming the missing type. `call` runs any function whose arguments the
 container can supply. Note the output type: `Result<String, String>`, a generic
-type, which `$Out:ty` accepts like any other.
+type, which `$Out:ty` accepts like any other. The handlers below return a
+`Result` themselves: an impl of `From<String>` for the standard library's
+`Result` would be an orphan (Chapter 6), so there is no conversion from a bare
+`String`.
 
 ```rust
 #[derive(Clone)]
@@ -1194,7 +1199,7 @@ answers to a few questions, which the four domains answered in different ways.
 
 **What is the context?** Whatever the extractors need, and nothing more. It is
 passed as `&mut`, so extractors can consume it (the cursor of the command line)
-or record things in it (the fixtures of exercise 4). If extractors need shared
+or record things in it (the fixtures of Exercise 4). If extractors need shared
 services, the context can hold `Arc`s or references; the dependency-injection
 container is a context made only of services.
 
@@ -1369,8 +1374,8 @@ axum offers the same idea as an attribute, `#[debug_handler]`, from the
 `axum-macros` crate (re-exported by axum 0.8.9 with its `macros` feature). In
 axum-macros 0.5.1, `src/debug_handler.rs` generates one check per argument, plus
 checks of the result type, of the order of the arguments and of whether the
-future is `Send`. Chapter 18 writes a declarative version for our frameworks. Exercise 5 writes
-the companion check for the result type.
+future is `Send`. Chapter 18 writes a declarative version for mini-axum.
+Exercise 5 writes the companion check for the result type.
 
 ### Keeping the negatives tested
 
@@ -1387,7 +1392,7 @@ error into an accepted program.
 
 The four domains above are implemented; here are more contexts where the same
 recipe fits. They are design suggestions, not tested code (except the test
-fixtures, which exercise 4 implements).
+fixtures, which Exercise 4 implements).
 
 | Domain | Context | Extractors | Note |
 |---|---|---|---|
@@ -1412,9 +1417,9 @@ fixtures, which exercise 4 implements).
 - **"`into_boxed` loses the handler."** The boxed closure owns the handler and
   clones it before each call, because each call consumes a copy (`FnOnce`).
 - **"Twelve arguments is a hard limit."** It is the limit of this macro, which
-  could generate more impls (Chapter 13). Chapter 15 removes the limit
-  altogether; a handler with that many arguments is better served by an
-  extractor that groups them.
+  could generate more impls (Chapter 13). Chapter 15 goes past it, trading the
+  library's limit for the compiler's recursion limit; a handler with that many
+  arguments is better served by an extractor that groups them.
 - **"The diagnostic will point at the bad argument."** It reports the handler as
   a whole. Check arguments one at a time with `assert_extractor`.
 

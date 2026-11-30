@@ -33,12 +33,12 @@ pub struct Shared<T>(pub Arc<T>);
 
 impl<T: Send + Sync + 'static> FromContainer for Shared<T> {
     fn extract(c: &mut Container) -> Result<Self, String> {
-        let service = c
-            .services
+        c.services
             .get(&TypeId::of::<T>())
-            .ok_or_else(|| format!("no service of type {}", type_name::<T>()))?;
-        // `Arc<dyn Any + Send + Sync>` can be downcast to `Arc<T>`.
-        Ok(Shared(Arc::clone(service).downcast::<T>().unwrap()))
+            // `Arc<dyn Any + Send + Sync>` can be downcast to `Arc<T>`.
+            .and_then(|service| Arc::clone(service).downcast::<T>().ok())
+            .map(Shared)
+            .ok_or_else(|| format!("no service of type {}", type_name::<T>()))
     }
 }
 // ANCHOR_END: solution

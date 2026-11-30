@@ -31,7 +31,7 @@ impl<T: Error> TierError for &&&W<'_, T> {
         let cause = self
             .0
             .source()
-            .map_or("none".to_string(), |s| s.to_string());
+            .map_or("none".to_string(), ToString::to_string);
         format!("1 Error    {} (source: {cause})", self.0)
     }
 }

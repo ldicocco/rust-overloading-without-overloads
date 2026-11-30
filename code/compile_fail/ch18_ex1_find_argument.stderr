@@ -10,9 +10,9 @@ help: the trait `FromPairs` is not implemented for `Paging`
   8 | pub struct Paging {
     | ^^^^^^^^^^^^^^^^^
 help: the trait `FromPairs` is implemented for `Vec<(String, String)>`
-   --> crates/mini-axum/src/extract.rs:195:1
+   --> crates/mini-axum/src/extract.rs:194:1
     |
-195 | impl FromPairs for Vec<(String, String)> {
+194 | impl FromPairs for Vec<(String, String)> {
     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     = note: required for `Query<Paging>` to implement `FromRequestParts<()>`
 note: required by a bound in `assert_parts`

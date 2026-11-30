@@ -9,11 +9,25 @@ pub type BoxedCondition = BoxedSystem<(), bool>;
 
 // ANCHOR: configs
 /// Systems ready to be added to a schedule, with their run conditions.
+#[derive(Default)]
 pub struct ScheduleConfigs {
     /// Each system and the indices (into `conditions`) of the conditions that
     /// must all hold for it to run.
     systems: Vec<(BoxedSystem, Vec<usize>)>,
     conditions: Vec<BoxedCondition>,
+}
+
+impl ScheduleConfigs {
+    /// Move the systems and conditions of `other` to the end of `self`,
+    /// shifting its condition indices past the conditions already here.
+    fn append(&mut self, other: ScheduleConfigs) {
+        let offset = self.conditions.len();
+        self.conditions.extend(other.conditions);
+        self.systems
+            .extend(other.systems.into_iter().map(|(system, conditions)| {
+                (system, conditions.into_iter().map(|c| c + offset).collect())
+            }));
+    }
 }
 
 /// What `add_systems` accepts: a system, a tuple of things it accepts, or the
@@ -51,7 +65,7 @@ where
         let system: BoxedSystem = Box::new(IntoSystem::into_system(self));
         ScheduleConfigs {
             systems: vec![(system, Vec::new())],
-            conditions: Vec::new(),
+            ..ScheduleConfigs::default()
         }
     }
 }
@@ -70,16 +84,8 @@ macro_rules! impl_system_collection {
         {
             fn into_configs(self) -> ScheduleConfigs {
                 let ($($S,)*) = self;
-                let mut all = ScheduleConfigs { systems: Vec::new(), conditions: Vec::new() };
-                $(
-                    let configs = $S.into_configs();
-                    let offset = all.conditions.len();
-                    all.conditions.extend(configs.conditions);
-                    for (system, conditions) in configs.systems {
-                        let conditions = conditions.iter().map(|c| c + offset).collect();
-                        all.systems.push((system, conditions));
-                    }
-                )*
+                let mut all = ScheduleConfigs::default();
+                $( all.append($S.into_configs()); )*
                 all
             }
         }
@@ -91,8 +97,8 @@ overload_macros::all_tuples!(impl_system_collection, 1, 12, P, S);
 // ANCHOR: schedule
 #[derive(Default)]
 pub struct Schedule {
-    systems: Vec<(BoxedSystem, Vec<usize>)>,
-    conditions: Vec<BoxedCondition>,
+    configs: ScheduleConfigs,
+    /// How many systems and conditions `initialize` has seen.
     initialized: (usize, usize),
 }
 
@@ -105,13 +111,7 @@ impl Schedule {
         &mut self,
         systems: impl IntoScheduleConfigs<M>,
     ) -> &mut Self {
-        let configs = systems.into_configs();
-        let offset = self.conditions.len();
-        self.conditions.extend(configs.conditions);
-        for (system, conditions) in configs.systems {
-            let conditions = conditions.iter().map(|c| c + offset).collect();
-            self.systems.push((system, conditions));
-        }
+        self.configs.append(systems.into_configs());
         self
     }
 
@@ -119,26 +119,34 @@ impl Schedule {
     /// and check their accesses. Conflicts inside one system panic here,
     /// before anything runs.
     pub fn initialize(&mut self, world: &mut World) {
-        for condition in &mut self.conditions[self.initialized.1..] {
+        let ScheduleConfigs {
+            systems,
+            conditions,
+        } = &mut self.configs;
+        let (seen_systems, seen_conditions) = self.initialized;
+        for condition in &mut conditions[seen_conditions..] {
             condition.initialize(world);
         }
-        for (system, _) in &mut self.systems[self.initialized.0..] {
+        for (system, _) in &mut systems[seen_systems..] {
             system.initialize(world);
         }
-        self.initialized = (self.systems.len(), self.conditions.len());
+        self.initialized = (systems.len(), conditions.len());
     }
 
     /// Run every system once, in order. Each condition is evaluated at most once.
     pub fn run(&mut self, world: &mut World) {
         self.initialize(world);
-        let mut results: Vec<Option<bool>> = vec![None; self.conditions.len()];
-        for (system, conditions) in &mut self.systems {
-            let mut run = true;
-            for &c in conditions.iter() {
-                let result = *results[c]
-                    .get_or_insert_with(|| self.conditions[c].run((), world));
-                run &= result;
-            }
+        let ScheduleConfigs {
+            systems,
+            conditions,
+        } = &mut self.configs;
+        let mut results: Vec<Option<bool>> = vec![None; conditions.len()];
+        for (system, indices) in systems {
+            // `&`, not `&&`: every condition of the system is evaluated, even
+            // after one is false, as in Bevy.
+            let run = indices.iter().fold(true, |run, &c| {
+                run & *results[c].get_or_insert_with(|| conditions[c].run((), world))
+            });
             if run {
                 system.run((), world);
             }
@@ -147,7 +155,8 @@ impl Schedule {
 
     /// The names of the systems, in order.
     pub fn system_names(&self) -> Vec<String> {
-        self.systems
+        self.configs
+            .systems
             .iter()
             .map(|(s, _)| s.name().to_string())
             .collect()
@@ -157,25 +166,21 @@ impl Schedule {
     /// systems. The systems of a batch could run in parallel; batches run one
     /// after the other. Call `initialize` first.
     pub fn batches(&self) -> Vec<Vec<String>> {
-        let mut batches: Vec<Vec<usize>> = Vec::new();
-        for (i, (system, _)) in self.systems.iter().enumerate() {
-            let fits = batches.last().is_some_and(|batch| {
+        let mut batches: Vec<Vec<&BoxedSystem>> = Vec::new();
+        for (system, _) in &self.configs.systems {
+            let fits = |batch: &[&BoxedSystem]| {
                 batch
                     .iter()
-                    .all(|&j| self.systems[j].0.access().is_compatible(system.access()))
-            });
+                    .all(|s| s.access().is_compatible(system.access()))
+            };
             match batches.last_mut() {
-                Some(batch) if fits => batch.push(i),
-                _ => batches.push(vec![i]),
+                Some(batch) if fits(batch) => batch.push(system),
+                _ => batches.push(vec![system]),
             }
         }
         batches
             .into_iter()
-            .map(|b| {
-                b.into_iter()
-                    .map(|i| self.systems[i].0.name().to_string())
-                    .collect()
-            })
+            .map(|batch| batch.iter().map(|s| s.name().to_string()).collect())
             .collect()
     }
 
@@ -183,13 +188,15 @@ impl Schedule {
     /// they conflict on. Call `initialize` first.
     pub fn conflicts(&self) -> Vec<(String, String, Vec<String>)> {
         let mut out = Vec::new();
-        for (i, (a, _)) in self.systems.iter().enumerate() {
-            for (b, _) in &self.systems[i + 1..] {
+        let mut rest = self.configs.systems.as_slice();
+        while let [(a, _), later @ ..] = rest {
+            for (b, _) in later {
                 let data = a.access().conflicts_with(b.access());
                 if !data.is_empty() {
                     out.push((a.name().to_string(), b.name().to_string(), data));
                 }
             }
+            rest = later;
         }
         out
     }

@@ -125,10 +125,11 @@ fn greet(_: BeforeDeadline, Payload(name): Payload<String>) -> String {
 
 // ANCHOR: queue
 fn main() {
-    let mut workers: BTreeMap<&str, Box<dyn Fn(&mut Job) -> Outcome>> = BTreeMap::new();
-    workers.insert("square", square.into_boxed());
-    workers.insert("busy", always_busy.into_boxed());
-    workers.insert("greet", greet.into_boxed());
+    let workers = BTreeMap::from([
+        ("square", square.into_boxed()),
+        ("busy", always_busy.into_boxed()),
+        ("greet", greet.into_boxed()),
+    ]);
 
     let jobs = [
         ("square", "12", 10),

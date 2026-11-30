@@ -117,7 +117,7 @@ macro_rules! path_segment_via_from_str {
     ($($t:ty),*) => {$(
         impl PathSegment for $t {
             fn parse_segment(segment: &str) -> Option<Self> {
-                <$t as FromStr>::from_str(segment).ok()
+                segment.parse().ok()
             }
         }
     )*};
@@ -129,7 +129,7 @@ impl<T: PathSegment> FromPath for T {
     fn from_path(params: &[(String, String)]) -> Result<Self, String> {
         match params {
             [(name, value)] => T::parse_segment(value)
-                .ok_or(format!("cannot parse path parameter `{name}`")),
+                .ok_or_else(|| format!("cannot parse path parameter `{name}`")),
             _ => Err(format!("expected 1 path parameter, found {}", params.len())),
         }
     }
@@ -142,20 +142,19 @@ impl<T: PathSegment> FromPath for T {
 macro_rules! from_path_for_tuple {
     ($($T:ident),*) => {
         impl<$($T: PathSegment),*> FromPath for ($($T,)*) {
-            #[allow(non_snake_case, unused_assignments)]
+            #[allow(non_snake_case)]
             fn from_path(params: &[(String, String)]) -> Result<Self, String> {
-                const N: usize = <[&str]>::len(&[$(stringify!($T)),*]);
-                if params.len() != N {
+                // One binding per element: the pattern checks the length.
+                let [$($T),*] = params else {
+                    let expected = [$(stringify!($T)),*].len();
                     return Err(format!(
-                        "expected {} path parameters, found {}", N, params.len()
+                        "expected {expected} path parameters, found {}", params.len()
                     ));
-                }
-                let mut i = 0;
+                };
                 $(
-                    let (name, value) = &params[i];
+                    let (name, value) = $T;
                     let $T = $T::parse_segment(value)
-                        .ok_or(format!("cannot parse path parameter `{name}`"))?;
-                    i += 1;
+                        .ok_or_else(|| format!("cannot parse path parameter `{name}`"))?;
                 )*
                 Ok(($($T,)*))
             }
