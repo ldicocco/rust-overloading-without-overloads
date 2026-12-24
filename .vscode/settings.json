@@ -1,4 +1,4 @@
 {
   // The Cargo workspaces are deeper than rust-analyzer searches.
-  "rust-analyzer.linkedProjects": ["code/Cargo.toml", "code/ecosystem/Cargo.toml"]
+  "rust-analyzer.linkedProjects": ["code/Cargo.toml", "code/ecosystem/Cargo.toml", "code/tupled/Cargo.toml"]
 }

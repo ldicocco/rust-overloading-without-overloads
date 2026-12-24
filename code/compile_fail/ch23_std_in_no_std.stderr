@@ -1,0 +1,16 @@
+error[E0433]: cannot find module or crate `std` in this scope
+ --> compile_fail/ch23_std_in_no_std.rs:7:5
+  |
+7 |     std::cmp::max(a, b)
+  |     ^^^ use of unresolved module or unlinked crate `std`
+  |
+  = help: you might be missing a crate named `std`
+help: consider importing this module
+  |
+6 + use core::cmp;
+  |
+help: if you import `cmp`, refer to it directly
+  |
+7 -     std::cmp::max(a, b)
+7 +     cmp::max(a, b)
+  |

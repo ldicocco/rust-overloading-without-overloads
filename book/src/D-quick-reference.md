@@ -92,6 +92,7 @@ discussed at the end of Chapter 19.
 | `impl Trait for (A, B, ..)` | impl-trait-for-tuples | 20 |
 | `impl Trait<(A, B, ..)> for F` | fortuples, typle | 20 |
 | heterogeneous lists, access by type | frunk | 15, 20 |
+| handlers for your own context, and overload sets, also without `std` | `tupled` (in `code/tupled/`) | 22–24 |
 
 ## Markers in structs
 
@@ -146,6 +147,18 @@ impl<F, A> Handler<(A,)> for F where /* ... */ {}  // errors do not explain thro
    (Chapters 15, 18).
 7. "type annotations needed" (E0283): an argument type has two applicable
    extractor impls (Chapters 8, 16).
+
+## Publishing a library of traits
+
+- Generic traits, defined once; not a macro that writes traits (Chapter 22).
+- Function first, extractors second: then the compiler names the argument.
+- Seal what nobody needs to implement. New blanket impls and new required methods
+  of open traits are breaking changes (Chapter 24).
+- `#![no_std]`; boxes behind a feature `alloc`; `Arc` behind `target_has_atomic`;
+  features only add. Build for a target that has no `std` (Chapter 23).
+- `cargo package --list`, then `cargo publish --workspace --dry-run`.
+
+All decisions of the crate `tupled`, with reasons, are at the end of Chapter 24.
 
 ## Generating impls for every arity
 

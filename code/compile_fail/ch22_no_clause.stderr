@@ -1,0 +1,42 @@
+error[E0277]: `area` has no overload for the arguments `(&str,)`
+  --> compile_fail/ch22_no_clause.rs:14:5
+   |
+14 |     call!(area("a circle"));
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+   |     |
+   |     no overload of `area` takes these arguments
+   |     required by a bound introduced by this call
+   |
+help: the trait `Overload<(&str,)>` is not implemented for `area`
+  --> compile_fail/ch22_no_clause.rs:6:1
+   |
+ 6 | / overload! {
+ 7 | |     pub fn area {
+ 8 | |         (side: f64) -> f64 { side * side }
+ 9 | |         (w: f64, h: f64) -> f64 { w * h }
+10 | |     }
+11 | | }
+   | |_^
+help: `area` implements trait `Overload<Args>`
+  --> compile_fail/ch22_no_clause.rs:6:1
+   |
+ 6 | / overload! {
+ 7 | |     pub fn area {
+ 8 | |         (side: f64) -> f64 { side * side }
+ 9 | |         (w: f64, h: f64) -> f64 { w * h }
+10 | |     }
+11 | | }
+   | | ^
+   | | |
+   | |_`Overload<(f64, f64)>`
+   |   `Overload<(f64,)>`
+note: required by a bound in `Set::<S>::call`
+  --> tupled/src/set.rs:81:12
+   |
+69 | impl<S> Set<S> {
+...
+79 |     pub fn call<Args>(&self, args: Args) -> S::Output
+80 |     where
+81 |         S: Overload<Args>,
+   |            ^^^^^^^^^^^^^^ required by this bound in `Set::<S>::call`
+   = note: this error originates in the macro `call` which comes from the expansion of the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)

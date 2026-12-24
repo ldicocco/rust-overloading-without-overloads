@@ -1,0 +1,14 @@
+error[E0277]: `{closure@compile_fail/ch22_two_frameworks.rs:29:14: 29:56}` is not a handler for this framework
+  --> compile_fail/ch22_two_frameworks.rs:29:14
+   |
+29 |     register(|extractors::Name(name): extractors::Name| name);
+   |     -------- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `CtxHandler<_>` is not implemented for closure `{closure@compile_fail/ch22_two_frameworks.rs:29:14: 29:56}`
+   |     |
+   |     required by a bound introduced by this call
+   |
+   = note: every argument must implement the framework's extractor trait, the result must convert into its output type, and there can be at most twelve arguments
+note: required by a bound in `register`
+  --> compile_fail/ch22_two_frameworks.rs:26:35
+   |
+26 | pub fn register<T>(_handler: impl CtxHandler<T>) {}
+   |                                   ^^^^^^^^^^^^^ required by this bound in `register`

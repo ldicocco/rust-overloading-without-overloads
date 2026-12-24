@@ -53,6 +53,14 @@
 - [Tuples and Lists from Crates](20-tuples-and-lists-from-crates.md)
 - [The Pattern in the Wild](21-the-pattern-in-the-wild.md)
 
+# Part VII — Publishing a Library
+
+[Part VII](part-7.md)
+
+- [From Lesson to Library](22-from-lesson-to-library.md)
+- [One Crate, Four Environments](23-one-crate-four-environments.md)
+- [Ready for crates.io](24-ready-for-crates-io.md)
+
 # Appendices
 
 [Appendices](part-appendices.md)

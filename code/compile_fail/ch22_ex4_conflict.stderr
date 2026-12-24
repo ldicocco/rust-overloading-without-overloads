@@ -1,0 +1,15 @@
+error[E0119]: conflicting implementations of trait `Overload<(&str,)>` for type `count`
+  --> compile_fail/ch22_ex4_conflict.rs:6:1
+   |
+ 6 | / overload! {
+ 7 | |     pub fn count {
+ 8 | |         (text: &str) -> usize { text.chars().count() }
+ 9 | |     }
+10 | | }
+   | |_^ conflicting implementation for `count`
+11 |
+12 |   impl<I: IntoIterator> Overload<(I,)> for count {
+   |   ---------------------------------------------- first implementation here
+   |
+   = note: upstream crates may add a new impl of trait `std::iter::IntoIterator` for type `&str` in future versions
+   = note: this error originates in the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)

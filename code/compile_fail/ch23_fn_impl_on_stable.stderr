@@ -1,0 +1,51 @@
+error[E0658]: the extern "rust-call" ABI is experimental and subject to change
+  --> compile_fail/ch23_fn_impl_on_stable.rs:9:20
+   |
+ 5 | macro_rules! callable {
+...
+ 9 |             extern "rust-call" fn call_once(self, ($($arg,)*): ($($ty,)*)) -> $ret $body
+   |                    ^^^^^^^^^^^
+...
+15 | callable!(Area, |side: f64| -> f64 { side * side });
+   | --------------------------------------------------- in this macro invocation
+   |
+   = note: see issue #29625 <https://github.com/rust-lang/rust/issues/29625> for more information
+
+error[E0658]: use of unstable library feature `fn_traits`
+  --> compile_fail/ch23_fn_impl_on_stable.rs:9:13
+   |
+ 5 | macro_rules! callable {
+...
+ 9 |             extern "rust-call" fn call_once(self, ($($arg,)*): ($($ty,)*)) -> $ret $body
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+15 | callable!(Area, |side: f64| -> f64 { side * side });
+   | --------------------------------------------------- in this macro invocation
+   |
+   = note: see issue #29625 <https://github.com/rust-lang/rust/issues/29625> for more information
+
+error[E0658]: the precise format of `Fn`-family traits' type parameters is subject to change
+  --> compile_fail/ch23_fn_impl_on_stable.rs:7:14
+   |
+ 5 | macro_rules! callable {
+ 6 |     ($Set:ident, |$($arg:ident: $ty:ty),*| -> $ret:ty $body:block) => {
+ 7 |         impl FnOnce<($($ty,)*)> for $Set {
+   |              ^^^^^^^^^^^^^^^^^^
+...
+15 | callable!(Area, |side: f64| -> f64 { side * side });
+   | --------------------------------------------------- in this macro invocation
+   |
+   = note: see issue #29625 <https://github.com/rust-lang/rust/issues/29625> for more information
+
+error[E0183]: manual implementations of `FnOnce` are experimental
+  --> compile_fail/ch23_fn_impl_on_stable.rs:7:14
+   |
+ 5 | macro_rules! callable {
+ 6 |     ($Set:ident, |$($arg:ident: $ty:ty),*| -> $ret:ty $body:block) => {
+ 7 |         impl FnOnce<($($ty,)*)> for $Set {
+   |              ^^^^^^^^^^^^^^^^^^ manual implementations of `FnOnce` are experimental
+...
+15 | callable!(Area, |side: f64| -> f64 { side * side });
+   | --------------------------------------------------- in this macro invocation
+   |
+   = help: add `#![feature(unboxed_closures)]` to the crate attributes to enable

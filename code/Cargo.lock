@@ -9,6 +9,7 @@ dependencies = [
  "mini-axum",
  "mini-bevy",
  "overload-lab",
+ "tupled",
 ]
 
 [[package]]
@@ -34,4 +35,15 @@ dependencies = [
 
 [[package]]
 name = "overload-macros"
+version = "0.1.0"
+
+[[package]]
+name = "tupled"
+version = "0.1.0"
+dependencies = [
+ "tupled-macros",
+]
+
+[[package]]
+name = "tupled-macros"
 version = "0.1.0"

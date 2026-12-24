@@ -1,0 +1,15 @@
+error[E0277]: `fn(Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name) -> String {seventeen}` is not a handler for `Ctx`
+  --> compile_fail/ch22_too_many_arguments.rs:27:17
+   |
+27 |     bind::<Ctx, _, _>(seventeen);
+   |                 ^ not a handler for `Ctx`
+   |
+   = help: the trait `Function<_>` is not implemented for fn item `fn(Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name) -> String {seventeen}`
+   = note: required for `fn(Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name, Name) -> String {seventeen}` to implement `Handler<Ctx, _>`
+note: required by a bound in `bind`
+  --> tupled/src/endpoint.rs:89:8
+   |
+86 | pub const fn bind<C, H, Args>(handler: H) -> Bound<C, H, Args>
+...
+89 |     H: Handler<C, Args>,
+   |        ^^^^^^^^^^^^^^^^ required by this bound in `bind`

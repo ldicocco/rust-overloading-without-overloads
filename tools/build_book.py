@@ -39,7 +39,7 @@ DIAGRAMS = BOOK / "diagrams"
 TOOLS = ROOT / "tools"
 
 INCLUDE_RE = re.compile(r"\{\{#include\s+([^}\s]+)\s*\}\}")
-ANCHOR_RE = re.compile(r"^\s*(?://|#|--|/\*)\s*ANCHOR(_END)?:\s*([A-Za-z0-9_\-']+)")
+ANCHOR_RE = re.compile(r"^\s*(?://|#|--|/\*|<!--)\s*ANCHOR(_END)?:\s*([A-Za-z0-9_\-']+)")
 HARNESS_RE = re.compile(r"^\s*//\s*harness:")
 IMAGE_RE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE_RE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")

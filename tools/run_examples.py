@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify every program of the book *Overloading Without Overloads*.
 
-Two kinds of artifacts are checked:
+Three kinds of artifacts are checked:
 
 Rust examples (code/examples/*.rs, code/crates/*/examples/*.rs and, for the
 chapters about crates.io libraries, code/ecosystem/examples/*.rs)
@@ -11,6 +11,17 @@ chapters about crates.io libraries, code/ecosystem/examples/*.rs)
     They must compile without a single warning. The standard output of every
     `run` example is compared with the snapshot in code/output/<name>.txt, which
     the book includes. `--bless` rewrites the snapshots from the current output.
+    The examples of the crate `tupled` (code/tupled/examples/*.rs) are published
+    with it, so they carry no directive: they are all `run`, their snapshots are
+    named tupled_<name>.txt, and those that need the feature `nightly` are left
+    to code/commands/.
+
+Commands (code/commands/*.sh)
+    are shell scripts whose standard output the book shows. Line 1 says
+        # harness: command [needs=TOOLCHAIN]
+    They run in code/tupled with `sh`, must exit with code 0, and are compared
+    with code/output/<name>.txt. With `needs=nightly` the command is skipped,
+    with a notice, where rustup has no such toolchain.
 
 Rust programs that must NOT compile (code/compile_fail/*.rs)
     carry the error codes they must produce:
@@ -26,6 +37,10 @@ Rust programs that must NOT compile (code/compile_fail/*.rs)
     separated) the program may use, which are built first and passed to rustc
     with --extern. `workspace=ecosystem` takes them from the workspace
     code/ecosystem (its library and its dependencies) instead of the main one.
+    `features=alloc,macros` links the crate `tupled` built with these features
+    only (`features=none`: without any). `target=thumbv6m-none-eabi` compiles
+    for another target; the program is skipped, with a notice, where rustup has
+    not installed it. `cfg=NAME` sets a `#[cfg(NAME)]`.
     The diagnostics are compared with
     code/compile_fail/<name>.stderr (included by the book). `--bless` rewrites
     those files. `--codes-only` checks only the codes and texts. Diagnostics are
@@ -71,8 +86,11 @@ COMPILE_FAIL = RUST / "compile_fail"
 # The programs that use crates from crates.io: a workspace of its own, so that
 # the main one has no dependencies.
 ECOSYSTEM = RUST / "ecosystem"
-WORKSPACES = {"main": RUST, "ecosystem": ECOSYSTEM}
-HARNESS_RE = re.compile(r"^\s*//\s*harness:\s*(\S+)(.*)$")
+# The crate that Part VII prepares for crates.io, also a workspace of its own.
+TUPLED = RUST / "tupled"
+COMMANDS = RUST / "commands"
+WORKSPACES = {"main": RUST, "ecosystem": ECOSYSTEM, "tupled": TUPLED}
+HARNESS_RE = re.compile(r"^\s*(?://|#)\s*harness:\s*(\S+)(.*)$")
 ERROR_CODE_RE = re.compile(r"E\d{4}")
 
 
@@ -93,6 +111,7 @@ class Program:
     path: Path = Path()
     root_package: bool = False
     workspace: Path = RUST
+    snapshot: str = ""  # the name of the snapshot, if it is not `name`
 
 
 @dataclass
@@ -129,7 +148,8 @@ def package_name(crate_dir: Path) -> str:
 
 def discover_rust() -> list[Program]:
     progs: list[Program] = []
-    dirs = [(ws / "examples", package_name(ws), True, ws) for ws in WORKSPACES.values()]
+    dirs = [(ws / "examples", package_name(ws), True, ws)
+            for ws in WORKSPACES.values() if ws != TUPLED]
     crates = RUST / "crates"
     if crates.is_dir():
         for crate in sorted(crates.iterdir()):
@@ -148,6 +168,16 @@ def discover_rust() -> list[Program]:
                 print(f"warning: {src.relative_to(ROOT)} has no harness directive; skipped")
                 continue
             progs.append(Program(name, pkg, d[0], d[2], src, is_root, workspace))
+    needs_nightly = {
+        ex["name"]
+        for ex in tomllib.loads((TUPLED / "Cargo.toml").read_text())["example"]
+        if "nightly" in ex.get("required-features", [])
+    }
+    progs += [
+        Program(p.stem, "tupled", "run", {}, p, True, TUPLED, f"tupled_{p.stem}")
+        for p in sorted((TUPLED / "examples").glob("*.rs"))
+        if p.stem not in needs_nightly
+    ]
     return progs
 
 
@@ -188,16 +218,51 @@ def run_rust(prog: Program, bless: bool) -> Result:
     if res.returncode != 0:
         return Result("rust", prog.name, False,
                       f"exit code {res.returncode}\n{res.stdout[-1500:]}{res.stderr[-1500:]}", secs)
-    snap = OUTPUT / f"{prog.name}.txt"
+    return compare_output("rust", prog.snapshot or prog.name, res.stdout, bless, secs)
+
+
+def compare_output(kind: str, name: str, stdout: str, bless: bool, secs: float) -> Result:
+    snap = OUTPUT / f"{name}.txt"
     if bless:
         OUTPUT.mkdir(parents=True, exist_ok=True)
-        snap.write_text(res.stdout)
-        return Result("rust", prog.name, True, "blessed", secs)
+        snap.write_text(stdout)
+        return Result(kind, name, True, "blessed", secs)
     if not snap.exists():
-        return Result("rust", prog.name, False, f"no snapshot {snap.relative_to(ROOT)} (run with --bless)", secs)
-    if snap.read_text() != res.stdout:
-        return Result("rust", prog.name, False, diff(snap.read_text(), res.stdout), secs)
-    return Result("rust", prog.name, True, "", secs)
+        return Result(kind, name, False, f"no snapshot {snap.relative_to(ROOT)} (run with --bless)", secs)
+    if snap.read_text() != stdout:
+        return Result(kind, name, False, diff(snap.read_text(), stdout), secs)
+    return Result(kind, name, True, "", secs)
+
+
+@functools.cache
+def has_toolchain(name: str) -> bool:
+    res = subprocess.run(["rustup", "run", name, "rustc", "--version"], capture_output=True)
+    return res.returncode == 0
+
+
+@functools.cache
+def has_target(name: str) -> bool:
+    """Is the standard library (or only `core`) of a target installed?"""
+    res = subprocess.run(["rustc", "--print", "target-libdir", "--target", name],
+                         cwd=RUST, capture_output=True, text=True)
+    return res.returncode == 0 and any(Path(res.stdout.strip()).glob("libcore-*.rlib"))
+
+
+def run_command(path: Path, bless: bool) -> Result:
+    t0 = time.time()
+    d = parse_directive(path)
+    if d is None or d[0] != "command":
+        return Result("command", path.stem, False, "needs a '# harness: command' directive")
+    toolchain = d[2].get("needs")
+    if toolchain and not has_toolchain(toolchain):
+        return Result("command", path.stem, True, f"SKIPPED: no toolchain {toolchain}")
+    res = subprocess.run(["sh", "-eu", str(path)], cwd=TUPLED, capture_output=True, text=True,
+                         env=cargo_env())
+    secs = time.time() - t0
+    if res.returncode != 0:
+        return Result("command", path.stem, False,
+                      f"exit code {res.returncode}\n{res.stdout[-1500:]}{res.stderr[-1500:]}", secs)
+    return compare_output("command", path.stem, res.stdout, bless, secs)
 
 
 def diff(expected: str, actual: str) -> str:
@@ -231,16 +296,26 @@ def std_source_paths() -> tuple[str, str]:
 
 
 @functools.cache
-def workspace_libraries(workspace: Path) -> tuple[dict[str, str], list[str]]:
-    """Build the libraries of a workspace once.
+def workspace_libraries(workspace: Path, features: str | None = None,
+                        target: str | None = None) -> tuple[dict[str, str], list[str]]:
+    """Build the libraries of a workspace once, or, for a choice of features or
+    another target, those of its root package.
 
     Returns the path of the artifact (the .rlib, or the dynamic library of a
     procedural macro) of every library crate name (`mini_axum`), and the
     directories that hold them all: Cargo gives each crate its own, and rustc
     needs those of the indirect dependencies too.
     """
+    if features is None and target is None:
+        what = ["--workspace"]
+    else:
+        what = ["-p", package_name(workspace)]
+        if features is not None:
+            what += ["--no-default-features", "--features", "" if features == "none" else features]
+        if target is not None:
+            what += ["--target", target]
     res = subprocess.run(
-        ["cargo", "build", "--workspace", "--lib", "--message-format=json-render-diagnostics"],
+        ["cargo", "build", *what, "--lib", "--message-format=json-render-diagnostics"],
         cwd=workspace, capture_output=True, text=True, env=cargo_env(),
     )
     if res.returncode != 0:
@@ -303,8 +378,13 @@ def run_compile_fail(path: Path, bless: bool, codes_only: bool, show: bool = Fal
     workspace = d[2].get("workspace", "main")
     if workspace not in WORKSPACES:
         return Result("compile-fail", path.stem, False, f"unknown workspace '{workspace}'")
+    target, features = d[2].get("target"), d[2].get("features")
+    if target and not has_target(target):
+        return Result("compile-fail", path.stem, True, f"SKIPPED: target {target} is not installed")
+    if features or target:
+        workspace = "tupled"
     for name in filter(None, d[2].get("extern", "").split(",")):
-        libs, dirs = workspace_libraries(WORKSPACES[workspace])
+        libs, dirs = workspace_libraries(WORKSPACES[workspace], features, target)
         if name not in libs:
             return Result("compile-fail", path.stem, False,
                           f"extern={name}: no such library in the workspace "
@@ -315,6 +395,8 @@ def run_compile_fail(path: Path, bless: bool, codes_only: bool, show: bool = Fal
     with tempfile.TemporaryDirectory() as tmp:
         cmd = ["rustc", "--edition", edition, "--crate-type", "lib", "--emit=metadata",
                "--color", "never", "-A", "warnings", "--crate-name", path.stem,
+               *(["--target", target] if target else []),
+               *(["--cfg", d[2]["cfg"]] if "cfg" in d[2] else []),
                *externs, "-o", str(Path(tmp) / f"{path.stem}.rmeta"), str(rel)]
         res = subprocess.run(cmd, cwd=RUST, capture_output=True, text=True)
     secs = time.time() - t0
@@ -353,6 +435,7 @@ def run_tests() -> list[Result]:
     if crates.is_dir():
         pkgs += [(package_name(c), RUST) for c in sorted(crates.iterdir())
                  if (c / "Cargo.toml").exists()]
+    pkgs.append((package_name(TUPLED / "macros"), TUPLED))
     for pkg, workspace in pkgs:
         t0 = time.time()
         res = subprocess.run(["cargo", "test", "-q", "-p", pkg], cwd=workspace,
@@ -388,7 +471,7 @@ def selected(name: str, only: str | None) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", help="only artifacts whose name starts with this prefix (e.g. ch05)")
-    ap.add_argument("--rust", action="store_true", help="run the Rust examples")
+    ap.add_argument("--rust", action="store_true", help="run the Rust examples and the commands")
     ap.add_argument("--compile-fail", action="store_true", help="check the compile-fail programs")
     ap.add_argument("--tests", action="store_true", help="also run cargo test for every package")
     ap.add_argument("--bless", action="store_true", help="rewrite output and diagnostic snapshots")
@@ -402,9 +485,15 @@ def main() -> int:
 
     if a.rust or everything:
         for prog in discover_rust():
-            if not selected(prog.name, a.only):
+            if not selected(prog.snapshot or prog.name, a.only):
                 continue
             r = run_rust(prog, a.bless)
+            results.append(r)
+            report(r)
+        for path in sorted(COMMANDS.glob("*.sh")):
+            if not selected(path.stem, a.only):
+                continue
+            r = run_command(path, a.bless)
             results.append(r)
             report(r)
     if a.compile_fail or everything:

@@ -1,0 +1,4 @@
+"/users": /users has 6 characters
+"/users": healthy
+"": no path
+"": healthy

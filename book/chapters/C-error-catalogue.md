@@ -36,6 +36,12 @@ qualified syntax, `Trait::method(&value)`. In autoref specialization it means
 two tiers sit at the same number of references (Chapter 4). (Chapters 1, 4;
 `ch01_ambiguous_method`, `ch04_ambiguous_tiers`)
 
+### E0046 — not all trait items implemented
+
+**Means:** an impl lacks a required item. When the item is hidden and its type
+cannot be named, the trait is sealed: use it, and do not implement it. (Chapter
+22; `ch22_sealed`)
+
 ### E0061 — this function takes N arguments but M arguments were supplied
 
 **Means:** Rust has no arity overloading, so a call with a different number of
@@ -71,7 +77,12 @@ used in this book:
 - add a marker parameter to the trait, as axum's `FromRequest<S, M>` does
   (Chapter 8; `ch08_no_marker_overlap`);
 - give up the overlapping impl: plain generics cannot choose by bounds
-  (Chapter 4; `ch04_overlapping_bounds`, `ch04_ex4_report_is_error`).
+  (Chapter 4; `ch04_overlapping_bounds`, `ch04_ex4_report_is_error`);
+- in an overload set, give the clauses different argument types (Chapter 22;
+  `ch22_conflicting_clauses`, `ch22_ex4_conflict`).
+
+A new blanket impl in a library causes this error in programs that compiled before.
+(Chapter 24; `ch24_semver_new_impl`)
 
 Overlapping clauses of `#[overloads]` report it too, at the attribute (Chapter
 12; `ch12_overlapping_generic_clause`, `ch12_upstream_generic_clause`).
@@ -136,6 +147,11 @@ book, and its meaning depends on which bound failed:
   `ch18_many_arities`, `ch18_one_candidate`, `ch18_seventeen_arguments`,
   `ch18_on_unimplemented`, `ch18_with_do_not_recommend`,
   `ch18_ex1_find_argument`, `ch18_ex3_extract_message`)
+- **`... cannot be extracted from ...`.** The crate of Part VII names the wrong
+  argument itself, because it asks for the arguments first and for extractors
+  second. (Chapter 22; `ch22_wrong_argument`, `ch22_wrong_result`,
+  `ch22_too_many_arguments`, `ch22_no_clause`, `ch22_ex2_borrowed_argument`;
+  compare `ch22_lab_wrong_argument` and `ch22_two_frameworks`)
 - **An assertion helper pinpointing the cause.** The same error, reported for
   one part of the handler at a time: an argument, the result, the captures.
   (Chapters 14, 18; `ch14_assert_pinpoints`, `ch14_ex5_check_output`,
@@ -154,8 +170,10 @@ book, and its meaning depends on which bound failed:
   `ch08_not_clone`, `ch18_non_clone_capture`)
 - **Something that is not `Send`.** A captured or stored value (an `Rc`, a
   `PhantomData<T>` of a non-`Send` tag) or a future that holds one across an
-  `.await`. (Chapters 5, 6, 9; `ch05_closure_not_send`, `ch06_phantom_not_send`,
-  `ch09_rc_across_await`)
+  `.await`. (Chapters 5, 6, 9, 23; `ch05_closure_not_send`,
+  `ch06_phantom_not_send`, `ch09_rc_across_await`, `ch23_ex3_not_send`)
+- **Something in a `static` that is not `Sync`.** A trait object has forgotten
+  whether it is: write `dyn Trait + Sync`. (Chapter 23; `ch23_table_without_sync`)
 - **An extractor that did not opt in, or a state that cannot be extracted.**
   `Option<T>` needs `OptionalFromRequestParts`; `State<T>` needs
   `T: FromRef<S>`. (Chapter 8; `ch08_option_not_opted_in`,
@@ -207,8 +225,9 @@ different signatures in one `Vec`; a capturing closure where a function pointer
 is required; the state type inferred from one place and given another at
 `with_state`; the item of a Bevy parameter passed where the declared parameter
 type is expected (Bevy's semantic bound is missing); a `let` that tries to reuse
-the name of an overload set, which is a unit struct and cannot be shadowed by a
-binding. (Chapters 5, 8, 11, 12;
+the name of an overload set, which is a unit struct or a constant and cannot be
+shadowed by a binding; a library whose feature changes a type. (Chapters 5, 8, 11,
+12, 22, 23; `ch22_name_is_a_constant`, `ch23_feature_changes_a_type`,
 `ch05_two_fn_items`, `ch05_mixed_signatures`, `ch05_capturing_to_fn_pointer`,
 `ch08_state_inferred`, `ch11_only_inference_bound`, `ch12_shadowed_set`)
 
@@ -245,7 +264,9 @@ the list of names passed to it repeated one. (Chapter 13;
 
 **Means:** a name is not defined where it is used. In this book it is a
 placeholder of a macro that the macro did not replace, because it stood in a
-position the macro does not look at. (Chapter 20; `ch20_impl_for_tuples_handler`)
+position the macro does not look at, or a type such as `Vec` that the prelude of a
+`no_std` crate does not have. (Chapters 20, 23; `ch20_impl_for_tuples_handler`,
+`ch23_vec_in_no_std`)
 
 ### E0428 — the name is defined multiple times
 
@@ -253,12 +274,26 @@ position the macro does not look at. (Chapter 20; `ch20_impl_for_tuples_handler`
 functions called `area`. Rust has one item per name. (Chapter 1;
 `ch01_duplicate_fn`)
 
+### E0432, E0433 — unresolved import, cannot find a module or crate
+
+**Means:** a path leads nowhere. In Part VII, something exists only under a
+condition: `std` in a `no_std` crate, an item behind a Cargo feature, `Arc` on a
+processor without atomics. The note "found an item that was configured out" shows
+the condition. (Chapter 23; `ch23_std_in_no_std`, `ch23_boxed_without_alloc`,
+`ch23_arc_without_atomics`)
+
+### E0463 — can't find crate for `std`
+
+**Means:** the target has no standard library (or `rustup` has not installed it).
+Add `#![no_std]`, or `rustup target add`. (Chapter 23; `ch23_std_on_bare_metal`)
+
 ### E0525 — expected a closure that implements the `Fn` trait, but this closure only implements `FnMut` (or `FnOnce`)
 
 **Means:** the closure's captures decide which `Fn` traits it implements, and
 the bound asked for more. A closure that gives away a captured value is only
-`FnOnce`; frameworks take `FnOnce + Clone` and clone before each call. (Chapters
-5, 7; `ch05_fnmut_not_fn`, `ch07_step6_fn_once`)
+`FnOnce`; frameworks take `FnOnce + Clone` and clone before each call. The crate of
+Part VII takes `Fn`: put what changes into the context. (Chapters 5, 7, 22;
+`ch05_fnmut_not_fn`, `ch07_step6_fn_once`, `ch22_changes_a_capture`)
 
 ### E0592 — duplicate definitions with name ...
 
@@ -284,6 +319,11 @@ bound fixes the arity. (Chapter 5; `ch05_ex2_wrong_arity`)
 specialization, the macro must bring every tier trait into scope. (Chapter 4;
 `ch04_tiers_not_in_scope`)
 
+### E0603 — the module is private
+
+**Means:** a path goes through something that is not `pub`. Here it is the lock of a
+sealed trait. (Chapter 22; `ch22_sealed_by_name`)
+
 ### E0618 — expected function, found `&mut Func`
 
 **Means:** a value whose type is a generic parameter is called directly while
@@ -295,8 +335,9 @@ the callable bounds are written on another type (`for<'a> &'a mut Func`). Bevy's
 
 **Means:** the code uses a feature that is not stable in Rust 1.100. In this book:
 the parenthesized `Fn<(A, B)>` spelling of the `Fn` traits, and `impl Trait` in
-an associated type (which is why handlers box their futures). (Chapters 5, 9;
-`ch05_parenthesized_sugar`, `ch09_impl_trait_in_assoc_type`)
+an associated type (which is why handlers box their futures). With E0183, manual
+impls of the `Fn` traits. (Chapters 5, 9, 23; `ch05_parenthesized_sugar`,
+`ch09_impl_trait_in_assoc_type`, `ch23_fn_impl_on_stable`)
 
 ### E0790 — cannot call associated function on trait without specifying the corresponding `impl` type
 
@@ -364,6 +405,9 @@ the follow-set rules forbid. Match the argument as token trees instead.
 - **`all overloads of ... must have the same receiver`**, from `#[overloads]`:
   clauses of one overloaded method mix `&self`, `&mut self`, `self` or no
   receiver. (Chapter 12; `ch12_mixed_receivers`)
+- **`an overloaded method cannot return a borrow of its arguments`**, from the
+  `#[overloads]` of `tupled`: return an owned value. (Chapter 22;
+  `ch22_borrowed_output`)
 - **`MIN must not be greater than MAX`**, from `all_tuples!`: the arity range is
   empty. (Chapter 13; `ch13_bad_macro_input`)
 

@@ -1,0 +1,22 @@
+error[E0277]: `&'static str` cannot be extracted from `Line`
+  --> compile_fail/ch22_ex2_borrowed_argument.rs:19:18
+   |
+19 |     bind::<Line, _, _>(|text: &'static str| text.len());
+   |                  ^ an argument of type `&'static str` is not supported here
+   |
+   = help: the trait `FromContext<Line>` is not implemented for `&'static str`
+   = note: implement `FromContext<Line>` for `&'static str` to use it as an argument
+help: the trait `FromContext<Line>` is implemented for `Text`
+  --> compile_fail/ch22_ex2_borrowed_argument.rs:12:1
+   |
+12 | impl FromContext<Line> for Text {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: required for `(&'static str,)` to implement `FromContext<Line>`
+   = note: required for `{closure@compile_fail/ch22_ex2_borrowed_argument.rs:19:24: 19:44}` to implement `Handler<Line, (&'static str,)>`
+note: required by a bound in `bind`
+  --> tupled/src/endpoint.rs:89:8
+   |
+86 | pub const fn bind<C, H, Args>(handler: H) -> Bound<C, H, Args>
+...
+89 |     H: Handler<C, Args>,
+   |        ^^^^^^^^^^^^^^^^ required by this bound in `bind`

@@ -1,0 +1,19 @@
+error[E0525]: expected a closure that implements the `Fn` trait, but this closure only implements `FnMut`
+  --> compile_fail/ch22_changes_a_capture.rs:20:23
+   |
+20 |     bind::<Ctx, _, _>(move |Name(name): Name| {
+   |                 -     ^^^^^^^^^^^^^^^^^^^^^^^ this closure implements `FnMut`, not `Fn`
+   |                 |
+   |                 the requirement to implement `Fn` derives from here
+21 |         calls += 1;
+   |         ----- closure is `FnMut` because it mutates the variable `calls` here
+   |
+   = note: required for `{closure@compile_fail/ch22_changes_a_capture.rs:20:23: 20:46}` to implement `Function<(Name,)>`
+   = note: required for `{closure@compile_fail/ch22_changes_a_capture.rs:20:23: 20:46}` to implement `Handler<Ctx, (Name,)>`
+note: required by a bound in `bind`
+  --> tupled/src/endpoint.rs:89:8
+   |
+86 | pub const fn bind<C, H, Args>(handler: H) -> Bound<C, H, Args>
+...
+89 |     H: Handler<C, Args>,
+   |        ^^^^^^^^^^^^^^^^ required by this bound in `bind`

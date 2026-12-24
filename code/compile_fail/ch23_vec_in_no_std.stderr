@@ -1,0 +1,11 @@
+error: cannot find macro `vec` in this scope
+ --> compile_fail/ch23_vec_in_no_std.rs:7:5
+  |
+7 |     vec![1, 2, 3]
+  |     ^^^
+
+error[E0425]: cannot find type `Vec` in this scope
+ --> compile_fail/ch23_vec_in_no_std.rs:6:21
+  |
+6 | pub fn numbers() -> Vec<u32> {
+  |                     ^^^ not found in this scope

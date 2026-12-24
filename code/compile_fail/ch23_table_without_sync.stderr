@@ -1,0 +1,10 @@
+error[E0277]: `(dyn Endpoint<Ctx> + 'static)` cannot be shared between threads safely
+  --> compile_fail/ch23_table_without_sync.rs:15:19
+   |
+15 | pub static TABLE: [&dyn Endpoint<Ctx>; 1] = [&bind(ready)];
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^ `(dyn Endpoint<Ctx> + 'static)` cannot be shared between threads safely
+   |
+   = help: within `[&'static (dyn Endpoint<Ctx> + 'static); 1]`, the trait `Sync` is not implemented for `(dyn Endpoint<Ctx> + 'static)`
+   = note: required because it appears within the type `&'static (dyn Endpoint<Ctx> + 'static)`
+   = note: required because it appears within the type `[&'static (dyn Endpoint<Ctx> + 'static); 1]`
+   = note: shared static variables must have a type that implements `Sync`
