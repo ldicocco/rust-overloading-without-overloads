@@ -3,11 +3,12 @@
 
 use proc_macro::{Delimiter, Group, Ident, Span, TokenStream, TokenTree};
 
+use crate::attributes::Attribute;
 use crate::tokens::{Angles, Error, is_ident, is_punct, split_colon, split_commas};
 
 /// An inherent `impl` block.
 pub(crate) struct ImplBlock<'a> {
-    pub(crate) attributes: &'a [TokenTree],
+    pub(crate) attributes: Vec<Attribute>,
     /// Everything before the body, attributes included.
     pub(crate) header: &'a [TokenTree],
     /// The contents of `<...>` after `impl`.
@@ -21,7 +22,7 @@ pub(crate) struct ImplBlock<'a> {
 impl<'a> ImplBlock<'a> {
     pub(crate) fn parse(tokens: &'a [TokenTree]) -> Result<Self, Error> {
         let mut cursor = Cursor(tokens);
-        let attributes = cursor.attributes();
+        let attributes = Attribute::parse_all(cursor.attributes());
         cursor.next_if(|t| is_ident(t, "impl")).ok_or_else(|| {
             cursor.error("#[overloads] goes on an inherent `impl` block")
         })?;
@@ -78,6 +79,20 @@ fn trait_for(self_ty: &[TokenTree]) -> Option<&TokenTree> {
     }
 }
 
+/// Split the body of an `impl` block into the attributes at its start, such as
+/// `#![allow(..)]`, and its items.
+pub(crate) fn split_body(
+    body: &[TokenTree],
+) -> Result<(&[TokenTree], Vec<Item<'_>>), Error> {
+    let mut cursor = Cursor(body);
+    let attributes = cursor.inner_attributes();
+    let mut items = Vec::new();
+    while !cursor.0.is_empty() {
+        items.push(Item::parse(&mut cursor)?);
+    }
+    Ok((attributes, items))
+}
+
 /// One item of an `impl` block.
 pub(crate) enum Item<'a> {
     Method(Method<'a>),
@@ -86,31 +101,18 @@ pub(crate) enum Item<'a> {
 }
 
 impl<'a> Item<'a> {
-    pub(crate) fn parse_all(body: &'a [TokenTree]) -> Result<Vec<Self>, Error> {
-        let mut cursor = Cursor(body);
-        let mut items = Vec::new();
-        while !cursor.0.is_empty() {
-            items.push(Self::parse(&mut cursor)?);
-        }
-        Ok(items)
-    }
-
     fn parse(cursor: &mut Cursor<'a>) -> Result<Self, Error> {
         let start = cursor.0;
         if let Some(method) = Method::parse(cursor)? {
             return Ok(Self::Method(method));
         }
         *cursor = Cursor(start);
-        let end = match start {
-            // `#![allow(..)]`, or a macro call.
-            [_, bang, TokenTree::Group(_), ..] if is_punct(bang, '!') => 3,
-            // Other items end with `;` or a block. A constant whose value has a block
-            // in it becomes two items, which does no harm: they stay together.
-            _ => start
-                .iter()
-                .position(|t| is_punct(t, ';') || is_block(t))
-                .map_or(start.len(), |last| last + 1),
-        };
+        // Other items end with `;` or a block. A constant whose value has a block in it
+        // becomes two items, which does no harm: they stay together.
+        let end = start
+            .iter()
+            .position(|t| is_punct(t, ';') || is_block(t))
+            .map_or(start.len(), |last| last + 1);
         Ok(Self::Other(cursor.split_to(end)))
     }
 }
@@ -120,7 +122,9 @@ pub(crate) struct Method<'a> {
     /// All of its tokens, which are emitted unchanged if it is not overloaded.
     pub(crate) tokens: &'a [TokenTree],
     /// Attributes, including doc comments.
-    pub(crate) attributes: &'a [TokenTree],
+    pub(crate) attributes: Vec<Attribute>,
+    /// What its `#[cfg(..)]` attributes ask for.
+    pub(crate) conditions: Vec<TokenStream>,
     pub(crate) visibility: &'a [TokenTree],
     /// `const`, `async`, `unsafe` and `extern "C"`.
     pub(crate) qualifiers: &'a [TokenTree],
@@ -177,8 +181,10 @@ impl<'a> Method<'a> {
             return Err(Error::new("expected the body of the method", name.span()));
         };
         let (arrow_and_output, predicates) = split_where(signature);
+        let attributes = Attribute::parse_all(attributes);
         Ok(Some(Self {
             tokens: &start[..start.len() - cursor.0.len()],
+            conditions: attributes.iter().filter_map(Attribute::as_cfg).collect(),
             attributes,
             visibility,
             qualifiers,
@@ -293,6 +299,19 @@ impl<'a> Cursor<'a> {
             })
             .count();
         self.split_to(2 * count)
+    }
+
+    /// `#![...]`, any number of times.
+    fn inner_attributes(&mut self) -> &'a [TokenTree] {
+        let count = self
+            .0
+            .chunks_exact(3)
+            .take_while(|three| {
+                matches!(three, [hash, bang, TokenTree::Group(_)]
+                    if is_punct(hash, '#') && is_punct(bang, '!'))
+            })
+            .count();
+        self.split_to(3 * count)
     }
 
     /// `pub`, `pub(crate)`, ... or nothing.

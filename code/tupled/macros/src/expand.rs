@@ -12,12 +12,13 @@
 //!
 //! The trait and the method have the visibility of the clauses.
 
-use proc_macro::{Delimiter, Group, Literal, Span, TokenStream, TokenTree};
+use proc_macro::{Delimiter, Group, Span, TokenStream, TokenTree};
 
-use crate::parse::{ImplBlock, Item, Method, plain_name};
+use crate::attributes::{Attribute, first_of};
+use crate::parse::{ImplBlock, Item, Method, plain_name, split_body};
 use crate::tokens::{
     Error, angle, brace, code, comma_list, is_ident, is_punct, leaves, located_at,
-    paren, split_commas, stream,
+    paren, split_commas, stream, ungrouped,
 };
 
 /// The expansion of `#[overloads]`.
@@ -32,10 +33,22 @@ pub(crate) fn overloads(
     let block = ImplBlock::parse(&item)?;
     let type_name = block.type_name()?;
     let body = Vec::from_iter(block.body.stream());
-    let items = Item::parse_all(&body)?;
+    let (inner_attributes, items) = split_body(&body)?;
+    // Lint levels of the block are for its clauses too, which end up outside of it.
+    let inner = Attribute::parse_all(inner_attributes);
+    let lints: Vec<&Attribute> = block
+        .attributes
+        .iter()
+        .chain(&inner)
+        .filter(|attribute| {
+            ["allow", "warn", "deny", "forbid"]
+                .iter()
+                .any(|level| attribute.is(level))
+        })
+        .collect();
 
     let mut traits = TokenStream::new();
-    let mut methods = TokenStream::new();
+    let mut methods = stream(inner_attributes);
     for item in &items {
         let method = match item {
             Item::Method(method) => method,
@@ -61,6 +74,7 @@ pub(crate) fn overloads(
                 clauses.iter().try_for_each(|clause| check(clause, first))?;
                 let set = OverloadSet {
                     block: &block,
+                    lints: &lints,
                     first,
                     clauses: &clauses,
                     trait_name: format!(
@@ -165,6 +179,7 @@ fn check(clause: &Method<'_>, first: &Method<'_>) -> Result<(), Error> {
 /// An overloaded method.
 struct OverloadSet<'a> {
     block: &'a ImplBlock<'a>,
+    lints: &'a [&'a Attribute],
     first: &'a Method<'a>,
     clauses: &'a [&'a Method<'a>],
     trait_name: String,
@@ -223,18 +238,19 @@ impl OverloadSet<'_> {
         let predicates =
             split_commas(self.block.predicates).chain(split_commas(clause.predicates));
 
-        let lints = attributes(self.block.attributes, |name| {
-            matches!(name, "allow" | "warn" | "deny" | "forbid")
-        });
-        let cfg = attributes(clause.attributes, |name| name == "cfg");
-        let others_of_clause = attributes(clause.attributes, |name| {
-            !matches!(name, "cfg" | "doc" | "must_use")
-        });
+        let (cfg, others_of_clause): (Vec<_>, Vec<_>) = clause
+            .attributes
+            .iter()
+            .filter(|attribute| !attribute.is("doc") && !attribute.is("must_use"))
+            .partition(|attribute| attribute.is("cfg"));
         let body = TokenStream::from_iter([
             code("type Output ="),
             output.clone(),
             code(";"),
-            others_of_clause.map(stream).collect(),
+            others_of_clause
+                .into_iter()
+                .map(Attribute::to_tokens)
+                .collect(),
             code("fn __call"),
             parameters(
                 clause.receiver.as_deref(),
@@ -245,7 +261,10 @@ impl OverloadSet<'_> {
             clause.body.clone().into(),
         ]);
         TokenStream::from_iter([
-            cfg.chain(lints).map(stream).collect(),
+            cfg.into_iter()
+                .chain(self.lints.iter().copied())
+                .map(Attribute::to_tokens)
+                .collect(),
             at_name(code("impl")),
             angle(comma_list(lifetimes.into_iter().chain(others))),
             at_name(code(&self.trait_name)),
@@ -263,21 +282,19 @@ impl OverloadSet<'_> {
     /// The method that the user sees and calls.
     fn method(&self) -> TokenStream {
         let receiver = self.first.plain_receiver();
-        let of_all = |wanted: &'static str| {
-            self.clauses
+        // One of these on any clause is for the method, as long as the clause exists.
+        let of_any_clause = |name| {
+            let lists = self
+                .clauses
                 .iter()
-                .find_map(|clause| {
-                    attributes(clause.attributes, |name| name == wanted).next()
-                })
-                .map(stream)
+                .map(|clause| (&clause.attributes[..], &clause.conditions[..]));
+            first_of(name, lists)
         };
         let clause_call = format!("<Self as {}<__Args>>", self.trait_name);
         TokenStream::from_iter([
             self.documentation(),
-            ["must_use", "track_caller"]
-                .into_iter()
-                .filter_map(of_all)
-                .collect(),
+            of_any_clause("must_use"),
+            of_any_clause("track_caller"),
             stream(self.first.visibility),
             code("fn"),
             TokenTree::from(self.first.name.clone()).into(),
@@ -298,17 +315,20 @@ impl OverloadSet<'_> {
         ])
     }
 
-    /// The documentation of all clauses, each under its signature.
+    /// The documentation of the clauses that exist, each under its signature.
     fn documentation(&self) -> TokenStream {
-        let introduction =
-            doc_line(" Overloaded: takes the arguments of one clause as a tuple.");
+        let introduction = Attribute::doc(
+            " Overloaded: takes the arguments of one clause as a tuple.",
+        );
         let clauses = self.clauses.iter().flat_map(|clause| {
-            let documentation = attributes(clause.attributes, |name| name == "doc");
-            [doc_line(""), doc_line(&heading(clause)), doc_line("")]
-                .into_iter()
-                .chain(documentation.map(stream))
+            let heading = ["", &heading(clause), ""].map(Attribute::doc);
+            heading
+                .iter()
+                .chain(clause.attributes.iter().filter(|a| a.is("doc")))
+                .map(|line| line.to_tokens_if(&clause.conditions))
+                .collect::<TokenStream>()
         });
-        std::iter::once(introduction).chain(clauses).collect()
+        TokenStream::from_iter([introduction.to_tokens(), clauses.collect()])
     }
 }
 
@@ -330,31 +350,6 @@ fn heading(clause: &Method<'_>) -> String {
     format!(" **`{}({}){output}`**", clause.name, arguments.join(", "))
 }
 
-/// `#[doc = "text"]`
-fn doc_line(text: &str) -> TokenStream {
-    let documentation = TokenStream::from_iter([
-        code("doc ="),
-        TokenTree::from(Literal::string(text)).into(),
-    ]);
-    let brackets = TokenTree::from(Group::new(Delimiter::Bracket, documentation));
-    TokenStream::from_iter([code("#"), brackets.into()])
-}
-
-/// The attributes of a list, each `#` and `[...]`, whose names are `wanted`.
-fn attributes(
-    list: &[TokenTree],
-    wanted: impl Fn(&str) -> bool,
-) -> impl Iterator<Item = &[TokenTree]> {
-    list.chunks_exact(2).filter(move |attribute| {
-        let name = match attribute {
-            // The name is in a group of its own in a `$meta:meta` of a macro.
-            [_, TokenTree::Group(group)] => leaves(group.stream()).into_iter().next(),
-            _ => None,
-        };
-        name.is_some_and(|name| wanted(&name.to_string()))
-    })
-}
-
 /// The tokens in backquotes for a message, or `none`.
 fn describe(tokens: TokenStream) -> String {
     let text = compact(tokens);
@@ -365,23 +360,17 @@ fn describe(tokens: TokenStream) -> String {
     }
 }
 
-/// The tokens without spaces, except between two words: `mut self`. The groups
-/// without delimiters around the fragments of a macro do not show.
+/// The tokens without spaces, except between two words: `mut self`.
 fn compact(tokens: TokenStream) -> String {
     let mut text = String::new();
     let mut after_word = false;
-    for token in tokens {
+    for token in ungrouped(tokens) {
         let word = matches!(token, TokenTree::Ident(_));
         if after_word && word {
             text.push(' ');
         }
+        text.push_str(&token.to_string());
         after_word = word;
-        match token {
-            TokenTree::Group(group) if group.delimiter() == Delimiter::None => {
-                text.push_str(&compact(group.stream()));
-            }
-            token => text.push_str(&token.to_string()),
-        }
     }
     text
 }

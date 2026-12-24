@@ -6,6 +6,7 @@
 //! The macro is written with the compiler's own `proc_macro` crate only, so it adds
 //! no dependencies to a build.
 
+mod attributes;
 mod expand;
 mod parse;
 mod tokens;
@@ -54,13 +55,13 @@ use proc_macro::TokenStream;
 /// ```
 ///
 /// A method whose name appears once is left alone. An overloaded method is
-/// documented with the documentation of all its clauses, those that a `#[cfg(..)]`
-/// removes included.
+/// documented with the documentation of all its clauses.
 ///
-/// Attributes go where they have an effect. `#[cfg(..)]` works on a clause.
-/// `#[must_use]` and `#[track_caller]` on one clause apply to the method, and so to
-/// all of them. `#[allow(..)]`, `#[warn(..)]` and `#[deny(..)]` work on a clause and
-/// on the whole block, `#[expect(..)]` only on a clause.
+/// Attributes go where they have an effect, also those inside of a
+/// `#[cfg_attr(..)]`. `#[cfg(..)]` works on a clause, and removes its documentation
+/// with it. `#[must_use]` and `#[track_caller]` on one clause apply to the method, and
+/// so to all of them. `#[allow(..)]`, `#[warn(..)]` and `#[deny(..)]` work on a clause
+/// and on the whole block, `#[expect(..)]` only on a clause.
 ///
 /// # Limitations
 ///

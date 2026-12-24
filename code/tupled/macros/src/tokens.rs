@@ -94,6 +94,20 @@ pub(crate) fn leaves(tokens: TokenStream) -> Vec<TokenTree> {
         .collect()
 }
 
+/// The tokens without the invisible groups around the fragments of a `macro_rules!`
+/// macro, such as `$meta:meta`.
+pub(crate) fn ungrouped(tokens: TokenStream) -> Vec<TokenTree> {
+    tokens
+        .into_iter()
+        .flat_map(|token| match token {
+            TokenTree::Group(group) if group.delimiter() == Delimiter::None => {
+                ungrouped(group.stream())
+            }
+            token => vec![token],
+        })
+        .collect()
+}
+
 pub(crate) fn is_punct(token: &TokenTree, c: char) -> bool {
     matches!(token, TokenTree::Punct(p) if p.as_char() == c)
 }

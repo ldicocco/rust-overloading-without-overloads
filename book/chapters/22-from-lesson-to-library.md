@@ -56,7 +56,7 @@ functions of your own. They belong together because they are one idea seen from
 two sides: in both, a tuple of argument types selects an impl. A user of one
 half pays almost nothing for the other: a trait that you do not use generates no
 code. The alternative, two crates, would have been defensible too. We preferred
-one name to remember and one version to keep track of, for about a thousand
+one name to remember and one version to keep track of, for about twelve hundred
 lines of code.
 
 **Decision 2: leave out the router, the ready-made extractors and the helper
@@ -175,7 +175,7 @@ add 2    -> an argument is missing
 add 2 x  -> bad argument: x
 roll     -> rolling a die with 6 sides
 roll 20  -> rolling a die with 20 sides
-version  -> 0.1.0
+version  -> 0.1.1
 dance    -> unknown command
 ```
 
@@ -536,6 +536,16 @@ Here are the two halves in the crate. `Function` is in
 /// assert_eq!(apply(str::len, ("four",)), 4);
 /// ```
 ///
+/// Functions with the same arguments and the same result have a common type,
+/// `dyn Function`:
+///
+/// ```
+/// use tupled::Function;
+///
+/// let steps: [&dyn Function<(u8,), Output = u8>; 2] = [&|n| n + 1, &u8::reverse_bits];
+/// assert_eq!(steps.iter().fold(0, |n, step| step.call_with((n,))), 128);
+/// ```
+///
 /// This trait is sealed: other crates can use it and cannot implement it.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a function that `tupled` can call",
@@ -551,7 +561,7 @@ pub trait Function<Args> {
     fn call_with(&self, args: Args) -> Self::Output;
 
     #[doc(hidden)]
-    fn __seal() -> private::Seal;
+    fn __seal(&self) -> private::Seal;
 }
 ```
 
@@ -576,7 +586,7 @@ macro_rules! arity {
                 self($($A),*)
             }
 
-            fn __seal() -> private::Seal {
+            fn __seal(&self) -> private::Seal {
                 private::Seal
             }
         }
@@ -645,7 +655,7 @@ pub trait Handler<C: Context, Args> {
     fn handle(&self, ctx: &mut C) -> C::Output;
 
     #[doc(hidden)]
-    fn __seal() -> private::Seal;
+    fn __seal(&self) -> private::Seal;
 }
 
 impl<C, Args, F> Handler<C, Args> for F
@@ -663,7 +673,7 @@ where
         }
     }
 
-    fn __seal() -> private::Seal {
+    fn __seal(&self) -> private::Seal {
         private::Seal
     }
 }
@@ -1156,7 +1166,7 @@ mod private {
 }
 ```
 
-and the traits have a hidden method `__seal() -> private::Seal`. A user who
+and the traits have a hidden method `__seal(&self) -> private::Seal`. A user who
 tries to implement `Function` meets this (`code/compile_fail/ch22_sealed.rs`):
 
 ```rust
@@ -1177,7 +1187,7 @@ error[E0046]: not all trait items implemented, missing: `__seal`
 8 | impl Function<()> for Mine {
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `__seal` in implementation
   |
-  = help: implement the missing item: `fn __seal() -> tupled::private::Seal { todo!() }`
+  = help: implement the missing item: `fn __seal(&self) -> tupled::private::Seal { todo!() }`
 ```
 
 The help is generous and suggests a line to add. A user who follows it learns the
@@ -1185,12 +1195,12 @@ rest, as the next program does (`code/compile_fail/ch22_sealed_by_name.rs`):
 
 ```text
 error[E0603]: module `private` is private
-  --> compile_fail/ch22_sealed_by_name.rs:13:28
+  --> compile_fail/ch22_sealed_by_name.rs:13:33
    |
-13 |     fn __seal() -> tupled::private::Seal {
-   |                            ^^^^^^^  ---- struct `Seal` is not publicly re-exported
-   |                            |
-   |                            private module
+13 |     fn __seal(&self) -> tupled::private::Seal {
+   |                                 ^^^^^^^  ---- struct `Seal` is not publicly re-exported
+   |                                 |
+   |                                 private module
    |
 note: the module `private` is defined here
   --> tupled/src/lib.rs:34:1
@@ -1202,6 +1212,18 @@ note: the module `private` is defined here
 "The module `private` is private." The documentation of both traits says that
 they are sealed, and what to use instead, so that nobody has to find out this
 way.
+
+The method never uses its `&self`. In version 0.1.0 it had none, and that cost
+something that we had not noticed. A function without a receiver cannot be called
+through a trait object, so a trait that has one is not *dyn compatible*
+(Chapter 2), and `dyn Function<(u8,), Output = u8>` was an error. Yet it is a
+useful type: a table of functions that all take a `u8` needs neither a context nor
+`bind`. The usual advice is to add `where Self: Sized` to such a method, which takes
+it out of the trait object. Here that would break the seal. Current compilers let an
+impl for a type *without* a size leave out the methods that ask for one, and so
+`impl Function<()> for Mine` would compile if `Mine` contained a `[u8]`. With a
+receiver, the method belongs to every impl and to every trait object. The seal holds,
+and `dyn` works.
 
 ## Async, without async
 
@@ -1744,6 +1766,21 @@ The same check covers `impl Trait` in arguments and results. A `where` clause on
 the impl block, `#[cfg(..)]` on a clause, `#[must_use]` and `#[track_caller]` now
 work, and the documentation of all clauses is collected on the one method that the
 user sees.
+
+Attributes with conditions are harder than they look. When an attribute macro runs,
+the `#[cfg(..)]` and `#[cfg_attr(..)]` *inside* its item have not been decided yet.
+They are tokens like all others, and the macro cannot ask whether `unix` holds. In
+version 0.1.0, a `#[must_use]` on a clause went to the generated method even if a
+`#[cfg(..)]` removed the clause, and one inside of a `#[cfg_attr(..)]` was not found
+at all. The macro cannot decide a condition, but it can pass it on. A clause with
+`#[cfg(unix)]` and `#[must_use]` now gives the method a
+`#[cfg_attr(all(unix), must_use)]`, and the compiler decides later, as it would have
+done without us. The documentation of a clause takes the same way.
+
+This has a trap of its own. An attribute that the macro builds anew needs the position
+of the original, down to the `#`. Otherwise the compiler takes it for code of the
+macro, and many lints are silent about such code. A `#[deprecated]` on a clause, for
+example, has no effect, and the user would never hear of it.
 
 What did not change is that `shape.scale((3.0,))` takes a tuple. Without
 `call!`, the tuple shows. Chapter 12 explained why: a method is one item with

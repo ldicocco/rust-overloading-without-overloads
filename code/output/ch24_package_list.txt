@@ -5,6 +5,7 @@ Cargo.toml.orig
 LICENSE-APACHE
 LICENSE-MIT
 README.md
+src/attributes.rs
 src/expand.rs
 src/lib.rs
 src/parse.rs

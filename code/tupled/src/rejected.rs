@@ -39,6 +39,17 @@ pub struct NotAnExtractor;
 ///     fn call_with(&self, _: ()) {}
 /// }
 /// ```
+///
+/// Also for a type without a size, which could leave out a method that asks for
+/// `Self: Sized`:
+///
+/// ```compile_fail,E0046
+/// struct Mine([u8]);
+/// impl tupled::Function<()> for Mine {
+///     type Output = ();
+///     fn call_with(&self, _: ()) {}
+/// }
+/// ```
 pub struct Sealed;
 
 /// No clause for these arguments. The set needs two clauses: with only one, the
@@ -110,3 +121,63 @@ pub struct MixedVisibility;
 /// ```
 #[cfg(feature = "macros")]
 pub struct HiddenTrait;
+
+/// A result that must be used, from a clause with a condition that holds.
+///
+/// ```compile_fail
+/// #![deny(unused_must_use)]
+/// struct Queue;
+/// #[tupled::overloads]
+/// impl Queue {
+///     #[cfg_attr(all(), must_use = "it left the queue")]
+///     fn pop(&self) -> u8 { 1 }
+///     fn pop(&self, _count: u8) -> u8 { 2 }
+/// }
+/// Queue.pop((1,));
+/// ```
+///
+/// With a condition that does not hold, or on a clause that is not there, the
+/// attribute is not there either:
+///
+/// ```
+/// #![deny(unused_must_use)]
+/// struct Queue;
+/// #[tupled::overloads]
+/// impl Queue {
+///     #[cfg_attr(any(), must_use)]
+///     fn pop(&self) -> u8 { 1 }
+///     #[cfg(any())]
+///     #[must_use]
+///     fn pop(&self, _all: Missing) -> u8 { 3 }
+///     fn pop(&self, _count: u8) -> u8 { 2 }
+/// }
+/// Queue.pop((1,));
+/// ```
+#[cfg(feature = "macros")]
+pub struct ConditionalMustUse;
+
+/// An attribute without an effect is reported, as on any other method. A clause cannot
+/// be deprecated on its own:
+///
+/// ```compile_fail
+/// struct Queue;
+/// #[tupled::overloads]
+/// impl Queue {
+///     #[deprecated]
+///     fn pop(&self) {}
+///     fn pop(&self, _count: u8) {}
+/// }
+/// ```
+///
+/// Without the attribute, the program compiles:
+///
+/// ```
+/// struct Queue;
+/// #[tupled::overloads]
+/// impl Queue {
+///     fn pop(&self) {}
+///     fn pop(&self, _count: u8) {}
+/// }
+/// ```
+#[cfg(feature = "macros")]
+pub struct UselessAttribute;

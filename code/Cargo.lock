@@ -39,11 +39,11 @@ version = "0.1.0"
 
 [[package]]
 name = "tupled"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "tupled-macros",
 ]
 
 [[package]]
 name = "tupled-macros"
-version = "0.1.0"
+version = "0.1.1"
