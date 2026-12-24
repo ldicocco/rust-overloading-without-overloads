@@ -6,9 +6,12 @@
 # - compile_fail/   programs that must be rejected, compiled on their own by
 #                   tools/run_examples.py (some link the libraries above)
 #
-# Everything here uses the standard library only: no crates.io dependencies. The
-# examples that compare published crates (Part VI) are in a workspace of their
-# own, ecosystem/.
+# - commands/       shell commands whose output the book shows
+#
+# Everything here uses the standard library only: no crates.io dependencies. Two
+# more workspaces are not members of this one: ecosystem/, the examples that
+# compare published crates (Part VI), and tupled/, the crate that Part VII
+# prepares for crates.io.
 [package]
 name = "book-examples"
 version.workspace = true
@@ -21,9 +24,13 @@ publish.workspace = true
 mini-axum = { path = "crates/mini-axum" }
 mini-bevy = { path = "crates/mini-bevy" }
 overload-lab = { path = "crates/overload-lab" }
+tupled = { path = "tupled" }
 
 [workspace]
 members = ["crates/*"]
+# Workspaces of their own: the examples that need crates.io, and the crate that
+# Part VII prepares for publication.
+exclude = ["ecosystem", "tupled"]
 resolver = "3"
 
 # Shared by every package of the workspace. `rust-version` is the oldest

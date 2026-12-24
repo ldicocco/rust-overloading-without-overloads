@@ -1,0 +1,12 @@
+error[E0308]: mismatched types
+  --> compile_fail/ch23_feature_changes_a_type.rs:20:5
+   |
+19 | pub fn caller() -> u64 {
+   |                    --- expected `u64` because of return type
+20 |     library::first()
+   |     ^^^^^^^^^^^^^^^^ expected `u64`, found `u16`
+   |
+help: you can convert a `u16` to a `u64`
+   |
+20 |     library::first().into()
+   |                     +++++++

@@ -1,0 +1,47 @@
+error[E0277]: `Rc<Vec<&str>>` cannot be sent between threads safely
+   --> compile_fail/ch23_ex3_not_send.rs:14:11
+    |
+ 14 |     boxed(move || names.len())
+    |     ----- -------^^^^^^^^^^^^
+    |     |     |
+    |     |     `Rc<Vec<&str>>` cannot be sent between threads safely
+    |     |     within this `{closure@compile_fail/ch23_ex3_not_send.rs:14:11: 14:18}`
+    |     required by a bound introduced by this call
+    |
+    = help: within `{closure@compile_fail/ch23_ex3_not_send.rs:14:11: 14:18}`, the trait `Send` is not implemented for `Rc<Vec<&str>>`
+note: required because `names` is used within this closure
+   --> compile_fail/ch23_ex3_not_send.rs:14:19
+    |
+ 14 |     boxed(move || names.len())
+    |                   ^^^^^
+note: required by a bound in `boxed`
+   --> tupled/src/endpoint.rs:185:27
+    |
+182 | pub fn boxed<C, H, Args>(handler: H) -> BoxEndpoint<C>
+...
+185 |     H: Handler<C, Args> + Send + Sync + 'static,
+    |                           ^^^^ required by this bound in `boxed`
+
+error[E0277]: `Rc<Vec<&str>>` cannot be shared between threads safely
+   --> compile_fail/ch23_ex3_not_send.rs:14:11
+    |
+ 14 |     boxed(move || names.len())
+    |     ----- -------^^^^^^^^^^^^
+    |     |     |
+    |     |     `Rc<Vec<&str>>` cannot be shared between threads safely
+    |     |     within this `{closure@compile_fail/ch23_ex3_not_send.rs:14:11: 14:18}`
+    |     required by a bound introduced by this call
+    |
+    = help: within `{closure@compile_fail/ch23_ex3_not_send.rs:14:11: 14:18}`, the trait `Sync` is not implemented for `Rc<Vec<&str>>`
+note: required because `names` is used within this closure
+   --> compile_fail/ch23_ex3_not_send.rs:14:19
+    |
+ 14 |     boxed(move || names.len())
+    |                   ^^^^^
+note: required by a bound in `boxed`
+   --> tupled/src/endpoint.rs:185:34
+    |
+182 | pub fn boxed<C, H, Args>(handler: H) -> BoxEndpoint<C>
+...
+185 |     H: Handler<C, Args> + Send + Sync + 'static,
+    |                                  ^^^^ required by this bound in `boxed`

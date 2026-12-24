@@ -1,0 +1,12 @@
+# Not published: a firmware-like user of `tupled` without alloc. Building it for a
+# target that has no standard library proves that the crate needs none.
+[package]
+name = "bare-metal"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+tupled = { path = "..", default-features = false }

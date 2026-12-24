@@ -1,0 +1,8 @@
+error[E0119]: conflicting implementations of trait `FromContext<Line>` for type `Option<u32>`
+  --> compile_fail/ch24_semver_new_impl.rs:38:5
+   |
+15 |     impl<C: Context, T: FromContext<C>> FromContext<C> for Option<T> {
+   |     ---------------------------------------------------------------- first implementation here
+...
+38 |     impl FromContext<Line> for Option<u32> {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation for `Option<u32>`

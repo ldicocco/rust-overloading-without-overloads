@@ -112,6 +112,23 @@ The book describes these versions; the documentation links are pinned to them.
   <https://docs.rs/dptree/0.5.1/dptree/>, rmcp 3.17.0
   <https://docs.rs/rmcp/3.17.0/rmcp/>
 
+## Publishing
+
+- *The Cargo Book*, the pages behind Part VII: publishing on crates.io
+  <https://doc.rust-lang.org/cargo/reference/publishing.html>, the manifest
+  <https://doc.rust-lang.org/cargo/reference/manifest.html>, features
+  <https://doc.rust-lang.org/cargo/reference/features.html>, and SemVer
+  compatibility, a list of breaking changes with examples
+  <https://doc.rust-lang.org/cargo/reference/semver.html>
+- *Rust API Guidelines*, a checklist for public interfaces:
+  <https://rust-lang.github.io/api-guidelines/checklist.html>
+- The policies of crates.io (names, deletion): <https://crates.io/policies>, and its
+  page about trusted publishing: <https://crates.io/docs/trusted-publishing>
+- docs.rs, how it builds documentation: <https://docs.rs/about/builds>
+- *Keep a Changelog*: <https://keepachangelog.com/en/1.1.0/>
+- Rust 1.101.0, whose list of news Chapter 23 goes through:
+  <https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/>
+
 ## Articles
 
 - David Tolnay, *Autoref-based stable specialization*, the case study that

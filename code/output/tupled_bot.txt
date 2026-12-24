@@ -1,0 +1,7 @@
+hello    -> hello, ada
+add 2 3  -> 5
+add 2    -> an argument is missing
+add 2 x  -> bad argument: x
+roll     -> rolling a die with 6 sides
+roll 20  -> rolling a die with 20 sides
+version  -> 0.1.0

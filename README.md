@@ -20,9 +20,11 @@ miniature but faithful versions of both frameworks, turns the pattern into
 reusable tools (named overload sets, a framework generator, procedural macros,
 curried handlers with no limit on the number of arguments), and only then
 explains why it works: traits as a logic program, tags as proofs, and how Bevy
-turns function signatures into a schedule. The last part compares all of it with
+turns function signatures into a schedule. Then it compares all of it with
 the crates that exist: for overloading, builders, specialization, tuples and
-heterogeneous lists, and five more libraries that accept any function.
+heterogeneous lists, and five more libraries that accept any function. The last
+part turns the lessons into a crate of its own, `tupled`, for stable Rust and
+`no_std`, and prepares it for crates.io, with a reason for every decision.
 
 Every program in the book is a file in [`code/`](code/), compiled with a pinned
 **Rust 1.100.1** (edition 2024). Programs that the book says compile are run, and
@@ -95,6 +97,14 @@ versions in [`code/ecosystem/Cargo.toml`](code/ecosystem/Cargo.toml).
 | 20 | [Tuples and Lists from Crates](book/chapters/20-tuples-and-lists-from-crates.md) |
 | 21 | [The Pattern in the Wild](book/chapters/21-the-pattern-in-the-wild.md) |
 
+**Part VII — Publishing a Library**
+
+| | Chapter |
+|---|---|
+| 22 | [From Lesson to Library](book/chapters/22-from-lesson-to-library.md) |
+| 23 | [One Crate, Four Environments](book/chapters/23-one-crate-four-environments.md) |
+| 24 | [Ready for crates.io](book/chapters/24-ready-for-crates-io.md) |
+
 **Appendices**
 
 | | Chapter |
@@ -109,8 +119,9 @@ versions in [`code/ecosystem/Cargo.toml`](code/ecosystem/Cargo.toml).
 
 ## The libraries
 
-The book builds four small libraries and uses them in its examples. They have
-no dependencies outside the standard library.
+The book builds four small libraries and uses them in its examples, and a fifth
+one, `tupled`, to be published. They have no dependencies outside the standard
+library.
 
 | Crate | What it is |
 |---|---|
@@ -118,6 +129,7 @@ no dependencies outside the standard library.
 | [`mini-bevy`](code/crates/mini-bevy/) | Bevy's ECS in miniature: `SystemParam` with its generic associated type, `Res`/`ResMut`/`Local`, `Query`, function systems with Bevy's markers and double higher-ranked bound, `IntoSystem`, `pipe`, schedules with run conditions and parallel batches |
 | [`overload-lab`](code/crates/overload-lab/) | named overload sets (`overload!`, `ov!`) and `extractor_framework!`, which generates the whole handler mechanism for any context type |
 | [`overload-macros`](code/crates/overload-macros/) | `all_tuples!`, `all_tuples_split!` and the `#[overloads]` attribute, procedural macros written without `syn` or `quote` |
+| [`tupled`](code/tupled/) | the crate of Part VII: handlers for any context and overload sets, `no_std`, with or without `alloc`; ready for crates.io, not published yet |
 
 ## Running the code
 
@@ -139,6 +151,15 @@ a separate workspace; the rest of the book builds without a network connection:
 ```sh
 cd code/ecosystem
 cargo run --example ch21_two_axums
+```
+
+The crate of Part VII is in a workspace of its own too. `check.sh` builds and tests it
+in every configuration that its README promises:
+
+```sh
+cd code/tupled
+cargo run --example bot
+./check.sh
 ```
 
 To verify everything the book shows (every example and its output, every program
@@ -165,7 +186,9 @@ code/
   output/         snapshots of the examples' output, included in the book
   compile_fail/   programs that must be rejected, with their diagnostics (.stderr)
   crates/         mini-axum, mini-bevy, overload-lab, overload-macros
+  commands/       shell commands whose output the book shows
   ecosystem/      a second workspace, with crates.io dependencies (Part VI)
+  tupled/         a third workspace: the crate of Part VII, with check.sh
   rust-toolchain.toml, Cargo.toml, rustfmt.toml
 tools/
   build_book.py   check / md / diagrams / pdf / readme / all

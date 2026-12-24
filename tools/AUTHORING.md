@@ -109,6 +109,9 @@ code/crates/*                       the libraries (mini-axum, mini-bevy,
                                     overload-lab, overload-macros)
 code/ecosystem/                     a second workspace, with crates.io
                                     dependencies: the examples of Part VI
+code/tupled/                        a third workspace: the crate of Part VII,
+                                    with check.sh
+code/commands/chNN_*.sh             commands whose output the book shows
 ```
 
 `book/chapters/` (Markdown only), the book PDF, the `.txt` and `.stderr`
@@ -321,6 +324,24 @@ file**:
   blessing them. Then check the statements about its source in the text.
 - Outputs go to `code/output/` and compile-fail programs to `code/compile_fail/`,
   like all others.
+
+### The crate of Part VII
+
+- `code/tupled/` is a crate to be published, and not frozen. Its rules are in its
+  `CONTRIBUTING.md`: no `unsafe`, nothing from `std`, features only add, Rust 1.85.
+  Run `./check.sh` after a change; its steps are independent and can run at the same
+  time, each with its own `CARGO_TARGET_DIR`.
+- Chapters 22 to 24 quote its source through `ANCHOR` regions, and diagnostics point at
+  its line numbers: run the harness with `--only ch22`, `ch23`, `ch24` and `tupled`.
+- Every decision about the crate is numbered in the text, `**Decision N: ...**`, with
+  its reason and the alternative, and listed at the end of Chapter 24. Update both.
+- Its examples carry no harness directive, because they are published. They are always
+  run, and their snapshots are `code/output/tupled_<name>.txt`.
+- Compile-fail programs can say `features=none` (or a list) and
+  `target=thumbv6m-none-eabi`; both link the crate `tupled` built that way. `cfg=NAME`
+  sets a `#[cfg(NAME)]`.
+- `code/commands/chNN_<slug>.sh` starts with `# harness: command [needs=nightly]`, runs
+  in `code/tupled/`, and its output goes to `code/output/`.
 
 ### Running the harness while other people work
 

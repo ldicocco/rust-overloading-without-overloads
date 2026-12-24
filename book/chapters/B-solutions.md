@@ -4153,3 +4153,440 @@ is unknown, and coherence decides on the headers (Chapter 6). The bound
 the first impl is for `NativeFunc<(A,), R, false>`, the second for
 `NativeFunc<(A,), R, true>`, and the bound that did not help coherence now does its
 real job: it leaves one candidate for inference.
+
+## Chapter 22 · From Lesson to Library
+
+### Exercise 1
+
+`code/examples/ch22_ex1_two_outputs.rs`:
+
+```rust
+/// The same request, answered with a text.
+struct Page<'a>(&'a Request);
+impl Context for Page<'_> {
+    type Output = String;
+}
+
+/// The same request, answered with a decision.
+struct Check<'a>(&'a Request);
+impl Context for Check<'_> {
+    type Output = bool;
+}
+
+/// What the two contexts have in common.
+trait HasRequest {
+    fn request(&self) -> &Request;
+}
+impl HasRequest for Page<'_> {
+    fn request(&self) -> &Request {
+        self.0
+    }
+}
+impl HasRequest for Check<'_> {
+    fn request(&self) -> &Request {
+        self.0
+    }
+}
+
+struct User(String);
+
+/// One extractor for every context that has a request.
+impl<C: Context + HasRequest> FromContext<C> for User {
+    fn from_context(ctx: &mut C) -> Result<Self, C::Output> {
+        Ok(User(ctx.request().user.to_string()))
+    }
+}
+
+fn main() {
+    let request = Request { user: "ada" };
+    let page = bind(|User(user): User| format!("hello, {user}"));
+    let check = bind(|User(user): User| user == "ada");
+    println!("{}", page.call(&mut Page(&request)));
+    println!("{}", check.call(&mut Check(&request)));
+}
+```
+
+```text
+hello, ada
+true
+```
+
+`Page` and `Check` are two contexts around the same request, so they can have
+two outputs. `User` is generic over the context: it asks for a `Context` that
+has a request, and returns whatever error type that context uses, `C::Output`.
+Axum's extractors are generic over the state in the same way. The framework of
+Chapter 14 could not do this, because each of its extractor traits belongs to
+one context.
+
+### Exercise 2
+
+`code/compile_fail/ch22_ex2_borrowed_argument.rs`:
+
+```text
+error[E0277]: `&'static str` cannot be extracted from `Line`
+  --> compile_fail/ch22_ex2_borrowed_argument.rs:19:18
+   |
+19 |     bind::<Line, _, _>(|text: &'static str| text.len());
+   |                  ^ an argument of type `&'static str` is not supported here
+   |
+   = help: the trait `FromContext<Line>` is not implemented for `&'static str`
+   = note: implement `FromContext<Line>` for `&'static str` to use it as an argument
+help: the trait `FromContext<Line>` is implemented for `Text`
+  --> compile_fail/ch22_ex2_borrowed_argument.rs:12:1
+   |
+12 | impl FromContext<Line> for Text {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = note: required for `(&'static str,)` to implement `FromContext<Line>`
+   = note: required for `{closure@compile_fail/ch22_ex2_borrowed_argument.rs:19:24: 19:44}` to implement `Handler<Line, (&'static str,)>`
+```
+
+The message names the argument, and lists `Text` as an extractor that exists.
+The note suggests an impl for `&'static str`, and for this context it would be a
+bad idea. The text lives in the `String` inside `Line`, which dies long before
+`'static` ends, so the impl could only return a constant or leak memory. If
+handlers should see borrowed text, the context must borrow it:
+`struct Line<'a>(&'a str)`, with an extractor `Word<'a>`, as in the crate's
+tests.
+
+### Exercise 3
+
+`code/examples/ch22_ex3_retry.rs`:
+
+```rust
+/// Calls `endpoint` up to `times` times, until it succeeds.
+struct Retry<E> {
+    endpoint: E,
+    times: u32,
+}
+
+impl<E: Endpoint<Job>> Endpoint<Job> for Retry<E> {
+    fn call(&self, job: &mut Job) -> Result<String, String> {
+        let mut last = Err("never tried".to_string());
+        for attempt in 1..=self.times {
+            job.attempt = attempt;
+            last = self.endpoint.call(job);
+            if last.is_ok() {
+                break;
+            }
+        }
+        last
+    }
+}
+```
+
+```rust
+let flaky = |Attempt(n): Attempt| match n {
+    3 => Ok(format!("done at attempt {n}")),
+    _ => Err(format!("attempt {n} failed")),
+};
+static NEVER: &(dyn Endpoint<Job> + Sync) = &Retry {
+    endpoint: bind(|| Err::<String, _>("no".to_string())),
+    times: 2,
+};
+for times in [2, 3] {
+    let retry = Retry {
+        endpoint: bind(flaky),
+        times,
+    };
+    println!("{:?}", retry.call(&mut Job { attempt: 0 }));
+}
+println!("{:?}", NEVER.call(&mut Job { attempt: 0 }));
+```
+
+```text
+Err("attempt 2 failed")
+Ok("done at attempt 3")
+Err("no")
+```
+
+With two attempts, the flaky handler does not get to its third, and `Retry`
+returns the last failure. The `static` `NEVER` answers the second question:
+`Retry { .. }` is a constant expression if its fields are, and `bind` is a
+`const fn`. `Retry` is generic over `E`, so it can also wrap a `BoxEndpoint`, or
+another `Retry`.
+
+### Exercise 4
+
+`code/examples/ch22_ex4_generic_clause.rs`:
+
+```rust
+overload! {
+    fn count {
+        (text: &str) -> usize { text.chars().count() }
+        (from: u32, to: u32) -> usize { (from..to).count() }
+    }
+}
+
+/// The clause for slices, of any length and any element.
+impl<T> Overload<(&[T],)> for count {
+    type Output = usize;
+    fn call(&self, (items,): (&[T],)) -> usize {
+        items.len()
+    }
+}
+
+fn main() {
+    println!("{}", call!(count("naïve")));
+    println!("{}", call!(count(3, 7)));
+    println!("{}", call!(count(["a", "b"].as_slice())));
+}
+```
+
+```text
+5
+4
+2
+```
+
+`Overload` is an open trait, and `count` is a type of our own crate, so we may
+add impls next to the ones that the macro wrote. The clause for every iterator
+is rejected (`code/compile_fail/ch22_ex4_conflict.rs`):
+
+```text
+error[E0119]: conflicting implementations of trait `Overload<(&str,)>` for type `count`
+  --> compile_fail/ch22_ex4_conflict.rs:6:1
+   |
+ 6 | / overload! {
+ 7 | |     pub fn count {
+ 8 | |         (text: &str) -> usize { text.chars().count() }
+ 9 | |     }
+10 | | }
+   | |_^ conflicting implementation for `count`
+11 |
+12 |   impl<I: IntoIterator> Overload<(I,)> for count {
+   |   ---------------------------------------------- first implementation here
+   |
+   = note: upstream crates may add a new impl of trait `std::iter::IntoIterator` for type `&str` in future versions
+   = note: this error originates in the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)
+```
+
+The tuples `(&str,)` and `(I,)` overlap if `&str` could ever be `IntoIterator`.
+It is not today. But `IntoIterator` and `str` belong to the standard library,
+which may add the impl, and the coherence check does not bet on what other
+crates will not do (Chapter 6). A slice `&[T]` can never be a `&str`, so that
+clause is fine.
+
+### Exercise 5
+
+What they can do today: implement `Endpoint<C>` for the struct. It has one
+method, gets the context, and may call extractors itself, as in
+`User::from_context(ctx)`. Where the crate takes an endpoint, the struct
+is as good as a function.
+
+What would break: `bind(their_struct)` needs to infer `Args`. For a closure,
+exactly one impl of `Function` fits, and that gives `Args` (Chapter 16). A
+struct could implement `Handler<C, (User,)>` and `Handler<C, ()>`, and then the
+call would be ambiguous. Even with one impl, `Args` would be a tag without a
+meaning. We would also lose freedom: a new method on `Handler` or a second
+blanket impl would become a breaking change.
+
+## Chapter 23 · One Crate, Four Environments
+
+### Exercise 1
+
+Cargo stops before it compiles the example: "target `bot` in package `tupled`
+requires the features: `alloc`", followed by the option that enables it. The
+entry `[[example]]` with `name = "bot"` and `required-features = ["alloc"]`
+causes this. Without it, two things would happen. The command would fail inside
+`bot.rs` with an unresolved import of `boxed`. And
+`cargo test --no-default-features`, which also builds the examples, would fail
+for everyone who checks the crate without its features, our script included.
+
+### Exercise 2
+
+`code/examples/ch23_ex2_fixed_text.rs`:
+
+```rust
+/// Up to 16 bytes of text. What does not fit is cut off.
+#[derive(Default)]
+struct Text {
+    bytes: [u8; 16],
+    len: usize,
+}
+
+impl Text {
+    fn as_str(&self) -> &str {
+        str::from_utf8(&self.bytes[..self.len]).unwrap_or_default()
+    }
+}
+
+impl Write for Text {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        for c in s.chars() {
+            let end = self.len + c.len_utf8();
+            let place = self.bytes.get_mut(self.len..end).ok_or(fmt::Error)?;
+            c.encode_utf8(place);
+            self.len = end;
+        }
+        Ok(())
+    }
+}
+
+/// Everything that can be displayed converts into the output.
+impl<T: fmt::Display> From<T> for Text {
+    fn from(value: T) -> Self {
+        let mut text = Text::default();
+        // An error means that the text is full, which is what we want.
+        let _ = write!(text, "{value}");
+        text
+    }
+}
+
+struct Reading(i32);
+impl Context for Reading {
+    type Output = Text;
+}
+impl FromContext<Reading> for i32 {
+    fn from_context(reading: &mut Reading) -> Result<Self, Text> {
+        Ok(reading.0)
+    }
+}
+
+static SCREENS: [&(dyn Endpoint<Reading> + Sync); 3] = [
+    &bind(|n: i32| n),
+    &bind(|n: i32| if n > 30 { "too warm" } else { "fine" }),
+    &bind(|| "a text of more than 16 bytes"),
+];
+```
+
+```text
+31
+too warm
+a text of more t
+```
+
+The impl is for every `T: Display`. The standard library has
+`impl<T> From<T> for T`, so if `Text` were `Display` itself, there would be two
+impls of `From<Text> for Text`. `Text` is our type, and the compiler can see
+that it is not `Display`, so it accepts the impl. The last line shows the price
+of the fixed size. A more careful output would count what was cut off.
+
+### Exercise 3
+
+Both `Send` and `Sync` fail, at the closure that is passed to `boxed`
+(`code/compile_fail/ch23_ex3_not_send.rs`; the second error is the same for
+`Sync`):
+
+```text
+error[E0277]: `Rc<Vec<&str>>` cannot be sent between threads safely
+   --> compile_fail/ch23_ex3_not_send.rs:14:11
+    |
+ 14 |     boxed(move || names.len())
+    |     ----- -------^^^^^^^^^^^^
+    |     |     |
+    |     |     `Rc<Vec<&str>>` cannot be sent between threads safely
+    |     |     within this `{closure@compile_fail/ch23_ex3_not_send.rs:14:11: 14:18}`
+    |     required by a bound introduced by this call
+    |
+    = help: within `{closure@compile_fail/ch23_ex3_not_send.rs:14:11: 14:18}`, the trait `Send` is not implemented for `Rc<Vec<&str>>`
+note: required because `names` is used within this closure
+   --> compile_fail/ch23_ex3_not_send.rs:14:19
+    |
+ 14 |     boxed(move || names.len())
+    |                   ^^^^^
+note: required by a bound in `boxed`
+   --> tupled/src/endpoint.rs:185:27
+    |
+182 | pub fn boxed<C, H, Args>(handler: H) -> BoxEndpoint<C>
+...
+185 |     H: Handler<C, Args> + Send + Sync + 'static,
+    |                           ^^^^ required by this bound in `boxed`
+```
+
+An `Rc` counts its owners without atomics, so neither it nor a reference to it
+may go to another thread. On one thread, `code/examples/ch23_ex3_local.rs`
+works:
+
+```rust
+let names = Rc::new(vec!["ada", "bob"]);
+let shared = Rc::clone(&names);
+let endpoint: Box<dyn Endpoint<Ctx>> = Box::new(bind(move || shared.len()));
+println!("{} of {:?}", endpoint.call(&mut Ctx), names);
+```
+
+```text
+2 of ["ada", "bob"]
+```
+
+`bind` has no such bound. The requirement was in `boxed` and in the alias, and
+we need neither.
+
+### Exercise 4
+
+- **(a) `tracing`: possible.** It adds a dependency and side effects, and
+  changes no signature. It is still doubtful: a wrapper endpoint that logs does
+  the same for those who want it, and only where they want it.
+- **(b) `send`: no.** It adds a bound to a trait. A crate with an `Rc` in an
+  endpoint compiles until some other crate in the program turns the feature on.
+- **(c) `arity-32`: possible.** It only adds impls, and the longer compile time
+  is paid by whoever asks. It has the subtle problem of the next chapter: a user
+  may have written an impl for a larger tuple.
+- **(d) `serde`: not in this form.** An impl for every deserializable type,
+  `impl<C, T: Deserialize> FromContext<C> for T`, would overlap with every other
+  extractor. With a wrapper type of our own, `Json<T>`, it would be additive.
+  But we do not know what the context has to deserialize from, so it belongs in
+  the user's crate.
+
+### Exercise 5
+
+The impls in `src/nightly.rs` need no feature gate on that compiler any more.
+You could then compile them always, but this requires the new version of Rust,
+and thereby raises `rust-version`. By Decision 32 that is a minor release, 0.2.0
+or later. The other possibility is to keep the feature. It would work on stable
+compilers from that version on, and users with an older one would not turn it
+on.
+
+The feature `nightly` should remain in the manifest in any case, even if it does
+nothing, because removing a feature breaks everyone who names it. Users of
+`call!` notice nothing. The second way is a good first step, since it takes
+nothing from anyone. The first can follow when the new version is no longer new.
+
+## Chapter 24 · Ready for crates.io
+
+### Exercise 1
+
+- **(a)** 0.1.4. Existing implementors get the default. (In rare cases a new
+  method makes a call ambiguous, if another trait has a method with that name.
+  By convention, this counts as compatible.)
+- **(b)** 0.1.4. Nobody can have written an impl for a type that did not exist.
+- **(c)** 0.2.0. `impl FromContext<TheirContext> for Duration` is allowed,
+  because their context is a parameter of the trait. If someone has written it,
+  ours would overlap.
+- **(d)** 0.1.4. The text of a diagnostic is not part of the interface.
+- **(e)** Strictly, 0.2.0. A user may have implemented
+  `FromContext<TheirContext>` for a tuple of 17 elements, for the same reason as
+  in (c). It is unlikely, and it costs nothing to wait for the next breaking
+  release.
+
+### Exercise 2
+
+Two files are new: `CONTRIBUTING.md` and `check.sh`. The folders `macros/` and
+`bare-metal/` have a `Cargo.toml` of their own, so they are packages of their
+own, and Cargo never puts one package into another. Here the list saves little.
+It pays off when somebody adds a folder with test data.
+
+### Exercise 3
+
+On stable, all tests pass, `NoClause` included. On nightly, it fails: "Some
+expected error codes were not found: ["E0277"]", and the compiler's actual error
+is E0308, "mismatched types". With one clause there is one impl of `Overload`,
+so inference takes the argument type from it, `f64`, and compares it with the
+argument that you wrote (Chapter 12). The bound itself is never the problem.
+With two clauses, the compiler cannot choose before it has seen the argument,
+and then the error is about the missing impl.
+
+### Exercise 4
+
+The library 0.1.1 gets a new hidden function, and the macro crate 0.1.1
+generates code that calls it. Both are tested together, and both pass. A user
+has a lock file with version 0.1.0 of both and runs
+`cargo update -p tupled-macros`. Now the new macro generates calls to a function
+that the old library does not have. The error is in generated code, about a name
+that the user has never seen. With `=0.1.0`, Cargo refuses to combine them, and
+the two can only be updated together.
+
+### Exercise 5
+
+There is no single solution. If the last column stays empty for a decision, you
+have probably found something that you did not decide, but copied. That is worth
+knowing too.

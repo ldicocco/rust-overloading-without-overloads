@@ -1,0 +1,70 @@
+[workspace]
+members = ["macros", "bare-metal"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/ldicocco/rust-overloading-without-overloads"
+
+# ANCHOR: package
+[package]
+name = "tupled"
+description = "Accept functions of any signature, and overload your own: axum-style handlers and overload sets for any context, no_std and without alloc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["handler", "extractor", "overloading", "dispatch", "no_std"]
+categories = ["rust-patterns", "no-std", "no-std::no-alloc", "embedded"]
+include = [
+    "/src/**/*.rs",
+    "/tests/**/*.rs",
+    "/examples/**/*.rs",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE-*",
+]
+# ANCHOR_END: package
+
+# ANCHOR: features
+[features]
+default = ["alloc", "macros"]
+# `boxed`, and `Endpoint` for `Box`, `Rc` and `Arc`.
+alloc = []
+# The `#[overloads]` attribute.
+macros = ["dep:tupled-macros"]
+# Call syntax for overload sets, `area(2.0, 5.0)`. Needs a nightly compiler and
+# is exempt from semantic versioning.
+nightly = []
+
+[dependencies]
+tupled-macros = { version = "=0.1.0", path = "macros", optional = true }
+# ANCHOR_END: features
+
+# ANCHOR: targets
+[[example]]
+name = "bot"
+required-features = ["alloc"]
+
+[[example]]
+name = "shapes"
+required-features = ["macros"]
+
+[[example]]
+name = "call_syntax"
+required-features = ["nightly"]
+# ANCHOR_END: targets
+
+# ANCHOR: docsrs
+[package.metadata.docs.rs]
+all-features = true
+# ANCHOR_END: docsrs
+
+[lints.rust]
+missing_docs = "warn"
+unreachable_pub = "warn"

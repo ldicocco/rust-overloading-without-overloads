@@ -1,0 +1,18 @@
+error[E0119]: conflicting implementations of trait `__overload_Shape_scale<(f64,)>` for type `Shape`
+  --> compile_fail/ch22_conflicting_clauses.rs:8:1
+   |
+ 8 |    #[overloads]
+   |    ^-----------
+   |    |
+   |  __in this attribute macro expansion
+   | | _|
+   | ||
+ 9 | || impl Shape {
+10 | ||     pub fn scale(&mut self, k: f64) {
+   | ||________________- first implementation here
+11 | |          self.0 *= k;
+12 | |      }
+13 | |      pub fn scale(&mut self, divisor: f64) {
+   | |_________________^ conflicting implementation for `Shape`
+   |
+   = note: this error originates in the attribute macro `overloads` (in Nightly builds, run with -Z macro-backtrace for more info)

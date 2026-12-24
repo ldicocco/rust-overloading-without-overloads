@@ -66,6 +66,9 @@ code/
     overload-macros/    all_tuples!, all_tuples_split!, #[overloads]
   ecosystem/            a workspace of its own, with crates.io dependencies
     examples/           the runnable examples of Part VI, ch19_* to ch21_*
+  tupled/               a workspace of its own: the crate of Part VII
+    check.sh            checks it in every configuration
+  commands/             shell commands whose output the book shows
 ```
 
 The four libraries are ordinary crates of the workspace. The examples use them
@@ -118,6 +121,29 @@ connection. It is a separate workspace so that the rest of the book needs neithe
 below them, because a diagnostic that quotes a crate's source would change with
 every release.
 
+### The crate of Part VII
+
+`code/tupled/` is the crate that Chapters 22 to 24 prepare for crates.io. Its
+examples are run from its own folder, and its script checks every configuration:
+
+```sh
+cd code/tupled
+cargo run --example bot
+cargo run --example no_alloc --no-default-features
+./check.sh test
+```
+
+Without an argument, `check.sh` runs all six steps. Three of them need something that
+the book does not need otherwise: Rust 1.85.0, a nightly toolchain, and the target
+`thumbv6m-none-eabi` for the pinned compiler. The script says what is missing and
+installs nothing itself. The commands are:
+
+```sh
+rustup toolchain install 1.85.0 --profile minimal
+rustup toolchain install nightly --profile minimal
+cd code && rustup target add thumbv6m-none-eabi
+```
+
 ## Seeing the diagnostics of a rejected program
 
 The programs in `code/compile_fail/` are not part of the Cargo package (they
@@ -153,7 +179,9 @@ with `extern=` needs the libraries it names: the script builds them with
 `cargo build --workspace --lib` and passes each one to `rustc` with
 `--extern name=path`, which is why `--show` is the simpler way. The programs of
 Part VI also have `workspace=ecosystem` on the first line, and are linked with the
-crates of that workspace.
+crates of that workspace. In Part VII, `features=` chooses the features of `tupled`,
+and `target=thumbv6m-none-eabi` compiles for a microcontroller. Where that target is
+not installed, the script skips the program and says so.
 
 The script makes the diagnostics independent of the machine they were captured
 on, in four ways, and only these: paths into the standard library's source are
@@ -185,8 +213,8 @@ it, and compares its standard output with the snapshot in `code/output/`, which
 is what the book includes. For each compile-fail program, it compiles the file,
 checks that compilation fails with the declared codes or messages, and compares
 the complete diagnostics with the `.stderr` snapshot. With `--tests`, it also
-runs `cargo test` for every package of both workspaces, which runs the unit tests
-and documentation examples of the four libraries. A line of output per program
+runs `cargo test` for every package of the three workspaces, which runs the unit tests
+and documentation examples of the libraries. A line of output per program
 and a final count tell you whether everything matches:
 
 ```text
@@ -207,7 +235,7 @@ the compiler produced. Three options change what it does:
 - `--show` prints the diagnostics of every compile-fail program it checks.
 
 The repository's continuous integration runs the same script, with `--tests`,
-on every push to the main branch and on every pull request.
+and the steps of `code/tupled/check.sh`, on every push to the main branch and on every pull request.
 
 ## Trying a newer (or older) compiler
 

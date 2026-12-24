@@ -44,11 +44,53 @@ jobs:
           workspaces: |
             code
             code/ecosystem
+            code/tupled
+      # Some programs are compiled for a microcontroller.
+      - name: Install the bare-metal target
+        working-directory: code
+        run: rustup target add thumbv6m-none-eabi
       - name: Formatting
         working-directory: code
         run: |
           cargo fmt --all --check
           rustfmt --edition 2024 --check compile_fail/*.rs
           cargo fmt --manifest-path ecosystem/Cargo.toml --check
+          cargo fmt --manifest-path tupled/Cargo.toml --all --check
       - name: Examples (outputs), compile-fail programs (diagnostics) and library tests
         run: python3 tools/run_examples.py --rust --compile-fail --tests
+
+  # The crate of Part VII: one job per promise of its README.
+  tupled:
+    name: tupled (${{ matrix.step }})
+    runs-on: ubuntu-latest
+    # A change in nightly should be seen, and should not block anything.
+    continue-on-error: ${{ matrix.step == 'nightly' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - step: lint
+          - step: test
+          - step: bare
+            target: thumbv6m-none-eabi
+          - step: msrv
+            toolchain: 1.85.0
+          - step: nightly
+            toolchain: nightly
+          - step: package
+    defaults:
+      run:
+        working-directory: code/tupled
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: code/tupled
+          key: ${{ matrix.step }}
+      - name: Install the target
+        if: matrix.target
+        run: rustup target add ${{ matrix.target }}
+      - name: Install the toolchain
+        if: matrix.toolchain
+        run: rustup toolchain install ${{ matrix.toolchain }} --profile minimal
+      - run: ./check.sh ${{ matrix.step }}

@@ -1,0 +1,4 @@
+Some(42)
+Some("ababab")
+Some((("x", 1), 2))
+None

@@ -1,0 +1,23 @@
+error[E0308]: mismatched types
+  --> compile_fail/ch22_name_is_a_constant.rs:14:9
+   |
+ 6 | / overload! {
+ 7 | |     pub fn area {
+ 8 | |         (side: f64) -> f64 { side * side }
+ 9 | |         (w: f64, h: f64) -> f64 { w * h }
+10 | |     }
+11 | | }
+   | |_- constant defined here
+...
+14 |       let area = call!(area(3.0));
+   |           ^^^^   ---------------- this expression has type `f64`
+   |           |
+   |           expected `f64`, found `Set<area>`
+   |           `area` is interpreted as a constant, not a new binding
+   |
+   = note: expected type `f64`
+            found struct `Set<area>`
+help: introduce a new binding instead
+   |
+14 |     let other_area = call!(area(3.0));
+   |         ++++++

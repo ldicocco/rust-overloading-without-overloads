@@ -1,0 +1,14 @@
+error[E0277]: `fn(Name, u32) -> String {greet}` is not a handler for this framework
+  --> compile_fail/ch22_lab_wrong_argument.rs:26:14
+   |
+26 |     register(greet);
+   |     -------- ^^^^^ the trait `CtxHandler<_>` is not implemented for fn item `fn(Name, u32) -> String {greet}`
+   |     |
+   |     required by a bound introduced by this call
+   |
+   = note: every argument must implement the framework's extractor trait, the result must convert into its output type, and there can be at most twelve arguments
+note: required by a bound in `register`
+  --> compile_fail/ch22_lab_wrong_argument.rs:23:35
+   |
+23 | pub fn register<T>(_handler: impl CtxHandler<T>) {}
+   |                                   ^^^^^^^^^^^^^ required by this bound in `register`

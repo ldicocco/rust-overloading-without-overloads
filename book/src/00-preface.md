@@ -82,8 +82,10 @@ verified program.
 Every program in this book is a file in the accompanying `code/` directory, and
 every listing is included from those files when the book is built. Parts I to V
 use only the standard library. The programs of Part VI, which compares published
-crates, are in a second Cargo workspace, `code/ecosystem/`, with exact versions. The compiler is pinned to
-**Rust 1.100.1** with **edition 2024**.
+crates, are in a second Cargo workspace, `code/ecosystem/`, with exact versions.
+The crate of Part VII is in a third, `code/tupled/`. The compiler is pinned to
+**Rust 1.100.1** with **edition 2024**; `tupled` is also tested with the oldest
+compiler it supports and with a nightly one.
 
 The book makes two kinds of claims about programs, and both are checked
 mechanically:
@@ -132,8 +134,8 @@ Listings come in four kinds:
 | `rust` from `code/crates/` | one of the book's libraries | compiles, and is tested |
 | `rust` marked as not compiled | written in the text | an expansion ("the macro generates this"), code from another crate, or unstable syntax |
 
-The programs of Part VI are in `code/ecosystem/examples/` and are treated in the
-same way.
+The programs of Part VI are in `code/ecosystem/examples/`, and the examples of the
+crate `tupled` in `code/tupled/examples/`. They are treated in the same way.
 
 The first time a listing appears, the text names its file. Listings often show
 only part of a file (the part that matters); the line numbers in a diagnostic
@@ -209,6 +211,11 @@ crates for overloading, builders and specialization, for impls over tuples and f
 heterogeneous lists, compared with what you built by hand; the miniatures of
 Part III next to the real axum and Bevy; and the same pattern in five unrelated
 libraries.
+
+**Part VII, Publishing a Library** (Chapters 22–24), turns the lessons into a crate
+for other people, `tupled`: its traits and its error messages, one source for
+servers and for microcontrollers without a heap, and everything that crates.io
+and its users expect. Every decision is written down with its reason.
 
 The **appendices** are for reference: setting up and verifying the examples,
 solutions to the exercises, a catalogue of the compiler errors in the book, a

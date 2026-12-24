@@ -588,6 +588,12 @@ fixtures, which Exercise 4 implements).
 | request validation | a form | `Field<K>`, `Required<K>` | extractors named by type, like `Opt<K>` |
 | plugins or scripting hooks | a host API | `Config`, `Logger`, `Args` | the host calls functions the plugin registered |
 
+## From here to a crate
+
+`overload-lab` is made for this book. Part VII starts from it and asks what
+changes when strangers are to use it: the macro becomes a set of generic traits, the
+diagnostic names the wrong argument, and the result, `tupled`, works without `std`.
+
 ## Common confusions
 
 - **"The extractor needs its own error type."** In this design the error *is*

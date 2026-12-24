@@ -1,0 +1,12 @@
+error[E0432]: unresolved import `tupled::boxed`
+ --> compile_fail/ch23_boxed_without_alloc.rs:3:36
+  |
+3 | use tupled::{Context, FromContext, boxed};
+  |                                    ^^^^^ no `boxed` in the root
+  |
+  = help: consider importing this module instead:
+          std::boxed
+note: found an item that was configured out
+ --> src/lib.rs:24:6
+  |
+  = note: the item is gated behind the `alloc` feature

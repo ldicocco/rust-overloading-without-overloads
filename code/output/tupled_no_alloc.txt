@@ -1,0 +1,6 @@
+[0, 0, 0, 0] -> nothing
+[1, 1, 0, 0] -> led on: true
+[2, 3, 128, 0] -> channel 3 at 128/255
+[2, 9, 128, 0] -> rejected: no such channel
+[7, 0, 0, 0] -> rejected: unknown command
+allocations while executing: 0

@@ -21,7 +21,9 @@ and used the machinery, and is told through programs too. See `tools/AUTHORING.m
 section 1, for what this means for every chapter.
 
 **Versions.** Rust 1.100.1, edition 2024, standard library only, except Part VI,
-whose crates are pinned in `code/ecosystem/Cargo.toml`. The real
+whose crates are pinned in `code/ecosystem/Cargo.toml`. The crate of Part VII
+supports Rust 1.85 (Rust 1.101, released on 2026-12-24, was examined and has
+nothing that it needs). The real
 libraries discussed were read at their latest versions (checked 2026-12-24):
 axum 0.8.9 and axum-core 0.5.6, bevy 0.20.1 (bevy_ecs 0.20.1), actix-web
 4.24.2, warp 0.4.4, anyhow 1.0.105, clap_builder 4.6.10, variadics_please 2.0.0,
@@ -68,6 +70,10 @@ code/crates/overload-macros  all_tuples!, all_tuples_split!, #[overloads]
 code/ecosystem               a second workspace, with crates.io dependencies:
                              the examples of Part VI and a small library with
                              an open overload set.
+code/tupled                  a third workspace: the crate that Part VII prepares
+                             for crates.io, with its macro crate tupled-macros, a
+                             bare-metal user and check.sh. Not frozen, but quoted:
+                             run the harness for ch22-ch24 after a change.
 ```
 
 The libraries are **frozen** for chapter authors (see `tools/AUTHORING.md`):
@@ -108,6 +114,9 @@ exist, and build anything else they need in their own example files.
   extractors `User`, `Text`, `Arg<T>`, handlers registered by command.
 - **A CLI dispatcher, a job queue, an event bus and a small dependency
   injection container** for Chapter 14.
+
+- **The crate `tupled`** (Ch. 22–24): a chat bot with a map of handlers, a device
+  with a `static` command table, shapes with overloaded functions and methods.
 
 ## Terminology (use these words, consistently)
 
@@ -610,6 +619,47 @@ was last released, and does not rank them.
 - Programs: `ch21_two_axums`, `ch21_two_bevys`, `ch21_real_tags`, `ch21_rhai`,
   `ch21_rhai_tags`, `ch21_wasmtime`, `ch21_dptree`; compile-fail
   `ch21_axum_body_not_last`, `ch21_bevy_not_a_system`, `ch21_wasmtime_string`.
+
+## Part VII — Publishing a Library
+
+The crate is `code/tupled/`. The chapters may be longer than the others. Every
+decision about the crate is numbered where it is made ("**Decision N: ...**"), with
+its reason and the alternative, and the end of Chapter 24 lists all of them. A
+change to the crate that reverses a decision changes both places.
+
+### Chapter 22 · From Lesson to Library — `22-from-lesson-to-library.md`
+
+- What exists already, and what is worth publishing.
+- Generic traits instead of a macro that writes traits; `Context`.
+- The pattern in two halves (`Function`, `FromContext` for tuples), and why the
+  compiler then names the wrong argument.
+- `Fn` or `FnOnce + Clone`; `Into`; `Endpoint` and `bind`; which traits are sealed,
+  and how; async without async support.
+- Overload sets as values of the crate's type `Set<S>`; `call!`; error messages of
+  macros.
+- Programs: `ch22_two_halves`, `ch22_clones`, `ch22_async`; compile-fail
+  `ch22_two_frameworks`, `ch22_lab_wrong_argument`, `ch22_wrong_argument`,
+  `ch22_wrong_result`, `ch22_sealed`, `ch22_conflicting_clauses` and others.
+
+### Chapter 23 · One Crate, Four Environments — `23-one-crate-four-environments.md`
+
+- `core`, `alloc`, `std`; a `static` table without a heap; the counting allocator.
+- Features only add; `target_has_atomic`; a bare-metal user.
+- Call syntax on nightly; the minimum Rust version, and what Rust 1.101 offers;
+  `check.sh`.
+- Programs: the examples of the crate; `code/commands/ch23_call_syntax.sh`;
+  compile-fail `ch23_std_in_no_std`, `ch23_boxed_without_alloc`,
+  `ch23_arc_without_atomics`, `ch23_feature_changes_a_type`,
+  `ch23_fn_impl_on_stable` and others.
+
+### Chapter 24 · Ready for crates.io — `24-ready-for-crates-io.md`
+
+- Name, metadata, two packages, what is uploaded, licenses.
+- The README as documentation and test; tests for rejected programs; docs.rs.
+- Semantic versioning for a library of traits; contributors and AI; the dry run and
+  the checklist of a first release; the table of all decisions.
+- Programs: `code/commands/ch24_package_list.sh`; compile-fail
+  `ch24_semver_new_impl`.
 
 ## Appendices
 
