@@ -231,9 +231,11 @@ impl Scale for Rect {
 error[E0201]: duplicate definitions with name `scale`:
   --> compile_fail/ch01_duplicate_in_impl.rs:21:5
    |
+10 |   pub trait Scale {
 11 |       fn scale(&mut self, k: f64);
    |       ---------------------------- item in trait
 ...
+15 |   impl Scale for Rect {
 16 | /     fn scale(&mut self, k: f64) {
 17 | |         self.w *= k;
 18 | |         self.h *= k;
@@ -255,7 +257,7 @@ parameter, which would not match the trait: it stops at the duplicated name.
 
 > [!NOTE]
 > `rustc --explain E0201` still shows an inherent `impl` block as its first
-> example, but Rust 1.100 reports duplicates in inherent impls as E0592, as the
+> example, but Rust 1.101 reports duplicates in inherent impls as E0592, as the
 > two programs above show. E0201 is what you get inside a trait impl.
 
 So the compiler has three errors for the same idea, and none of them mentions

@@ -363,7 +363,7 @@ to compile, somewhere else entirely.
 
 ### Exercise 5
 
-The impl, in `library/std/src/net/socket_addr.rs` of Rust 1.100, begins like this:
+The impl, in `library/std/src/net/socket_addr.rs` of Rust 1.101, begins like this:
 
 ```rust,ignore
 impl ToSocketAddrs for (&str, u16) {
@@ -1192,7 +1192,7 @@ It still does not compile (`code/compile_fail/ch11_ex3_one_bound_direct_call.rs`
 
 With a single bound there are not "multiple impls of `FnMut`" to choose from,
 and the direct call is rejected all the same; in `ch11_bound_on_func`, with two
-bounds written on `Func`, it is accepted. So with rustc 1.100.1 what decides is
+bounds written on `Func`, it is accepted. So with rustc 1.101.0 what decides is
 where the bound is written, not how many there are: the compiler does not use a
 `where` clause about `&'a mut Func` to treat a value of type `&mut Func` as
 callable. Bevy's comment says "potentially", and the experiments refine its
@@ -1297,7 +1297,7 @@ moves it into the `Circle` clause. The two clauses do not overlap: `Circle` and
 {{#include ../../code/compile_fail/ch12_ex3_map_set.stderr:1:17}}
 ```
 
-The message, "expected an `FnMut(&str)` closure, found `describe`", says
+The message, "expected `FnMut(&str)` signature, found `describe`", says
 exactly that. (The rest of the diagnostic, omitted, points at the bound on
 `map` in the standard library.) An adapter that picks one clause and wraps it
 in a closure bridges the two worlds (`code/examples/ch12_ex3_as_fn.rs`):

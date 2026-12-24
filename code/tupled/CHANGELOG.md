@@ -4,6 +4,15 @@ All notable changes to `tupled` are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow
 [Semantic Versioning](https://semver.org/). The feature `nightly` is exempt.
 
+## [Unreleased]
+
+### Fixed
+
+- `#[overloads]`: the compiler checks the condition of every `#[cfg_attr(..)]` on a clause
+  again. A misspelled one with a `must_use` gave no warning if another clause provided the
+  `#[must_use]` of the method. If a condition is unstable, there is now an error, as on
+  any other method.
+
 ## [0.2.1] - 2026-12-24
 
 ### Fixed

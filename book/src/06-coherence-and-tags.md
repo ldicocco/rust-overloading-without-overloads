@@ -330,7 +330,7 @@ contents from the orphan rules": `Box<MyType>` counts as local, so you may write
 standard library promises never to add an impl of that trait for an existing
 type without it being a breaking change, so other crates may rely on a type
 *not* implementing it. The traits with this promise include `Sized` and the
-three `Fn` traits. In the standard library's source (rust-src for Rust 1.100.1,
+three `Fn` traits. In the standard library's source (rust-src for Rust 1.101.0,
 `library/core/src/ops/function.rs`), each `Fn` trait carries the attribute and a
 comment with the reason:
 

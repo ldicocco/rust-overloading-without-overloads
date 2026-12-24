@@ -107,10 +107,30 @@ impl Attribute {
         self.written().to_tokens()
     }
 
+    /// What an attribute that moves to the method leaves on its clause. From
+    /// `cfg_attr(unix, must_use)` this is `cfg_attr(unix, cfg(true))`, which has no effect.
+    ///
+    /// The method gets one `must_use` at most, and none of the other conditions. A
+    /// mistake in those would never be reported.
+    pub(crate) fn left_on_clause(&self) -> TokenStream {
+        if self.conditions.is_empty() {
+            return TokenStream::new();
+        }
+        let no_effect = Written {
+            content: code("cfg(true)"),
+            spans: self.spans,
+        };
+        self.with_conditions(no_effect).to_tokens()
+    }
+
     fn written(&self) -> Written {
+        self.with_conditions(self.unconditional())
+    }
+
+    fn with_conditions(&self, attribute: Written) -> Written {
         self.conditions
             .iter()
-            .rfold(self.unconditional(), |inside, condition| {
+            .rfold(attribute, |inside, condition| {
                 condition.answered(true, &[inside])
             })
     }

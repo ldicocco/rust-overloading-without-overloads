@@ -5,9 +5,9 @@ error[E0432]: unresolved import `alloc::sync`
     |            ^^^^ could not find `sync` in `alloc`
     |
 note: found an item that was configured out
-   --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/lib.rs:265:9
+   --> /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/alloc/src/lib.rs:283:9
     |
-264 | #[cfg(all(not(no_rc), not(no_sync), target_has_atomic = "ptr"))]
+282 | #[cfg(all(not(no_rc), not(no_sync), target_has_atomic = "ptr"))]
     |                                     ------------------------- the item is gated behind the `ptr` feature
-265 | pub mod sync;
+283 | pub mod sync;
     |         ^^^^

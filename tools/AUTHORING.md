@@ -52,7 +52,7 @@ code.
 ## 2. Accuracy
 
 1. **Every Rust snippet that claims to be working code comes from a file that
-   compiles** with the pinned toolchain (Rust 1.100.1, edition 2024, see
+   compiles** with the pinned toolchain (Rust 1.101.0, edition 2024, see
    `code/rust-toolchain.toml`), included with `{{#include}}` (section 4). A
    fragment that is not compiled (pseudo-code, an expansion such as "the macro
    generates this", code from another crate, unstable syntax) uses the fence
@@ -285,7 +285,8 @@ file**:
 ### Compile-fail programs
 
 - File: `code/compile_fail/chNN_<slug>.rs`, compiled on its own as a library
-  (`rustc --edition 2024 --crate-type lib -A warnings`), so it needs no `main`.
+  (`rustc --edition 2024 --crate-type lib -A warnings --check-cfg 'cfg()'`), so it
+  needs no `main`.
   Name the function that plays the caller `caller` (or something descriptive)
   and make it `pub`.
 - Line 1 lists what it must produce:

@@ -298,7 +298,7 @@ and no strings (`code/compile_fail/ch21_wasmtime_string.rs`):
 ```
 
 ```text
-{{#include ../../code/compile_fail/ch21_wasmtime_string.stderr:1:8}}
+{{#include ../../code/compile_fail/ch21_wasmtime_string.stderr:1:13}}
 ```
 
 The familiar E0277, about a closure this time, and as silent about `String` as

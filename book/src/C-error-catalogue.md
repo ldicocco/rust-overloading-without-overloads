@@ -6,7 +6,7 @@ own macros. For each one it gives what the diagnostic usually means in code that
 overloads through traits, the typical fixes, and where the book explains it,
 with the programs that reproduce it. Every program named here is in
 `code/compile_fail/`, and its `.stderr` snapshot shows the full diagnostic as
-rustc 1.100.1 prints it; `python3 tools/run_examples.py --only <name> --show`
+rustc 1.101.0 prints it; `python3 tools/run_examples.py --only <name> --show`
 prints it again.
 
 Three habits make these diagnostics easier to read:
@@ -295,6 +295,11 @@ the bound asked for more. A closure that gives away a captured value is only
 Part VII takes `Fn`: put what changes into the context. (Chapters 5, 7, 22;
 `ch05_fnmut_not_fn`, `ch07_step6_fn_once`, `ch22_changes_a_capture`)
 
+### E0539 — malformed `cfg` attribute input
+
+**Means:** a condition has a form that does not exist, such as `feature("std")` instead
+of `feature = "std"`. (Chapter 22; `ch22_invalid_condition`)
+
 ### E0592 — duplicate definitions with name ...
 
 **Means:** two inherent methods with the same name for one type, in one impl
@@ -333,7 +338,7 @@ the callable bounds are written on another type (`for<'a> &'a mut Func`). Bevy's
 
 ### E0658 — use of an unstable feature
 
-**Means:** the code uses a feature that is not stable in Rust 1.100. In this book:
+**Means:** the code uses a feature that is not stable in Rust 1.101. In this book:
 the parenthesized `Fn<(A, B)>` spelling of the `Fn` traits, and `impl Trait` in
 an associated type (which is why handlers box their futures). With E0183, manual
 impls of the `Fn` traits. (Chapters 5, 9, 23; `ch05_parenthesized_sugar`,
@@ -387,6 +392,13 @@ another name. (Chapter 7; `ch07_call_name_collision`)
 **Means:** a public trait's `async fn` gives callers no way to require that its
 future is `Send`. Declare the method as `fn ... -> impl Future<Output = ..> +
 Send`, as axum-core does. (Chapter 9; `ch09_async_fn_in_trait_lint`)
+
+### unexpected `cfg` condition name (`unexpected_cfgs`)
+
+**Means:** a `#[cfg(..)]` or `#[cfg_attr(..)]` asks for a name that neither the compiler
+nor `Cargo.toml` knows, usually because it is misspelled. It is a warning, and the
+condition does not hold. Correct the name, or declare it under `[lints.rust]`.
+(Chapter 22; `ch22_misspelled_condition`)
 
 ### `$x:pat_param` is followed by `:`, which is not allowed for `pat_param` fragments
 

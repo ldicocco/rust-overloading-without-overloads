@@ -29,11 +29,11 @@ compiler in `code/rust-toolchain.toml`:
 # installed rustc quotes standard-library code in some notes, which the
 # diagnostic snapshots contain.
 [toolchain]
-channel = "1.100.1"
+channel = "1.101.0"
 components = ["rustfmt", "rust-src"]
 ```
 
-You do not need to install Rust 1.100.1 by hand: the first time you run `cargo`
+You do not need to install Rust 1.101.0 by hand: the first time you run `cargo`
 or `rustc` inside `code/`, rustup reads this file and installs the toolchain
 with the two listed components. `rust-src` is the source of the standard
 library. Editors need it to navigate into the standard library, and with it
@@ -42,8 +42,8 @@ book's diagnostics show. To check which compiler is active:
 
 ```sh
 cd code
-rustup show active-toolchain   # 1.100.1-... (overridden by '.../code/rust-toolchain.toml')
-rustc --version                # rustc 1.100.1 (20ddd0171 2026-11-25)
+rustup show active-toolchain   # 1.101.0-... (overridden by '.../code/rust-toolchain.toml')
+rustc --version                # rustc 1.101.0 (4fe83d837 2026-12-22)
 ```
 
 If you use rust-analyzer, note that the workspace is one directory below the
@@ -174,7 +174,9 @@ rustc --edition 2024 --crate-type lib --emit=metadata -A warnings \
 
 `--crate-type lib` says that there is no `main` to look for, `--emit=metadata`
 stops after type checking (no code is generated), and `-A warnings` hides
-warnings that are not part of the lesson, such as unused variables. A program
+warnings that are not part of the lesson, such as unused variables. The script also
+passes `--check-cfg 'cfg()'`, as Cargo does, so that rustc notices a misspelled condition
+(one program of Chapter 22 needs it). A program
 with `extern=` needs the libraries it names: the script builds them with
 `cargo build --workspace --lib` and passes each one to `rustc` with
 `--extern name=path`, which is why `--show` is the simpler way. The programs of
@@ -259,11 +261,11 @@ places where the book discusses unstable features (specialization, variadic
 generics, the `Fn` traits), which are the most likely to move.
 
 An older compiler gets less far. Every package of the workspace inherits
-`rust-version = "1.100"` from the `[workspace.package]` table of
+`rust-version = "1.101"` from the `[workspace.package]` table of
 `code/Cargo.toml`: the oldest compiler the code is known to build with. Cargo
 refuses to build a package whose `rust-version` is newer than the active
-compiler, so with Rust 1.99.1, for example, every example fails with "rustc
-1.99.1 is not supported by the following packages", and the script stops at the
+compiler, so with Rust 1.100.1, for example, every example fails with "rustc
+1.100.1 is not supported by the following packages", and the script stops at the
 first compile-fail program that needs the libraries. To try anyway, lower
 `rust-version` in your copy of `code/Cargo.toml`, or run a single example with
 `cargo run --ignore-rust-version --example <name>`; a failure may then simply
@@ -314,7 +316,7 @@ python3 tools/build_book.py all     # diagrams, Markdown, PDFs, the README's con
 
 ## Summary
 
-- The compiler is pinned in `code/rust-toolchain.toml` (Rust 1.100.1, edition
+- The compiler is pinned in `code/rust-toolchain.toml` (Rust 1.101.0, edition
   2024); rustup installs it on first use.
 - Run an example with `cargo run --example chNN_name` from `code/`.
 - See the diagnostics of a rejected program with
@@ -323,4 +325,4 @@ python3 tools/build_book.py all     # diagrams, Markdown, PDFs, the README's con
   `--only`, `--bless`, `--codes-only`, `--show` and `--tests` select, update,
   relax, print and extend the checks.
 - `RUSTUP_TOOLCHAIN=<toolchain>` runs the verification with another compiler;
-  Cargo refuses one older than the workspace's `rust-version`, 1.100.
+  Cargo refuses one older than the workspace's `rust-version`, 1.101.

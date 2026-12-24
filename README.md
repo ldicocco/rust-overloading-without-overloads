@@ -27,7 +27,7 @@ part turns the lessons into a crate of its own, `tupled`, for stable Rust and
 `no_std`, and prepares it for crates.io, with a reason for every decision.
 
 Every program in the book is a file in [`code/`](code/), compiled with a pinned
-**Rust 1.100.1** (edition 2024). Programs that the book says compile are run, and
+**Rust 1.101.0** (edition 2024). Programs that the book says compile are run, and
 their output is compared with the book; programs that the book says are rejected
 are compiled, and their diagnostics are compared, verbatim, with the book.
 Statements about real libraries were checked in the source of **axum 0.8.9**,
@@ -133,9 +133,9 @@ library.
 
 ## Running the code
 
-The toolchain is pinned in `code/rust-toolchain.toml` (Rust 1.100.1 with
+The toolchain is pinned in `code/rust-toolchain.toml` (Rust 1.101.0 with
 `rustfmt` and `rust-src`); with [rustup](https://rustup.rs) installed, it is
-downloaded on first use. The workspace declares `rust-version = "1.100"`, so an
+downloaded on first use. The workspace declares `rust-version = "1.101"`, so an
 older compiler is refused with a clear message instead of failing on newer
 language features.
 

@@ -9,7 +9,7 @@
 name = "ecosystem-examples"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.100"
+rust-version = "1.101"
 license = "MIT OR Apache-2.0"
 publish = false
 
@@ -39,6 +39,11 @@ tower = { version = "=0.5.3", default-features = false, features = ["util"] }
 mini-axum = { path = "../crates/mini-axum" }
 mini-bevy = { path = "../crates/mini-bevy" }
 overload-lab = { path = "../crates/overload-lab" }
+
+# Cargo sees no use of most dependencies in `src/`. They are for the examples, and
+# for the programs in ../compile_fail/, which the harness compiles without Cargo.
+[lints.cargo]
+unused_dependencies = "allow"
 
 [workspace]
 resolver = "3"

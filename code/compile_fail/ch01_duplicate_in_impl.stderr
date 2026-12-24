@@ -1,9 +1,11 @@
 error[E0201]: duplicate definitions with name `scale`:
   --> compile_fail/ch01_duplicate_in_impl.rs:21:5
    |
+10 |   pub trait Scale {
 11 |       fn scale(&mut self, k: f64);
    |       ---------------------------- item in trait
 ...
+15 |   impl Scale for Rect {
 16 | /     fn scale(&mut self, k: f64) {
 17 | |         self.w *= k;
 18 | |         self.h *= k;

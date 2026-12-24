@@ -6,8 +6,13 @@ error[E0277]: the trait bound `{closure@ch18_non_clone_capture.rs:13:14}: Handle
  14 | |             log.lock().unwrap().push(line);
  15 | |             "logged"
  16 | |         }),
-    | |_________^ the trait `Handler<(ViaRequest, String), ()>` is not implemented for closure `{closure@compile_fail/ch18_non_clone_capture.rs:13:14: 13:33}`
+    | |_________^ unsatisfied trait bound
     |
+help: the trait `Handler<(ViaRequest, String), ()>` is not implemented for closure `{closure@compile_fail/ch18_non_clone_capture.rs:13:14: 13:33}`
+   --> compile_fail/ch18_non_clone_capture.rs:13:14
+    |
+ 13 |         post(move |line: String| async move {
+    |              ^^^^^^^^^^^^^^^^^^^
     = note: every argument must be an extractor (`FromRequestParts`, and the last one may be `FromRequest`), the function must be `async` and return a type that implements `IntoResponse`, and it can take at most 16 arguments
 note: required by a bound in `post`
    --> crates/mini-axum/src/routing.rs:200:8

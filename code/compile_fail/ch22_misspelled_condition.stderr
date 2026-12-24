@@ -1,0 +1,13 @@
+error: unexpected `cfg` condition name: `unix_like`
+  --> compile_fail/ch22_misspelled_condition.rs:15:16
+   |
+15 |     #[cfg_attr(unix_like, must_use)]
+   |                ^^^^^^^^^
+   |
+   = help: to expect this configuration use `--check-cfg=cfg(unix_like)`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg.html> for more information about checking conditional configuration
+note: the lint level is defined here
+  --> compile_fail/ch22_misspelled_condition.rs:3:9
+   |
+ 3 | #![deny(unexpected_cfgs)]
+   |         ^^^^^^^^^^^^^^^

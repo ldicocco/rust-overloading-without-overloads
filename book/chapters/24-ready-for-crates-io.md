@@ -701,6 +701,23 @@ three releases, this was the first without a failed upload. A forgotten or a wro
 can no longer stop one. An error of the server between the two uploads still can, and
 then the second package has to be published by hand, as it was for 0.1.0.
 
+One point was still open after this release. If two clauses had a `#[must_use]`, the macro
+could drop the condition of one of them, and with it the warning about a misspelled name
+(Chapter 22).
+
+**Decision 51: the compiler checks every condition on a clause that is there.** We could
+have written all conditions to the method, where the attributes go. But there each of them
+can double the tree of Decision 49. On the clause, it costs one attribute without an
+effect.
+
+The correction has a price. Is there a program that compiles with the old version, and not
+with the new one? This time there is. With an unstable condition such as
+`version("1.94")` next to a `#[must_use]` without a condition, 0.2.1 compiles on stable
+Rust, because the compiler never sees the condition. Now it is an error, as it would be on
+a method that has nothing to do with our macro. We accept that: the program was never
+valid, and only our mistake hid it. The changelog says so, under `[Unreleased]`, where the
+correction waits for the next version.
+
 ### When something is wrong anyway
 
 A broken version is *yanked*: `cargo yank --version 0.1.0`. New projects will
@@ -789,8 +806,9 @@ right for somebody.
 | 48 | first releases by hand, then trusted publishing | no stored secrets | a permanent token |
 | 49 | a limit for the expansion of `#[overloads]` | no block may stop a build | an error, or no limit |
 | 50 | only known conditions are repeated | one error for one mistake | accepting every name |
+| 51 | every condition on a clause is checked | no mistake passes in silence | dropping what the method does not need |
 
-Fifty decisions, for a crate with about thirteen hundred lines of code.
+Fifty-one decisions, for a crate with fewer than fourteen hundred lines of code.
 None of them is about how the mechanism works. You knew that at the end of
 Chapter 7. They are about the people on the other side of the interface, and
 that is the difference between a lesson and a library.

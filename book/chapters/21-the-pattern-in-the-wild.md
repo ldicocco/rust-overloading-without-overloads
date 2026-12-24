@@ -589,10 +589,15 @@ error[E0277]: the trait bound `{closure@compile_fail/ch21_wasmtime_string.rs:7:2
    --> compile_fail/ch21_wasmtime_string.rs:7:23
     |
   7 |     Func::wrap(store, |name: String| name.len() as u32)
-    |     ----------        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `IntoFunc<(), _, _>` is not implemented for closure `{closure@compile_fail/ch21_wasmtime_string.rs:7:23: 7:37}`
+    |     ----------        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unsatisfied trait bound
     |     |
     |     required by a bound introduced by this call
     |
+help: the trait `IntoFunc<(), _, _>` is not implemented for closure `{closure@compile_fail/ch21_wasmtime_string.rs:7:23: 7:37}`
+   --> compile_fail/ch21_wasmtime_string.rs:7:23
+    |
+  7 |     Func::wrap(store, |name: String| name.len() as u32)
+    |                       ^^^^^^^^^^^^^^
 ```
 
 The familiar E0277, about a closure this time, and as silent about `String` as

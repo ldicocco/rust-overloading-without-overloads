@@ -238,16 +238,19 @@ impl OverloadSet<'_> {
         let (cfg, others_of_clause): (Vec<_>, Vec<_>) = clause
             .attributes
             .iter()
-            .filter(|a| !a.is_documentation() && !a.is("must_use"))
             .partition(|attribute| attribute.is("cfg"));
+        let attributes = others_of_clause.into_iter().map(|attribute| {
+            if attribute.is_documentation() || attribute.is("must_use") {
+                attribute.left_on_clause()
+            } else {
+                attribute.to_tokens()
+            }
+        });
         let body = TokenStream::from_iter([
             code("type Output ="),
             output.clone(),
             code(";"),
-            others_of_clause
-                .into_iter()
-                .map(Attribute::to_tokens)
-                .collect(),
+            attributes.collect(),
             code("fn __call"),
             parameters(
                 clause.receiver.as_deref(),

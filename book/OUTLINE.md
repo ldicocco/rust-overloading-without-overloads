@@ -20,7 +20,7 @@ states the general rule. The theory (Part V) comes after the reader has built
 and used the machinery, and is told through programs too. See `tools/AUTHORING.md`,
 section 1, for what this means for every chapter.
 
-**Versions.** Rust 1.100.1, edition 2024, standard library only, except Part VI,
+**Versions.** Rust 1.101.0, edition 2024, standard library only, except Part VI,
 whose crates are pinned in `code/ecosystem/Cargo.toml`. The crate of Part VII
 supports Rust 1.94 (Rust 1.101, released on 2026-12-24, was examined and has
 nothing that it needs). The real
@@ -41,7 +41,7 @@ are new.
 
 **Method.** Every statement about what the compiler accepts or rejects is backed
 by a program: an example that compiles (its output is shown) or a program that is
-rejected (its diagnostics are shown, captured from rustc 1.100.1). Every statement
+rejected (its diagnostics are shown, captured from rustc 1.101.0). Every statement
 about a real library names the version and the file it was checked in.
 
 ## The code
@@ -636,11 +636,12 @@ change to the crate that reverses a decision changes both places.
 - `Fn` or `FnOnce + Clone`; `Into`; `Endpoint` and `bind`; which traits are sealed,
   and how; async without async support.
 - Overload sets as values of the crate's type `Set<S>`; `call!`; error messages of
-  macros; conditions, invalid conditions and `macro_rules!` input in `#[overloads]`.
+  macros; conditions (nested, invalid, misspelled) and `macro_rules!` input in
+  `#[overloads]`.
 - Programs: `ch22_two_halves`, `ch22_clones`, `ch22_async`; compile-fail
   `ch22_two_frameworks`, `ch22_lab_wrong_argument`, `ch22_wrong_argument`,
   `ch22_wrong_result`, `ch22_sealed`, `ch22_conflicting_clauses`,
-  `ch22_invalid_condition` and others.
+  `ch22_invalid_condition`, `ch22_misspelled_condition` and others.
 
 ### Chapter 23 · One Crate, Four Environments — `23-one-crate-four-environments.md`
 
@@ -659,7 +660,7 @@ change to the crate that reverses a decision changes both places.
 - The README as documentation and test; tests for rejected programs; docs.rs.
 - Semantic versioning for a library of traits; contributors and AI; the dry run and
   the checklist of a first release; the release workflow with trusted publishing; what
-  0.2.0 and 0.2.1 corrected; the table of all decisions.
+  0.2.0 and 0.2.1 corrected, and what the next version will; the table of all decisions.
 - Programs: `code/commands/ch24_package_list.sh`; compile-fail
   `ch24_semver_new_impl`.
 
