@@ -194,7 +194,36 @@ pub struct ConditionalMustUse;
 /// }
 /// ```
 ///
-/// Without these attributes, the program compiles:
+/// And no condition is lost with its attribute. The method has one `#[must_use]`, that of
+/// the second clause, but the misspelled condition of the first is reported:
+///
+/// ```compile_fail
+/// #![deny(unexpected_cfgs)]
+/// struct Queue;
+/// #[tupled::overloads]
+/// impl Queue {
+///     #[cfg_attr(unix_like, must_use)]
+///     fn pop(&self) -> u8 { 1 }
+///     #[must_use]
+///     fn pop(&self, _count: u8) -> u8 { 2 }
+/// }
+/// ```
+///
+/// With a condition that exists, the same program compiles:
+///
+/// ```
+/// #![deny(unexpected_cfgs)]
+/// struct Queue;
+/// #[tupled::overloads]
+/// impl Queue {
+///     #[cfg_attr(unix, must_use)]
+///     fn pop(&self) -> u8 { 1 }
+///     #[must_use]
+///     fn pop(&self, _count: u8) -> u8 { 2 }
+/// }
+/// ```
+///
+/// Without any of these attributes, the program compiles too:
 ///
 /// ```
 /// struct Queue;

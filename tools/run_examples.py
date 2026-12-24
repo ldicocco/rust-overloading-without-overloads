@@ -395,6 +395,8 @@ def run_compile_fail(path: Path, bless: bool, codes_only: bool, show: bool = Fal
     with tempfile.TemporaryDirectory() as tmp:
         cmd = ["rustc", "--edition", edition, "--crate-type", "lib", "--emit=metadata",
                "--color", "never", "-A", "warnings", "--crate-name", path.stem,
+               # As Cargo does: without it, rustc accepts every name in a `#[cfg(..)]`.
+               "--check-cfg", "cfg()",
                *(["--target", target] if target else []),
                *(["--cfg", d[2]["cfg"]] if "cfg" in d[2] else []),
                *externs, "-o", str(Path(tmp) / f"{path.stem}.rmeta"), str(rel)]
