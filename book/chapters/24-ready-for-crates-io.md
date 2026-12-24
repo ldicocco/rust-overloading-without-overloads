@@ -9,7 +9,7 @@ That sounds more frightening than it is. Almost everything that can go wrong can
 be checked beforehand, most of it by a machine. This chapter goes through the
 package `tupled` in the order in which a visitor meets it: the name and the page
 on crates.io, the documentation, the first error message, the second version.
-Then it does everything except press the button. The last section collects every
+Then it presses the button, and says what happened. The last section collects every
 decision about the crate, from this chapter and the two before it, in one table.
 
 **In this chapter you will learn:**
@@ -31,11 +31,11 @@ decision about the crate, from this chapter and the two before it, in one table.
 comes first, forever. We wanted one that says what the crate does, that can be
 typed after `use` without a hyphen, and that is not already taken. The mechanism
 in one word is this: arguments, *tupled*. Names with "handler" in them suggest a
-web framework, and names with "overload" describe only half of the crate. We
-checked in December 2026 that `tupled` and `tupled-macros` were free. Until the
-first upload they may be taken by somebody else, so this is the first line of
-the checklist below. Reserving a name with an empty crate is not a way out: the
-policies of crates.io call that name squatting.
+web framework, and names with "overload" describe only half of the crate. When we
+chose them, in December 2026, `tupled` and `tupled-macros` were free. A name is
+yours only after the first upload, and until then somebody else may take it, so
+this is the first line of the checklist below. Reserving a name with an empty crate
+is not a way out: the policies of crates.io call that name squatting.
 
 Here is the part of `code/tupled/Cargo.toml` that crates.io reads:
 
@@ -481,7 +481,7 @@ cargo publish --workspace --dry-run
 This does everything except the upload. Cargo packs both crates, in the right
 order, unpacks them into a temporary folder and builds each from the unpacked
 files. A file that is missing from `include` fails here. For `tupled`, it uses
-the freshly packed `tupled-macros` instead of asking crates.io for a crate that
+the freshly packed `tupled-macros` instead of asking crates.io for a version that
 is not there yet. The member `bare-metal` is skipped, because its manifest says
 `publish = false`.
 
@@ -491,29 +491,31 @@ while you work. For the real release, leave it out.
 
 ### The checklist
 
-Everything so far is done, and the crate is ready. What remains is the release,
-and we leave it to a person, after one more review. In order:
+Everything so far can be done as often as you like. What follows happens once, and
+when it happens is for a person to decide. In order:
 
 1. **Is the name still free?** Search for `tupled` on crates.io.
 2. **Read the documentation once as a stranger**:
    `cargo +nightly doc --open --all-features`. After the release, the names are
    fixed.
-3. **Date the changelog.** `[Unreleased]` becomes `[0.1.0]` with the date of the
+3. **Give the crate to someone who has not seen it.** Ask them to break it, not to
+   approve it.
+4. **Date the changelog.** `[Unreleased]` becomes `[0.1.0]` with the date of the
    release.
-4. **Run `./check.sh`** on the commit that will be released, and wait for the
+5. **Run `./check.sh`** on the commit that will be released, and wait for the
    CI.
-5. **Get a token.** Log in to crates.io with a GitHub account, confirm an email
+6. **Get a token.** Log in to crates.io with a GitHub account, confirm an email
    address, and create an API token that may publish new crates, with a short
    lifetime. `cargo login` stores it.
-6. **Publish.** Without `--allow-dirty`:
+7. **Publish.** Without `--allow-dirty`:
 
    ```sh
    cargo publish --workspace
    ```
 
-7. **Tag the commit**, for example `tupled-v0.1.0`. The name of the crate is
+8. **Tag the commit**, for example `tupled-v0.1.0`. The name of the crate is
    part of the tag, because the repository also contains a book.
-8. **Look at the results**: the page on crates.io, the build on docs.rs, and a
+9. **Look at the results**: the page on crates.io, the build on docs.rs, and a
    new project with `cargo add tupled` that runs the first example of the
    README.
 
@@ -523,6 +525,40 @@ to crates.io and gets a token that is valid for thirty minutes. No secret is
 stored anywhere, so none can leak. It must be configured for a crate that
 already exists, and therefore the first version needs an ordinary token.
 Afterwards, delete the token with `cargo logout` and on crates.io.
+
+### How it went
+
+`tupled` 0.1.0 has been on crates.io since 24 December 2026. The list above looks
+like a formality, and three of its lines were not.
+
+*The review.* All checks were green, and we had read the code several times. A
+reviewer who saw the crate for the first time found that a private overloaded method
+could be called from outside, through its hidden trait (Chapter 22). No test had
+asked that question, because we had not. That is why line 3 is in the list: whoever
+wrote the code tests what they thought of.
+
+*The token.* The first upload was refused with "403 Forbidden: authentication
+failed". A login from an earlier time was still stored, and crates.io no longer
+accepted it. The dry run does not notice such a thing, because it never talks to
+crates.io about you.
+
+*The upload.* On the second attempt, `tupled-macros` went through, and `tupled` was
+answered with "500 Internal Server Error". Publishing two packages is two uploads,
+and not one that succeeds or fails as a whole. Do not repeat a failed upload
+blindly. First look at what crates.io has: the macro crate was there, the library
+was not. So we published only what was missing:
+
+```sh
+cargo publish -p tupled
+```
+
+Between the two uploads, the macro crate was on crates.io without its library, for a
+few minutes. That did no harm: nobody is told to depend on it. The other order is
+not possible, because crates.io refuses a crate whose dependencies it does not know.
+
+Then came the last line of the list. A new project with `cargo add tupled` ran the
+examples of the README, with the current compiler and with Rust 1.85, and the
+firmware of Chapter 23 was built for its microcontroller from the published crate.
 
 ### When something is wrong anyway
 
@@ -649,7 +685,9 @@ that is the difference between a lesson and a library.
 - Write down the scope, the rules, and how the crate came about, including the
   part that AI had in it.
 - `cargo publish --workspace --dry-run` does everything except the upload. The
-  first release needs a token and a person; later ones need neither.
+  first release needs a token and a person; later ones need no stored token.
+- Before the release, let someone read the crate who has not seen it. If an upload
+  fails, look at what crates.io has before you try again.
 
 ## Exercises
 

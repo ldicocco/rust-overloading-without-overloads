@@ -6,12 +6,12 @@ The crate `overload-lab` was written to be read in a book: its names are short,
 its traits come out of a macro, and when a handler is wrong, its error message
 says that *something* is.
 
-This chapter designs the version we would publish. It is called `tupled`, its
+This chapter designs the version that we published. It is called `tupled`, its
 source is in `code/tupled/`, and it is a real crate: at the end of Part VII it
-is ready for crates.io. The mechanism is the one you know. What is new is the
-kind of question. In a lesson we ask "does it work?". In a library we ask "what
-happens when someone else gets it wrong?", "what can we still change next
-year?", and "whose job is this, ours or theirs?".
+is on crates.io. The mechanism is the one you know. What is new is the kind of
+question. In a lesson we ask "does it work?". In a library we ask "what happens
+when someone else gets it wrong?", "what can we still change next year?", and
+"whose job is this, ours or theirs?".
 
 Each answer is a decision, and each decision has a price. We will number them
 and say what we gave up, so that you can disagree with us in an informed way,
