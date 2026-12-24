@@ -56,8 +56,9 @@ pub trait Context {
 /// failure instead of not being called.
 ///
 /// Arguments are extracted from left to right, and each extractor may change the
-/// context for the next one. An extractor that fails should leave the context as
-/// it was, because the handler may go on after a failure.
+/// context for the next one. That includes extractors that fail, after which a
+/// handler with a `Result` goes on. A tuple, for example, does not give back what its
+/// first elements took from the context when a later one fails.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` cannot be extracted from `{C}`",
     label = "an argument of type `{Self}` is not supported here",

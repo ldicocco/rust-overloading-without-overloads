@@ -56,7 +56,7 @@ functions of your own. They belong together because they are one idea seen from
 two sides: in both, a tuple of argument types selects an impl. A user of one
 half pays almost nothing for the other: a trait that you do not use generates no
 code. The alternative, two crates, would have been defensible too. We preferred
-one name to remember and one version to keep track of, for less than a thousand
+one name to remember and one version to keep track of, for about a thousand
 lines of code.
 
 **Decision 2: leave out the router, the ready-made extractors and the helper
@@ -766,8 +766,9 @@ have?" should not depend on that.
 /// failure instead of not being called.
 ///
 /// Arguments are extracted from left to right, and each extractor may change the
-/// context for the next one. An extractor that fails should leave the context as
-/// it was, because the handler may go on after a failure.
+/// context for the next one. That includes extractors that fail, after which a
+/// handler with a `Result` goes on. A tuple, for example, does not give back what its
+/// first elements took from the context when a later one fails.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` cannot be extracted from `{C}`",
     label = "an argument of type `{Self}` is not supported here",
@@ -1334,9 +1335,9 @@ In `overload-lab`, `area` was a unit struct. In `tupled` it is two things
 /// The macro defines two items with the name of the set: a type, which implements
 /// [`Overload`](crate::Overload) once per clause, and a constant, the
 /// [`Set`](crate::Set) that you call. `use shapes::area;` imports both. Doc
-/// comments, `#[cfg(..)]` and other attributes are allowed on the set and on each
-/// clause. To deprecate a set, add `#[allow(deprecated)]` to it as well, because its
-/// own definition uses its name.
+/// comments, `#[cfg(..)]` and lint levels such as `#[allow(..)]` are allowed on the
+/// set and on each clause. To deprecate a set, add `#[allow(deprecated)]` to it as
+/// well, because its own definition uses its name.
 ///
 /// # Limitations
 ///
@@ -1723,6 +1724,21 @@ The message says what to do instead. A borrow of an *argument* can be returned,
 if the clause gives it a name, as in `fn first<'a>(&self, text: &'a str) -> &'a
 str`: the lifetime is then part of the argument tuple, and the impl may use it. A
 borrow of `self` cannot, because `self` is not in the tuple.
+
+One mistake would not surface at all. The generated method has a single
+visibility. If the first clause is `pub` and the second is private, whose should
+it be? Our first version took that of the first clause, and so a function that its
+author had kept private could be called by everyone. A macro must not decide such a
+thing in silence. Now all clauses of a name must have the same visibility, and the
+macro says so. It is also the safe side to begin on: a rule can be relaxed in a
+later release, and cannot be introduced in one without breaking programs.
+
+The same question has to be asked of the hidden trait. Ours was `pub`, always. Then
+anyone could import `__overload_Vault_open` and call its method `__call`, however
+private `open` was; and a private method could not return a private type, because a
+public trait may not mention one (E0446). The trait now has the visibility of the
+clauses. What a macro generates is code like any other, and `#[doc(hidden)]` hides it
+from readers, not from the compiler.
 
 The same check covers `impl Trait` in arguments and results. A `where` clause on
 the impl block, `#[cfg(..)]` on a clause, `#[must_use]` and `#[track_caller]` now

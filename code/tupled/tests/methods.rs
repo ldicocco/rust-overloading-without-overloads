@@ -183,16 +183,23 @@ impl<T: Clone> Named<T> {
 
 /// A block written by a macro, whose fragments arrive in invisible groups.
 macro_rules! impl_named {
-    ($Type:ty, $vis:vis fn $name:ident($Arg:ty) -> $Output:ty $body:block) => {
+    (
+        $Type:ty, $lifetime:lifetime,
+        $(#[$meta:meta])* $vis:vis fn $name:ident($Arg:ty) -> $Output:ty $body:block
+    ) => {
         #[overloads]
         impl $Type {
+            $(#[$meta])*
+            $vis fn $name(&self, _: Missing) {}
             $vis fn $name(&self, _: $Arg) -> $Output $body
-            $vis fn $name(&self) {}
+            $vis fn $name<T, $lifetime>(&self, text: &$lifetime str, _: T) -> &$lifetime str {
+                text
+            }
         }
     };
 }
-impl_named!(Named<u8>, fn first(&str) -> u8 { 1 });
-impl_named!(Named<u8>, pub(crate) fn second(&str) -> u8 { 2 });
+impl_named!(Named<u8>, 'a, #[cfg(any())] fn first(&str) -> u8 { 1 });
+impl_named!(Named<u8>, 'b, #[cfg(any())] pub(crate) fn second(&str) -> u8 { 2 });
 
 #[test]
 fn clauses_with_lifetimes() {
@@ -206,6 +213,35 @@ fn clauses_with_lifetimes() {
 fn blocks_from_macros() {
     let named = Named(0_u8);
     assert_eq!(call!(named.first("")) + call!(named.second("")), 3);
-    call!(named.first());
-    call!(named.second());
+    assert_eq!(call!(named.first("a", 0)), "a");
+    assert_eq!(call!(named.second("b", ())), "b");
+}
+
+/// Private methods, whose results are types as private as they are.
+mod counter {
+    pub(crate) struct Counter;
+    struct Private(u8);
+    pub(crate) struct Internal(pub(crate) u8);
+
+    #[tupled::overloads]
+    impl Counter {
+        fn step(&self) -> Private {
+            Private(1)
+        }
+        fn step(&self, by: u8) -> Private {
+            Private(by)
+        }
+        pub(crate) fn state(&self) -> Internal {
+            Internal(self.step(()).0)
+        }
+        pub(crate) fn state(&self, by: u8) -> Internal {
+            Internal(self.step((by,)).0)
+        }
+    }
+}
+
+#[test]
+fn private_methods_with_private_types() {
+    assert_eq!(counter::Counter.state(()).0, 1);
+    assert_eq!(counter::Counter.state((5,)).0, 5);
 }

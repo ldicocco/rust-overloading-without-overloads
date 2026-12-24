@@ -54,7 +54,8 @@ use proc_macro::TokenStream;
 /// ```
 ///
 /// A method whose name appears once is left alone. An overloaded method is
-/// documented with the documentation of all its clauses.
+/// documented with the documentation of all its clauses, those that a `#[cfg(..)]`
+/// removes included.
 ///
 /// Attributes go where they have an effect. `#[cfg(..)]` works on a clause.
 /// `#[must_use]` and `#[track_caller]` on one clause apply to the method, and so to
@@ -63,14 +64,16 @@ use proc_macro::TokenStream;
 ///
 /// # Limitations
 ///
-/// - All clauses of a name have the same receiver, such as `&self`, `&mut self` or
-///   `self`, or all have none. It cannot name a lifetime.
+/// - All clauses of a name have the same visibility, and the same receiver, such as
+///   `&self`, `&mut self` or `self`, or none. The receiver cannot name a lifetime.
 /// - A clause cannot be `const`, `async`, `unsafe` or `extern`, and it cannot be
-///   deprecated on its own.
+///   deprecated on its own. Its arguments cannot have attributes.
 /// - A clause cannot take or return an `impl Trait`, and cannot return a borrow of
 ///   `self`. It can return a borrow of an argument if it names the lifetime:
 ///   `fn first<'a>(&self, text: &'a str) -> &'a str`.
-/// - Clauses may be generic, as long as no two of them can accept the same tuple.
+/// - Clauses may be generic, as long as no two of them can accept the same tuple, and
+///   every type parameter appears in the type of an argument.
+/// - A lifetime in the type of an argument must be visible, as in `Formatter<'_>`.
 /// - Two methods with the same name are clauses, even if their `#[cfg(..)]`
 ///   attributes exclude each other.
 /// - The generated items are named after the type and the method. Two `impl` blocks

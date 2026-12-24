@@ -54,3 +54,59 @@ pub struct Sealed;
 /// tupled::call!(area("a circle"));
 /// ```
 pub struct NoClause;
+
+/// A private clause of a public method. The method would make it public.
+///
+/// ```compile_fail
+/// struct Door;
+/// #[tupled::overloads]
+/// impl Door {
+///     pub fn open(&self) {}
+///     fn open(&self, _master_key: u32) {}
+/// }
+/// ```
+///
+/// The same program with two public clauses compiles:
+///
+/// ```
+/// struct Door;
+/// #[tupled::overloads]
+/// impl Door {
+///     pub fn open(&self) {}
+///     pub fn open(&self, _master_key: u32) {}
+/// }
+/// ```
+#[cfg(feature = "macros")]
+pub struct MixedVisibility;
+
+/// The trait behind a private method is private too, and opens no way to it.
+///
+/// ```compile_fail,E0603
+/// mod house {
+///     pub struct Door;
+///     #[tupled::overloads]
+///     impl Door {
+///         fn open(&self) {}
+///         fn open(&self, _master_key: u32) {}
+///     }
+/// }
+/// use house::__overload_Door_open;
+/// house::Door.__call(());
+/// ```
+///
+/// The same program with public clauses compiles:
+///
+/// ```
+/// mod house {
+///     pub struct Door;
+///     #[tupled::overloads]
+///     impl Door {
+///         pub fn open(&self) {}
+///         pub fn open(&self, _master_key: u32) {}
+///     }
+/// }
+/// use house::__overload_Door_open;
+/// house::Door.__call(());
+/// ```
+#[cfg(feature = "macros")]
+pub struct HiddenTrait;

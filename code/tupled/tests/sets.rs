@@ -18,13 +18,12 @@ overload! {
 
 mod shapes {
     tupled::overload! {
-        /// The attributes of a set are for all of it.
-        #[allow(unused_variables)]
         pub fn area {
             (side: f64) -> f64 { side * side }
-            (w: f64, h: f64, unused: ()) -> f64 { w * h }
+            (w: f64, h: f64) -> f64 { w * h }
         }
     }
+    // The attribute has to reach the clauses, or their types are missing.
     tupled::overload! {
         #[cfg(any())]
         pub fn absent {
@@ -52,7 +51,7 @@ fn clauses_differ_in_arity_types_and_result() {
 #[test]
 fn a_set_by_its_path() {
     assert_eq!(call!((shapes::area)(3.0)), 9.0);
-    assert_eq!(call!((shapes::area)(3.0, 2.0, ())), 6.0);
+    assert_eq!(call!((shapes::area)(3.0, 2.0)), 6.0);
 }
 
 #[test]

@@ -406,6 +406,10 @@ the follow-set rules forbid. Match the argument as token trees instead.
   clauses of one overloaded method mix `&self`, `&mut self`, `self` or no
   receiver. The attribute of `tupled` says "all clauses of". (Chapter 12;
   `ch12_mixed_receivers`)
+- **`all clauses of ... must have the same visibility`**, from the `#[overloads]` of
+  `tupled`: one clause is `pub` and another is not, and the generated method can
+  only have one visibility. Give the private function a name of its own.
+  (Chapter 22)
 - **`an overloaded method cannot return a borrow without a named lifetime`**, from
   the `#[overloads]` of `tupled`: name the lifetime of the argument, or return an
   owned value. (Chapter 22; `ch22_borrowed_output`)
