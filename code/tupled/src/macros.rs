@@ -23,13 +23,16 @@
 /// The macro defines two items with the name of the set: a type, which implements
 /// [`Overload`](crate::Overload) once per clause, and a constant, the
 /// [`Set`](crate::Set) that you call. `use shapes::area;` imports both. Doc
-/// comments and `#[cfg(..)]` are allowed on the set and on each clause.
+/// comments, `#[cfg(..)]` and other attributes are allowed on the set and on each
+/// clause. To deprecate a set, add `#[allow(deprecated)]` to it as well, because its
+/// own definition uses its name.
 ///
 /// # Limitations
 ///
 /// - Parameters are plain names, and clauses are not generic. Implement
-///   [`Overload`](crate::Overload) by hand for a generic clause.
-/// - A clause cannot return a borrow of its arguments.
+///   [`Overload`](crate::Overload) by hand for a generic clause, or for one that
+///   returns a borrow of its arguments.
+/// - A clause cannot take or return an `impl Trait`.
 /// - The name of the set cannot be reused for a local variable in its scope, as
 ///   with every constant.
 /// - The set is closed: other crates cannot add clauses.
@@ -53,15 +56,19 @@ macro_rules! overload {
         #[allow(non_upper_case_globals)]
         $vis const $name: $crate::Set<$name> = $crate::Set::new($name {});
 
-        $(
-            $(#[$clause_meta])*
-            impl $crate::Overload<( $($ty,)* )> for $name {
-                type Output = $crate::__output!($($ret)?);
+        // One item around the clauses, so that the attributes of the set reach them.
+        $(#[$meta])*
+        const _: () = {
+            $(
+                $(#[$clause_meta])*
+                impl $crate::Overload<( $($ty,)* )> for $name {
+                    type Output = $crate::__output!($($ret)?);
 
-                #[inline]
-                fn call(&self, ( $($arg,)* ): ( $($ty,)* )) -> Self::Output $body
-            }
-        )+
+                    #[inline]
+                    fn call(&self, ( $($arg,)* ): ( $($ty,)* )) -> Self::Output $body
+                }
+            )+
+        };
     };
 }
 
@@ -90,7 +97,8 @@ macro_rules! __output {
 /// The first two are for sets defined with [`overload!`](crate::overload!), and
 /// the last two for methods defined with `#[overloads]`. A set that is not in
 /// scope by its own name needs the parentheses of the second form, because a path
-/// followed by arguments is an associated function.
+/// followed by arguments is an associated function. For a call in any other form, such
+/// as `make_shape().scale(k)`, write the tuple yourself.
 #[macro_export]
 macro_rules! call {
     ($set:ident ( $($arg:expr),* $(,)? )) => {

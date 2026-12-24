@@ -79,6 +79,9 @@ The attribute `#[overloads]` does the same for the methods of an `impl` block. T
 functions with two names are often the better choice; use a set when the names would
 only repeat the types.
 
+The types must be those of a clause. Nothing is converted on the way, so a `&String`
+does not match `&str`, and `area(3)` does not match `f64`.
+
 ## Features
 
 | Feature | Default | Adds |
@@ -107,14 +110,17 @@ tupled = { version = "0.1", default-features = false }
 
 ## Compatibility
 
-The minimum supported Rust version is 1.85. Raising it is a minor release. The
+The minimum supported Rust version is 1.85, and only a minor release raises it. The
 `nightly` feature follows the compiler and is exempt from semantic versioning.
 
 ## Background
 
-The crate is built, step by step, in the book *Overloading Without Overloads*, which
-explains why each of its traits looks the way it does. Contributions are welcome,
-including AI-assisted ones: see `CONTRIBUTING.md` in the repository.
+The crate is built, step by step, in the book [*Overloading Without Overloads*][book],
+which explains why each of its traits looks the way it does. Contributions are
+welcome, including AI-assisted ones: see [`CONTRIBUTING.md`][contributing].
+
+[book]: https://github.com/ldicocco/rust-overloading-without-overloads
+[contributing]: https://github.com/ldicocco/rust-overloading-without-overloads/blob/main/code/tupled/CONTRIBUTING.md
 
 ## License
 

@@ -7,6 +7,6 @@ error[E0432]: unresolved import `tupled::boxed`
   = help: consider importing this module instead:
           std::boxed
 note: found an item that was configured out
- --> src/lib.rs:24:6
+ --> src/lib.rs:23:6
   |
   = note: the item is gated behind the `alloc` feature

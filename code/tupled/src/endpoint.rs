@@ -109,7 +109,7 @@ where
 // Written by hand: a derive would ask for `C: Clone` and `Args: Clone` too.
 impl<C, H: Clone, Args> Clone for Bound<C, H, Args> {
     fn clone(&self) -> Self {
-        Bound {
+        Self {
             handler: self.handler.clone(),
             signature: PhantomData,
         }

@@ -9,7 +9,6 @@
 extern crate alloc;
 // ANCHOR_END: attributes
 
-// ANCHOR: surface
 mod endpoint;
 mod function;
 mod handler;
@@ -28,7 +27,6 @@ pub use handler::{Context, FromContext, Handler};
 pub use set::{Overload, Set};
 #[cfg(feature = "macros")]
 pub use tupled_macros::overloads;
-// ANCHOR_END: surface
 
 // ANCHOR: private
 /// What seals a trait: its hidden method returns a type that other crates

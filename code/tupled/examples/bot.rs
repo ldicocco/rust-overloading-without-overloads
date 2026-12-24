@@ -2,7 +2,8 @@
 //!
 //! Run with: `cargo run --example bot`
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
+use std::str::FromStr;
 
 use tupled::{BoxEndpoint, Context, Endpoint, FromContext, boxed};
 
@@ -11,7 +12,7 @@ use tupled::{BoxEndpoint, Context, Endpoint, FromContext, boxed};
 struct Message {
     user: String,
     /// The words that no extractor has taken yet.
-    words: std::vec::IntoIter<String>,
+    words: VecDeque<String>,
 }
 
 /// What a command answers.
@@ -23,7 +24,7 @@ impl Context for Message {
 
 impl<T: ToString> From<T> for Reply {
     fn from(value: T) -> Self {
-        Reply(value.to_string())
+        Self(value.to_string())
     }
 }
 // ANCHOR_END: context
@@ -40,9 +41,9 @@ impl FromContext<Message> for User {
 /// The next word, parsed.
 struct Arg<T>(T);
 
-impl<T: std::str::FromStr> FromContext<Message> for Arg<T> {
+impl<T: FromStr> FromContext<Message> for Arg<T> {
     fn from_context(message: &mut Message) -> Result<Self, Reply> {
-        let word = message.words.next().ok_or("an argument is missing")?;
+        let word = message.words.pop_front().ok_or("an argument is missing")?;
         let value = word.parse().map_err(|_| format!("bad argument: {word}"))?;
         Ok(Arg(value))
     }
@@ -67,7 +68,7 @@ fn roll(sides: Result<Arg<u32>, Reply>) -> String {
 
 fn main() {
     // ANCHOR: main
-    let version = String::from("0.1.0");
+    let version = env!("CARGO_PKG_VERSION").to_string();
     let commands: BTreeMap<&str, BoxEndpoint<Message>> = BTreeMap::from([
         ("hello", boxed(hello)),
         ("add", boxed(add)),
@@ -76,18 +77,17 @@ fn main() {
     ]);
 
     for line in [
-        "hello", "add 2 3", "add 2", "add 2 x", "roll", "roll 20", "version",
+        "hello", "add 2 3", "add 2", "add 2 x", "roll", "roll 20", "version", "dance",
     ] {
-        let mut words = line
-            .split_whitespace()
-            .map(String::from)
-            .collect::<Vec<_>>();
-        let command = words.remove(0);
         let mut message = Message {
             user: "ada".to_string(),
-            words: words.into_iter(),
+            words: line.split_whitespace().map(String::from).collect(),
         };
-        let Reply(reply) = commands[command.as_str()].call(&mut message);
+        let command = message.words.pop_front().unwrap_or_default();
+        let Reply(reply) = match commands.get(command.as_str()) {
+            Some(command) => command.call(&mut message),
+            None => Reply::from("unknown command"),
+        };
         println!("{line:<8} -> {reply}");
     }
     // ANCHOR_END: main

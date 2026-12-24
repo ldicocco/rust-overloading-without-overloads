@@ -64,8 +64,11 @@ pub trait Context {
     note = "implement `FromContext<{C}>` for `{Self}` to use it as an argument"
 )]
 pub trait FromContext<C: Context>: Sized {
-    /// Build the value. An `Err` is the output of the whole call: the handler
-    /// does not run.
+    /// Build the value.
+    ///
+    /// # Errors
+    ///
+    /// An `Err` is the output of the whole call: the handler does not run.
     fn from_context(ctx: &mut C) -> Result<Self, C::Output>;
 }
 // ANCHOR_END: from_context

@@ -1,16 +1,18 @@
 //! Handlers and endpoints, with the parts that need no feature.
 
+use std::collections::VecDeque;
+
 use tupled::{Context, Endpoint, FromContext, Function, Handler, bind};
 
 /// Hands out its numbers one by one.
 struct Numbers {
-    left: Vec<u32>,
+    left: VecDeque<u32>,
     taken: u32,
 }
 
 impl Numbers {
     fn new(numbers: impl IntoIterator<Item = u32>) -> Self {
-        Numbers {
+        Self {
             left: numbers.into_iter().collect(),
             taken: 0,
         }
@@ -26,11 +28,12 @@ struct N(u32);
 
 impl FromContext<Numbers> for N {
     fn from_context(ctx: &mut Numbers) -> Result<Self, String> {
-        if ctx.left.is_empty() {
-            return Err(format!("no number after {}", ctx.taken));
-        }
+        let number = ctx
+            .left
+            .pop_front()
+            .ok_or_else(|| format!("no number after {}", ctx.taken))?;
         ctx.taken += 1;
-        Ok(N(ctx.left.remove(0)))
+        Ok(N(number))
     }
 }
 
@@ -65,24 +68,20 @@ fn a_handler_can_take_the_failure() {
     assert_eq!(run(first, &[]), "handled: no number after 0");
 }
 
-// ANCHOR: sixteen
 #[test]
 #[rustfmt::skip]
 fn sixteen_arguments_and_more_in_groups() {
-    fn sixteen(
+    let sixteen = |
         N(a): N, _: N, _: N, _: N, _: N, _: N, _: N, _: N,
         _: N, _: N, _: N, _: N, _: N, _: N, _: N, N(p): N,
-    ) -> String {
-        format!("{a}..{p}")
-    }
-    fn eighteen(_: (N, N, N, N, N, N, N, N, N), last: (N, N, N, N, N, N, N, N, N)) -> String {
-        last.8.0.to_string()
-    }
+    | format!("{a}..{p}");
+    type Nine = (N, N, N, N, N, N, N, N, N);
+    let eighteen = |first: Nine, last: Nine| format!("{}..{}", first.0.0, last.8.0);
+
     let numbers: Vec<u32> = (1..=18).collect();
     assert_eq!(run(sixteen, &numbers), "1..16");
-    assert_eq!(run(eighteen, &numbers), "18");
+    assert_eq!(run(eighteen, &numbers), "1..18");
 }
-// ANCHOR_END: sixteen
 
 #[test]
 fn functions_with_a_tuple() {
@@ -93,7 +92,6 @@ fn functions_with_a_tuple() {
     assert_eq!(apply(u32::pow, (2, 10)), 1024);
 }
 
-// ANCHOR: static_table
 #[test]
 fn a_static_table_of_different_signatures() {
     fn none() -> &'static str {
@@ -110,7 +108,6 @@ fn a_static_table_of_different_signatures() {
         .collect();
     assert_eq!(outputs, ["none", "5"]);
 }
-// ANCHOR_END: static_table
 
 // ANCHOR: auto_traits
 #[test]

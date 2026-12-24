@@ -1,5 +1,5 @@
 // harness: compile-fail "return" extern=tupled
-//! A clause cannot return a borrow of the receiver without naming it.
+//! A clause cannot return a borrow of the receiver.
 use tupled::overloads;
 
 // ANCHOR: clauses

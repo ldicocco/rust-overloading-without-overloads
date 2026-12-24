@@ -8,7 +8,6 @@ struct Log<T> {
     items: Vec<T>,
 }
 
-// ANCHOR: log
 #[overloads]
 impl<T> Log<T>
 where
@@ -55,7 +54,6 @@ where
         &self.items
     }
 }
-// ANCHOR_END: log
 
 #[test]
 fn constructors() {
@@ -93,7 +91,7 @@ impl Platform {
     fn open(&self, port: u16) -> u16 {
         port
     }
-    #[cfg(all())]
+    #[cfg(feature = "macros")]
     fn open(&self, host: &str, port: u16) -> String {
         format!("{host}:{port}")
     }
@@ -103,4 +101,111 @@ impl Platform {
 fn clauses_with_cfg() {
     assert_eq!(call!(Platform.open(80)), 80);
     assert_eq!(call!(Platform.open("localhost", 80)), "localhost:80");
+}
+
+/// A number, for blocks with unusual syntax in them. The macro reads tokens and has
+/// no grammar of Rust, so each of these is a case of its own.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Number(u8);
+
+#[overloads]
+#[allow(unused_variables)]
+impl Number {
+    const SWAP: fn(u8) -> u8 = u8::swap_bytes;
+    const TWO: Array<{ 1 + 1 }> = Array([2; 2]);
+
+    fn with(mut self, value: u8) -> Self {
+        self.0 = value;
+        self
+    }
+    fn with(self, value: self::Number, unused: u8) -> Self {
+        value
+    }
+
+    fn r#match(&self, other: Self) -> bool {
+        *self == other
+    }
+    fn r#match(&self, range: std::ops::Range<u8>) -> bool {
+        range.contains(&self.0)
+    }
+
+    #[rustfmt::skip]
+    fn read(&self, array:&Array<{ 1 + 1 }>) -> u8 {
+        array.0[0]
+    }
+    fn read<F>(&self, function: F, array: Array<2>) -> Array<{ 1 + 1 }>
+    where
+        F: for<'a> Fn(&'a Self) -> u8,
+        Array<{ 1 + 1 }>: Copy,
+    {
+        Array([function(self), array.0[1]])
+    }
+
+    #[track_caller]
+    fn line(&self) -> u32 {
+        std::panic::Location::caller().line()
+    }
+    fn line(&self, offset: u32) -> u32 {
+        offset
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Array<const N: usize>([u8; N]);
+
+#[test]
+fn unusual_syntax() {
+    let five = Number(0).with((5,));
+    assert_eq!(five.with((Number(6), 0)), Number(6));
+    assert!(five.r#match((Number(5),)) && five.r#match((0..9,)));
+    assert_eq!(five.read((&Number::TWO,)), 2);
+    assert_eq!(five.read((|n: &Number| n.0, Array([7, 8]))), Array([5, 8]));
+    assert_eq!((Number::SWAP)(5), 5);
+}
+
+#[test]
+fn the_caller_is_tracked_through_the_method() {
+    assert_eq!(Number(0).line(()), line!());
+}
+
+/// A block with a type parameter, and a clause with a lifetime.
+struct Named<T>(T);
+
+#[overloads]
+impl<T: Clone> Named<T> {
+    fn longest<'a>(&self, a: &'a str, b: &'a str) -> &'a str {
+        if a.len() < b.len() { b } else { a }
+    }
+    fn longest(&self) -> T {
+        self.0.clone()
+    }
+}
+
+/// A block written by a macro, whose fragments arrive in invisible groups.
+macro_rules! impl_named {
+    ($Type:ty, $vis:vis fn $name:ident($Arg:ty) -> $Output:ty $body:block) => {
+        #[overloads]
+        impl $Type {
+            $vis fn $name(&self, _: $Arg) -> $Output $body
+            $vis fn $name(&self) {}
+        }
+    };
+}
+impl_named!(Named<u8>, fn first(&str) -> u8 { 1 });
+impl_named!(Named<u8>, pub(crate) fn second(&str) -> u8 { 2 });
+
+#[test]
+fn clauses_with_lifetimes() {
+    let text = String::from("four");
+    let named = Named(1);
+    assert_eq!(call!(named.longest("one", text.as_str())), "four");
+    assert_eq!(call!(named.longest()), 1);
+}
+
+#[test]
+fn blocks_from_macros() {
+    let named = Named(0_u8);
+    assert_eq!(call!(named.first("")) + call!(named.second("")), 3);
+    call!(named.first());
+    call!(named.second());
 }
