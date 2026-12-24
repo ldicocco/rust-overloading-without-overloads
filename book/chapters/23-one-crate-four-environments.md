@@ -138,14 +138,12 @@ stand behind any pointer. `&dyn Endpoint<C>` is as erased as
 what owns things forever is a `static`.
 
 Here is the device (`code/tupled/examples/no_alloc.rs`). A frame has four bytes:
-a command, and its arguments.
+a command, and its arguments. Extractors read the arguments one by one, so the
+context is an iterator over them, and an array's iterator needs no heap.
 
 ```rust
-/// A command as it arrives from a serial line: four bytes, read in order.
-struct Frame {
-    bytes: [u8; 4],
-    next: usize,
-}
+/// A frame after its first byte, the command: three bytes, read in order.
+struct Frame(array::IntoIter<u8, 3>);
 
 /// What the device has to do.
 #[derive(Clone, Copy)]
@@ -164,12 +162,7 @@ struct Byte(u8);
 
 impl FromContext<Frame> for Byte {
     fn from_context(frame: &mut Frame) -> Result<Self, Action> {
-        let byte = frame
-            .bytes
-            .get(frame.next)
-            .ok_or(Action::Reject("too short"))?;
-        frame.next += 1;
-        Ok(Byte(*byte))
+        frame.0.next().map(Byte).ok_or(Action::Reject("too short"))
     }
 }
 
@@ -206,12 +199,13 @@ fn pwm(Channel(channel): Channel, Byte(duty): Byte) -> Action {
 
 type Command = &'static (dyn Endpoint<Frame> + Sync);
 
-/// The handlers, by the first byte of a frame.
+/// The handlers, by the number of the command.
 static COMMANDS: [Command; 3] = [&bind(nothing), &bind(led), &bind(pwm)];
 
-fn execute(bytes: [u8; 4]) -> Action {
-    match COMMANDS.get(usize::from(bytes[0])) {
-        Some(command) => command.call(&mut Frame { bytes, next: 1 }),
+/// The first byte is the command, and the others are its arguments.
+fn execute([command, arguments @ ..]: [u8; 4]) -> Action {
+    match COMMANDS.get(usize::from(command)) {
+        Some(command) => command.call(&mut Frame(arguments.into_iter())),
         None => Action::Reject("unknown command"),
     }
 }
@@ -395,7 +389,7 @@ error[E0432]: unresolved import `tupled::boxed`
   = help: consider importing this module instead:
           std::boxed
 note: found an item that was configured out
- --> src/lib.rs:24:6
+ --> src/lib.rs:23:6
   |
   = note: the item is gated behind the `alloc` feature
 ```
@@ -508,7 +502,7 @@ struct Digit(u8);
 
 impl FromContext<Received> for Digit {
     fn from_context(received: &mut Received) -> Result<Self, u8> {
-        (received.0 as char)
+        char::from(received.0)
             .to_digit(10)
             .and_then(|digit| u8::try_from(digit).ok())
             .map(Digit)
@@ -519,7 +513,7 @@ impl FromContext<Received> for Digit {
 overload! {
     fn clamp {
         (n: u8) -> u8 { call!(clamp(n, 9)) }
-        (n: u8, max: u8) -> u8 { if n > max { max } else { n } }
+        (n: u8, max: u8) -> u8 { n.min(max) }
     }
 }
 

@@ -4,16 +4,14 @@
 //! Run with: `cargo run --example no_alloc --no-default-features`
 
 use std::alloc::{GlobalAlloc, Layout, System};
+use std::array;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use tupled::{Context, Endpoint, FromContext, bind};
 
 // ANCHOR: device
-/// A command as it arrives from a serial line: four bytes, read in order.
-struct Frame {
-    bytes: [u8; 4],
-    next: usize,
-}
+/// A frame after its first byte, the command: three bytes, read in order.
+struct Frame(array::IntoIter<u8, 3>);
 
 /// What the device has to do.
 #[derive(Clone, Copy)]
@@ -32,12 +30,7 @@ struct Byte(u8);
 
 impl FromContext<Frame> for Byte {
     fn from_context(frame: &mut Frame) -> Result<Self, Action> {
-        let byte = frame
-            .bytes
-            .get(frame.next)
-            .ok_or(Action::Reject("too short"))?;
-        frame.next += 1;
-        Ok(Byte(*byte))
+        frame.0.next().map(Byte).ok_or(Action::Reject("too short"))
     }
 }
 
@@ -67,12 +60,13 @@ fn pwm(Channel(channel): Channel, Byte(duty): Byte) -> Action {
 
 type Command = &'static (dyn Endpoint<Frame> + Sync);
 
-/// The handlers, by the first byte of a frame.
+/// The handlers, by the number of the command.
 static COMMANDS: [Command; 3] = [&bind(nothing), &bind(led), &bind(pwm)];
 
-fn execute(bytes: [u8; 4]) -> Action {
-    match COMMANDS.get(usize::from(bytes[0])) {
-        Some(command) => command.call(&mut Frame { bytes, next: 1 }),
+/// The first byte is the command, and the others are its arguments.
+fn execute([command, arguments @ ..]: [u8; 4]) -> Action {
+    match COMMANDS.get(usize::from(command)) {
+        Some(command) => command.call(&mut Frame(arguments.into_iter())),
         None => Action::Reject("unknown command"),
     }
 }

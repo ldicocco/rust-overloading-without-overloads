@@ -1,4 +1,3 @@
-// ANCHOR: overload
 /// The clauses of an overload set: what it does for the arguments `Args`.
 ///
 /// `Args` is the tuple of the argument types. [`overload!`](crate::overload!)
@@ -35,7 +34,6 @@ pub trait Overload<Args> {
     /// Run the clause.
     fn call(&self, args: Args) -> Self::Output;
 }
-// ANCHOR_END: overload
 
 // ANCHOR: set
 /// An overload set as a value: what the name defined by
@@ -70,7 +68,7 @@ impl<S> Set<S> {
     /// A set with the clauses of `clauses`.
     #[inline]
     pub const fn new(clauses: S) -> Self {
-        Set(clauses)
+        Self(clauses)
     }
 
     /// Call the clause for `Args`. [`call!`](crate::call!) writes the tuple for

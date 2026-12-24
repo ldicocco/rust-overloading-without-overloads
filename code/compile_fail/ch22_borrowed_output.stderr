@@ -1,4 +1,4 @@
-error: an overloaded method cannot return a borrow of its arguments: return an owned value, or name a lifetime of the impl block
+error: an overloaded method cannot return a borrow without a named lifetime: name the lifetime of the argument it borrows from, or return an owned value
   --> compile_fail/ch22_borrowed_output.rs:10:26
    |
 10 |     pub fn get(&self) -> &str {

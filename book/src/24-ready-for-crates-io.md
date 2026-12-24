@@ -315,12 +315,12 @@ project that was built with such help cannot reasonably refuse it from others.
 The rules under it are not special rules for AI. *Understand the change. Run the
 checks. Verify claims. Have the right to submit it.* They would be good rules in
 1995. What has changed is that plausible code is now cheap, and so the evidence
-      matters more than ever: a script that anyone can run, tests for what must
-      be rejected, a firmware that is built for a real processor. The bugs in
-      this part of the book were found that way. `Arc` on a processor without
-      atomics, the test that passed for the wrong reason, the diagnostic that
-      pointed at the attribute instead of the clause: each of them looked right,
-      and each was found by running something.
+matters more than ever: a script that anyone can run, tests for what must be
+rejected, a firmware that is built for a real processor. The bugs in this part of
+the book were found that way. `Arc` on a processor without atomics, the test that
+passed for the wrong reason, the diagnostic that pointed at the attribute instead
+of the clause, the method named `r#match`: each of them looked right, and each was
+found by running something.
 
 ## The dry run
 

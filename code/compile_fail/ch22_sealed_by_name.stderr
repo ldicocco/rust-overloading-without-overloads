@@ -7,7 +7,7 @@ error[E0603]: module `private` is private
    |                            private module
    |
 note: the module `private` is defined here
-  --> tupled/src/lib.rs:36:1
+  --> tupled/src/lib.rs:34:1
    |
-36 | mod private {
+34 | mod private {
    | ^^^^^^^^^^^

@@ -18,8 +18,24 @@ overload! {
 
 mod shapes {
     tupled::overload! {
+        /// The attributes of a set are for all of it.
+        #[allow(unused_variables)]
         pub fn area {
             (side: f64) -> f64 { side * side }
+            (w: f64, h: f64, unused: ()) -> f64 { w * h }
+        }
+    }
+    tupled::overload! {
+        #[cfg(any())]
+        pub fn absent {
+            (n: Missing) -> Missing { n }
+        }
+    }
+    tupled::overload! {
+        #[deprecated]
+        #[allow(deprecated)]
+        pub fn old {
+            () -> u8 { 1 }
         }
     }
 }
@@ -34,13 +50,23 @@ fn clauses_differ_in_arity_types_and_result() {
 }
 
 #[test]
-fn a_set_in_a_module() {
+fn a_set_by_its_path() {
     assert_eq!(call!((shapes::area)(3.0)), 9.0);
+    assert_eq!(call!((shapes::area)(3.0, 2.0, ())), 6.0);
+}
+
+#[test]
+fn an_imported_set() {
     use shapes::area;
     assert_eq!(call!(area(3.0)), 9.0);
 }
 
-// ANCHOR: state
+#[test]
+#[expect(deprecated)]
+fn a_deprecated_set() {
+    assert_eq!(call!((shapes::old)()), 1);
+}
+
 /// A set with state, without the macro.
 struct Scaled(f64);
 
@@ -63,4 +89,3 @@ fn a_set_with_state() {
     assert_eq!(call!(double(1.5)), 3.0);
     assert_eq!(call!(double(1.0, 2.0)), (2.0, 4.0));
 }
-// ANCHOR_END: state

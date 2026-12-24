@@ -6,13 +6,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-documentation = "https://docs.rs/tupled-macros"
 readme = "README.md"
 include = ["/src/**/*.rs", "/README.md", "/LICENSE-*"]
 
 [lib]
 proc-macro = true
-
 
 # The examples in the documentation use the public path, `tupled::overloads`.
 [dev-dependencies]

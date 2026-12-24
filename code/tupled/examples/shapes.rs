@@ -47,7 +47,6 @@ struct Drawing {
 }
 
 fn main() {
-    // ANCHOR: main
     println!("{} {}", call!(area(3.0)), call!(area(2.0, 5.0)));
 
     let mut drawing = Drawing {
@@ -59,5 +58,4 @@ fn main() {
 
     let squares = [1.0, 2.0, 3.0].map(|side| call!(area(side)));
     println!("{squares:?} {}", call!(area(&call!(Shape::new(4.0)))));
-    // ANCHOR_END: main
 }

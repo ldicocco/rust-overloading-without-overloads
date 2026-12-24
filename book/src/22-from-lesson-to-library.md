@@ -106,7 +106,8 @@ they get the same answer?
 
 They do not. `add` takes an `Arg<i64>`, so a missing word ends the call with the
 extractor's message. `roll` takes a `Result<Arg<u32>, Reply>`, which says "let
-me handle that", and it does.
+me handle that", and it does. And `dance` never reaches the crate. The map does
+not contain it, and what happens then is the bot's business (Decision 2).
 
 Compare this with Chapter 14. There is no `extractor_framework!` invocation. The
 traits `Context`, `FromContext` and `Endpoint` are imported from the crate, like
@@ -341,7 +342,7 @@ consumes the whole of it, allowed only for the last argument (Chapter 8). The
 compiler then guarantees that the body is read once. The price is the marker
 type `M`, a second trait, and a rule that every newcomer meets as an error
 message. With `&mut C`, a context that has something to give away holds an
-`Option` and calls `take()`, or an iterator and calls `next()`, as the bot does.
+`Option` and calls `take()`, or a queue and calls `pop_front()`, as the bot does.
 "Taken twice" becomes a run-time answer that the extractor phrases. The order is
 part of the documentation and therefore a promise: `add`'s two arguments would
 be meaningless without it. Chapter 17 discussed what this rules out, extraction
@@ -627,9 +628,16 @@ limitation instead of fighting it.
 
 What changed inside the macro is what a stranger would trip over: a clause may
 omit its return type, as a function may; `///` and `#[cfg(..)]` work on each
-clause; the set implements the common traits; and everything is reached through
-`$crate`, so that the macro works when the user has renamed the crate or defined
-an `Overload` of their own.
+clause and on the whole set; the set implements the common traits; and
+everything is reached through `$crate`, so that the macro works when the user
+has renamed the crate or defined an `Overload` of their own.
+
+Look at the `const _` around the impls. Our first version did not have it, and
+the attributes of the set were copied to the type and to the constant only. With
+`#[cfg(..)]` on a set, both disappeared and the impls stayed, for a type that no
+longer existed. The impls cannot repeat `$meta` themselves, because a macro
+cannot use a list inside the repetition of another. One item around all of them
+needs the list only once.
 
 **Decision 19: the call macro is `call!`, and it covers every form of a call.**
 `ov!` was a good name in a book that uses it a hundred times. In someone else's
@@ -702,9 +710,15 @@ Other mistakes would surface as nonsense, and the macro catches them first
 {{#include ../../code/compile_fail/ch22_borrowed_output.stderr}}
 ```
 
+The message says what to do instead. A borrow of an *argument* can be returned,
+if the clause gives it a name, as in `fn first<'a>(&self, text: &'a str) -> &'a
+str`: the lifetime is then part of the argument tuple, and the impl may use it. A
+borrow of `self` cannot, because `self` is not in the tuple.
+
 The same check covers `impl Trait` in arguments and results. A `where` clause on
-the impl block, `#[cfg(..)]` on a clause and `#[must_use]` now work, and the
-documentation of all clauses is collected on the one method that the user sees.
+the impl block, `#[cfg(..)]` on a clause, `#[must_use]` and `#[track_caller]` now
+work, and the documentation of all clauses is collected on the one method that the
+user sees.
 
 What did not change is that `shape.scale((3.0,))` takes a tuple. Without
 `call!`, the tuple shows. Chapter 12 explained why: a method is one item with
@@ -718,6 +732,16 @@ But a user of a small crate would compile a large one, and wait for it. Most of
 Rust's grammar does not matter here: the macro has to find names, arguments and
 results, and passes everything else through untouched. If it ever needs to
 understand expressions, this decision should be reversed.
+
+This decision has a price that we first underestimated. A parser of one's own is
+wrong where nobody has looked. For the last review before the release, we wrote
+small programs that are valid Rust and slightly unusual, and the macro rejected
+or misread more than ten of them: `mut self` as the receiver, a method called
+`r#match`, an argument of the type `self::Kind`, a constant of the type
+`fn(u8) -> u8`, the braces of `Array<{ 1 + 1 }>`, a block whose types come from a
+`macro_rules!` macro. No user had complained, because there were no users. The
+programs are now tests, in `code/tupled/tests/methods.rs`. If you write a parser,
+write such a list on the first day.
 
 ## Common confusions
 

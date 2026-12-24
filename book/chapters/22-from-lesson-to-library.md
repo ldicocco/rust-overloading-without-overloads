@@ -80,7 +80,7 @@ reply:
 struct Message {
     user: String,
     /// The words that no extractor has taken yet.
-    words: std::vec::IntoIter<String>,
+    words: VecDeque<String>,
 }
 
 /// What a command answers.
@@ -92,7 +92,7 @@ impl Context for Message {
 
 impl<T: ToString> From<T> for Reply {
     fn from(value: T) -> Self {
-        Reply(value.to_string())
+        Self(value.to_string())
     }
 }
 ```
@@ -111,9 +111,9 @@ impl FromContext<Message> for User {
 /// The next word, parsed.
 struct Arg<T>(T);
 
-impl<T: std::str::FromStr> FromContext<Message> for Arg<T> {
+impl<T: FromStr> FromContext<Message> for Arg<T> {
     fn from_context(message: &mut Message) -> Result<Self, Reply> {
-        let word = message.words.next().ok_or("an argument is missing")?;
+        let word = message.words.pop_front().ok_or("an argument is missing")?;
         let value = word.parse().map_err(|_| format!("bad argument: {word}"))?;
         Ok(Arg(value))
     }
@@ -141,7 +141,7 @@ fn roll(sides: Result<Arg<u32>, Reply>) -> String {
 And they go into a standard map:
 
 ```rust
-let version = String::from("0.1.0");
+let version = env!("CARGO_PKG_VERSION").to_string();
 let commands: BTreeMap<&str, BoxEndpoint<Message>> = BTreeMap::from([
     ("hello", boxed(hello)),
     ("add", boxed(add)),
@@ -150,18 +150,17 @@ let commands: BTreeMap<&str, BoxEndpoint<Message>> = BTreeMap::from([
 ]);
 
 for line in [
-    "hello", "add 2 3", "add 2", "add 2 x", "roll", "roll 20", "version",
+    "hello", "add 2 3", "add 2", "add 2 x", "roll", "roll 20", "version", "dance",
 ] {
-    let mut words = line
-        .split_whitespace()
-        .map(String::from)
-        .collect::<Vec<_>>();
-    let command = words.remove(0);
     let mut message = Message {
         user: "ada".to_string(),
-        words: words.into_iter(),
+        words: line.split_whitespace().map(String::from).collect(),
     };
-    let Reply(reply) = commands[command.as_str()].call(&mut message);
+    let command = message.words.pop_front().unwrap_or_default();
+    let Reply(reply) = match commands.get(command.as_str()) {
+        Some(command) => command.call(&mut message),
+        None => Reply::from("unknown command"),
+    };
     println!("{line:<8} -> {reply}");
 }
 ```
@@ -177,11 +176,13 @@ add 2 x  -> bad argument: x
 roll     -> rolling a die with 6 sides
 roll 20  -> rolling a die with 20 sides
 version  -> 0.1.0
+dance    -> unknown command
 ```
 
 They do not. `add` takes an `Arg<i64>`, so a missing word ends the call with the
 extractor's message. `roll` takes a `Result<Arg<u32>, Reply>`, which says "let
-me handle that", and it does.
+me handle that", and it does. And `dance` never reaches the crate. The map does
+not contain it, and what happens then is the bot's business (Decision 2).
 
 Compare this with Chapter 14. There is no `extractor_framework!` invocation. The
 traits `Context`, `FromContext` and `Endpoint` are imported from the crate, like
@@ -773,8 +774,11 @@ have?" should not depend on that.
     note = "implement `FromContext<{C}>` for `{Self}` to use it as an argument"
 )]
 pub trait FromContext<C: Context>: Sized {
-    /// Build the value. An `Err` is the output of the whole call: the handler
-    /// does not run.
+    /// Build the value.
+    ///
+    /// # Errors
+    ///
+    /// An `Err` is the output of the whole call: the handler does not run.
     fn from_context(ctx: &mut C) -> Result<Self, C::Output>;
 }
 ```
@@ -794,7 +798,7 @@ consumes the whole of it, allowed only for the last argument (Chapter 8). The
 compiler then guarantees that the body is read once. The price is the marker
 type `M`, a second trait, and a rule that every newcomer meets as an error
 message. With `&mut C`, a context that has something to give away holds an
-`Option` and calls `take()`, or an iterator and calls `next()`, as the bot does.
+`Option` and calls `take()`, or a queue and calls `pop_front()`, as the bot does.
 "Taken twice" becomes a run-time answer that the extractor phrases. The order is
 part of the documentation and therefore a promise: `add`'s two arguments would
 be meaningless without it. Chapter 17 discussed what this rules out, extraction
@@ -1188,9 +1192,9 @@ error[E0603]: module `private` is private
    |                            private module
    |
 note: the module `private` is defined here
-  --> tupled/src/lib.rs:36:1
+  --> tupled/src/lib.rs:34:1
    |
-36 | mod private {
+34 | mod private {
    | ^^^^^^^^^^^
 ```
 
@@ -1330,13 +1334,16 @@ In `overload-lab`, `area` was a unit struct. In `tupled` it is two things
 /// The macro defines two items with the name of the set: a type, which implements
 /// [`Overload`](crate::Overload) once per clause, and a constant, the
 /// [`Set`](crate::Set) that you call. `use shapes::area;` imports both. Doc
-/// comments and `#[cfg(..)]` are allowed on the set and on each clause.
+/// comments, `#[cfg(..)]` and other attributes are allowed on the set and on each
+/// clause. To deprecate a set, add `#[allow(deprecated)]` to it as well, because its
+/// own definition uses its name.
 ///
 /// # Limitations
 ///
 /// - Parameters are plain names, and clauses are not generic. Implement
-///   [`Overload`](crate::Overload) by hand for a generic clause.
-/// - A clause cannot return a borrow of its arguments.
+///   [`Overload`](crate::Overload) by hand for a generic clause, or for one that
+///   returns a borrow of its arguments.
+/// - A clause cannot take or return an `impl Trait`.
 /// - The name of the set cannot be reused for a local variable in its scope, as
 ///   with every constant.
 /// - The set is closed: other crates cannot add clauses.
@@ -1360,15 +1367,19 @@ macro_rules! overload {
         #[allow(non_upper_case_globals)]
         $vis const $name: $crate::Set<$name> = $crate::Set::new($name {});
 
-        $(
-            $(#[$clause_meta])*
-            impl $crate::Overload<( $($ty,)* )> for $name {
-                type Output = $crate::__output!($($ret)?);
+        // One item around the clauses, so that the attributes of the set reach them.
+        $(#[$meta])*
+        const _: () = {
+            $(
+                $(#[$clause_meta])*
+                impl $crate::Overload<( $($ty,)* )> for $name {
+                    type Output = $crate::__output!($($ret)?);
 
-                #[inline]
-                fn call(&self, ( $($arg,)* ): ( $($ty,)* )) -> Self::Output $body
-            }
-        )+
+                    #[inline]
+                    fn call(&self, ( $($arg,)* ): ( $($ty,)* )) -> Self::Output $body
+                }
+            )+
+        };
     };
 }
 
@@ -1422,7 +1433,7 @@ impl<S> Set<S> {
     /// A set with the clauses of `clauses`.
     #[inline]
     pub const fn new(clauses: S) -> Self {
-        Set(clauses)
+        Self(clauses)
     }
 
     /// Call the clause for `Args`. [`call!`](crate::call!) writes the tuple for
@@ -1496,9 +1507,16 @@ limitation instead of fighting it.
 
 What changed inside the macro is what a stranger would trip over: a clause may
 omit its return type, as a function may; `///` and `#[cfg(..)]` work on each
-clause; the set implements the common traits; and everything is reached through
-`$crate`, so that the macro works when the user has renamed the crate or defined
-an `Overload` of their own.
+clause and on the whole set; the set implements the common traits; and
+everything is reached through `$crate`, so that the macro works when the user
+has renamed the crate or defined an `Overload` of their own.
+
+Look at the `const _` around the impls. Our first version did not have it, and
+the attributes of the set were copied to the type and to the constant only. With
+`#[cfg(..)]` on a set, both disappeared and the impls stayed, for a type that no
+longer existed. The impls cannot repeat `$meta` themselves, because a macro
+cannot use a list inside the repetition of another. One item around all of them
+needs the list only once.
 
 **Decision 19: the call macro is `call!`, and it covers every form of a call.**
 `ov!` was a good name in a book that uses it a hundred times. In someone else's
@@ -1518,7 +1536,8 @@ what it does. The forms:
 /// The first two are for sets defined with [`overload!`](crate::overload!), and
 /// the last two for methods defined with `#[overloads]`. A set that is not in
 /// scope by its own name needs the parentheses of the second form, because a path
-/// followed by arguments is an associated function.
+/// followed by arguments is an associated function. For a call in any other form, such
+/// as `make_shape().scale(k)`, write the tuple yourself.
 #[macro_export]
 macro_rules! call {
     ($set:ident ( $($arg:expr),* $(,)? )) => {
@@ -1693,16 +1712,22 @@ impl Words {
 ```
 
 ```text
-error: an overloaded method cannot return a borrow of its arguments: return an owned value, or name a lifetime of the impl block
+error: an overloaded method cannot return a borrow without a named lifetime: name the lifetime of the argument it borrows from, or return an owned value
   --> compile_fail/ch22_borrowed_output.rs:10:26
    |
 10 |     pub fn get(&self) -> &str {
    |                          ^
 ```
 
+The message says what to do instead. A borrow of an *argument* can be returned,
+if the clause gives it a name, as in `fn first<'a>(&self, text: &'a str) -> &'a
+str`: the lifetime is then part of the argument tuple, and the impl may use it. A
+borrow of `self` cannot, because `self` is not in the tuple.
+
 The same check covers `impl Trait` in arguments and results. A `where` clause on
-the impl block, `#[cfg(..)]` on a clause and `#[must_use]` now work, and the
-documentation of all clauses is collected on the one method that the user sees.
+the impl block, `#[cfg(..)]` on a clause, `#[must_use]` and `#[track_caller]` now
+work, and the documentation of all clauses is collected on the one method that the
+user sees.
 
 What did not change is that `shape.scale((3.0,))` takes a tuple. Without
 `call!`, the tuple shows. Chapter 12 explained why: a method is one item with
@@ -1716,6 +1741,16 @@ But a user of a small crate would compile a large one, and wait for it. Most of
 Rust's grammar does not matter here: the macro has to find names, arguments and
 results, and passes everything else through untouched. If it ever needs to
 understand expressions, this decision should be reversed.
+
+This decision has a price that we first underestimated. A parser of one's own is
+wrong where nobody has looked. For the last review before the release, we wrote
+small programs that are valid Rust and slightly unusual, and the macro rejected
+or misread more than ten of them: `mut self` as the receiver, a method called
+`r#match`, an argument of the type `self::Kind`, a constant of the type
+`fn(u8) -> u8`, the braces of `Array<{ 1 + 1 }>`, a block whose types come from a
+`macro_rules!` macro. No user had complained, because there were no users. The
+programs are now tests, in `code/tupled/tests/methods.rs`. If you write a parser,
+write such a list on the first day.
 
 ## Common confusions
 

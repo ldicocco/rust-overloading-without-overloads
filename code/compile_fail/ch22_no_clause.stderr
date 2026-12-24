@@ -31,12 +31,12 @@ help: `area` implements trait `Overload<Args>`
    | |_`Overload<(f64, f64)>`
    |   `Overload<(f64,)>`
 note: required by a bound in `Set::<S>::call`
-  --> tupled/src/set.rs:81:12
+  --> tupled/src/set.rs:79:12
    |
-69 | impl<S> Set<S> {
+67 | impl<S> Set<S> {
 ...
-79 |     pub fn call<Args>(&self, args: Args) -> S::Output
-80 |     where
-81 |         S: Overload<Args>,
+77 |     pub fn call<Args>(&self, args: Args) -> S::Output
+78 |     where
+79 |         S: Overload<Args>,
    |            ^^^^^^^^^^^^^^ required by this bound in `Set::<S>::call`
    = note: this error originates in the macro `call` which comes from the expansion of the macro `overload` (in Nightly builds, run with -Z macro-backtrace for more info)

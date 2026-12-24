@@ -5,7 +5,10 @@ Cargo.toml.orig
 LICENSE-APACHE
 LICENSE-MIT
 README.md
+src/expand.rs
 src/lib.rs
+src/parse.rs
+src/tokens.rs
 ---
 .cargo_vcs_info.json
 CHANGELOG.md

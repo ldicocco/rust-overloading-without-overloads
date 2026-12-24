@@ -404,10 +404,11 @@ the follow-set rules forbid. Match the argument as token trees instead.
 
 - **`all overloads of ... must have the same receiver`**, from `#[overloads]`:
   clauses of one overloaded method mix `&self`, `&mut self`, `self` or no
-  receiver. (Chapter 12; `ch12_mixed_receivers`)
-- **`an overloaded method cannot return a borrow of its arguments`**, from the
-  `#[overloads]` of `tupled`: return an owned value. (Chapter 22;
-  `ch22_borrowed_output`)
+  receiver. The attribute of `tupled` says "all clauses of". (Chapter 12;
+  `ch12_mixed_receivers`)
+- **`an overloaded method cannot return a borrow without a named lifetime`**, from
+  the `#[overloads]` of `tupled`: name the lifetime of the argument, or return an
+  owned value. (Chapter 22; `ch22_borrowed_output`)
 - **`MIN must not be greater than MAX`**, from `all_tuples!`: the arity range is
   empty. (Chapter 13; `ch13_bad_macro_input`)
 

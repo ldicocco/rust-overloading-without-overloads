@@ -103,7 +103,8 @@ stand behind any pointer. `&dyn Endpoint<C>` is as erased as
 what owns things forever is a `static`.
 
 Here is the device (`code/tupled/examples/no_alloc.rs`). A frame has four bytes:
-a command, and its arguments.
+a command, and its arguments. Extractors read the arguments one by one, so the
+context is an iterator over them, and an array's iterator needs no heap.
 
 ```rust
 {{#include ../../code/tupled/examples/no_alloc.rs:device}}

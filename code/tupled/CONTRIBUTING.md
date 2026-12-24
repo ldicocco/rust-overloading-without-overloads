@@ -30,6 +30,7 @@ everything; with the name of a step, only that one.
 
 ```sh
 ./check.sh            # everything
+./check.sh lint       # formatting, compiler warnings and documentation
 ./check.sh test       # tests, for every combination of features
 ./check.sh bare       # builds for a microcontroller, with and without alloc
 ./check.sh msrv       # the minimum supported Rust version

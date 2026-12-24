@@ -17,7 +17,7 @@ struct Digit(u8);
 
 impl FromContext<Received> for Digit {
     fn from_context(received: &mut Received) -> Result<Self, u8> {
-        (received.0 as char)
+        char::from(received.0)
             .to_digit(10)
             .and_then(|digit| u8::try_from(digit).ok())
             .map(Digit)
@@ -28,7 +28,7 @@ impl FromContext<Received> for Digit {
 overload! {
     fn clamp {
         (n: u8) -> u8 { call!(clamp(n, 9)) }
-        (n: u8, max: u8) -> u8 { if n > max { max } else { n } }
+        (n: u8, max: u8) -> u8 { n.min(max) }
     }
 }
 
