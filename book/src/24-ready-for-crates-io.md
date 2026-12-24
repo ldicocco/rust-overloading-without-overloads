@@ -393,9 +393,9 @@ wrote the code tests what they thought of.
 The same review found four smaller things: a lost `#[must_use]`, one too many, a lint
 level that did not reach the clauses, and a `Function` that could not be used with
 `dyn` (Chapter 22). None of them was a hole, and all could be corrected in a
-compatible version. So they did not hold up the release: they belong to 0.1.1, and
-the changelog lists them. The private method could not wait. To close that hole later
-would have broken every program that had come to rely on it.
+compatible version. So they did not hold up the release. The private method could not
+wait. To close that hole later would have broken every program that had come to rely on
+it.
 
 *The token.* The first upload was refused with "403 Forbidden: authentication
 failed". A login from an earlier time was still stored, and crates.io no longer
@@ -419,6 +419,36 @@ not possible, because crates.io refuses a crate whose dependencies it does not k
 Then came the last line of the list. A new project with `cargo add tupled` ran the
 examples of the README, with the current compiler and with Rust 1.85, and the
 firmware of Chapter 23 was built for its microcontroller from the published crate.
+
+### The next version
+
+The four smaller things were to become 0.1.1. All checks were green again, and again
+somebody who had not seen the change was asked to break it, this time with one question
+first: is there a program that compiles with 0.1.0, and not with this? There was. A
+clause with two conditions, the second of which only a nightly compiler knows, had become
+an error (Chapter 22). Nobody would have asked for that update. Cargo would have brought
+it.
+
+The reviewer did not only think about it. They generated more than five hundred small
+programs, one for each attribute in each position, and compiled every one with both
+versions. For a macro, this is the best test we know: the old version says what the new
+one must not break, and nobody has to write down the expected results.
+
+We corrected it, and the second round found something worse. A method may have only one
+`#[must_use]`, so for the second clause that has one, the macro needs to know when the
+first is *not* there. We had multiplied the cases of all its conditions. Four attributes
+on a single clause were enough to fill the memory of the computer. The macro now builds a
+tree of decisions, in which conditions that repeat or contradict each other disappear. It
+gives up beyond a thousand cases, and the documentation says what happens then.
+
+A tree needs a better test than examples. For this release, a script wrote clauses with
+random conditions, expanded them for every combination of four features, and compared
+the result with a calculation that shares no code with the macro. In 950 programs there
+was no difference.
+
+The number changed as well. While we corrected the correction, the minimum version of
+Rust went up (Chapter 23), and by the table above that is a minor release. So the version
+after 0.1.0 is 0.2.0.
 
 ### When something is wrong anyway
 
@@ -484,7 +514,7 @@ right for somebody.
 | 29 | features only add | Cargo merges them | features that switch |
 | 30 | feature `macros`, on by default | build time is a matter of taste | always on |
 | 31 | feature `nightly`, exempt from promises | stable users are not affected | detecting the compiler |
-| 32 | Rust 1.85, tested; a raise is a minor release | the floor of edition 2024 | 1.101, which offers nothing we need |
+| 32 | Rust 1.94, tested; a raise is a minor release | the oldest with all that the code uses | 1.85, at the price of longer code; 1.101, which offers nothing we need |
 | 33 | one script, which CI runs too | contributors can run it | commands in the CI file |
 
 ### The package

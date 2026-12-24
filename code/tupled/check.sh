@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-MSRV=1.85.0
+MSRV=1.94.0
 # A Cortex-M0: no std, no heap by default, and no atomic compare-and-swap.
 TARGET=thumbv6m-none-eabi
 

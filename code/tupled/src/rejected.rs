@@ -129,7 +129,7 @@ pub struct HiddenTrait;
 /// struct Queue;
 /// #[tupled::overloads]
 /// impl Queue {
-///     #[cfg_attr(all(), must_use = "it left the queue")]
+///     #[cfg_attr(true, must_use = "it left the queue")]
 ///     fn pop(&self) -> u8 { 1 }
 ///     fn pop(&self, _count: u8) -> u8 { 2 }
 /// }
@@ -144,9 +144,9 @@ pub struct HiddenTrait;
 /// struct Queue;
 /// #[tupled::overloads]
 /// impl Queue {
-///     #[cfg_attr(any(), must_use)]
+///     #[cfg_attr(false, must_use)]
 ///     fn pop(&self) -> u8 { 1 }
-///     #[cfg(any())]
+///     #[cfg(false)]
 ///     #[must_use]
 ///     fn pop(&self, _all: Missing) -> u8 { 3 }
 ///     fn pop(&self, _count: u8) -> u8 { 2 }
@@ -169,7 +169,19 @@ pub struct ConditionalMustUse;
 /// }
 /// ```
 ///
-/// Without the attribute, the program compiles:
+/// Nor is an attribute lost whose condition was forgotten:
+///
+/// ```compile_fail,E0539
+/// struct Queue;
+/// #[tupled::overloads]
+/// impl Queue {
+///     #[cfg_attr(inline(always))]
+///     fn pop(&self) {}
+///     fn pop(&self, _count: u8) {}
+/// }
+/// ```
+///
+/// Without these attributes, the program compiles:
 ///
 /// ```
 /// struct Queue;

@@ -754,13 +754,22 @@ version 0.1.0, a `#[must_use]` on a clause went to the generated method even if 
 `#[cfg(..)]` removed the clause, and one inside of a `#[cfg_attr(..)]` was not found
 at all. The macro cannot decide a condition, but it can pass it on. A clause with
 `#[cfg(unix)]` and `#[must_use]` now gives the method a
-`#[cfg_attr(all(unix), must_use)]`, and the compiler decides later, as it would have
+`#[cfg_attr(unix, must_use)]`, and the compiler decides later, as it would have
 done without us. The documentation of a clause takes the same way.
 
-This has a trap of its own. An attribute that the macro builds anew needs the position
-of the original, down to the `#`. Otherwise the compiler takes it for code of the
-macro, and many lints are silent about such code. A `#[deprecated]` on a clause, for
-example, has no effect, and the user would never hear of it.
+This has two traps. The first is a clause with two conditions, `#[cfg(a)]` and
+`#[cfg(b)]`. We joined them in a `cfg_attr(all(a, b), ..)`, which looks like the same
+thing. But the compiler stops at the first `#[cfg]` that does not hold, while it checks
+everything inside of an `all`. If `b` is a condition that only a nightly compiler knows,
+and `a` says that there is one, the first form is accepted on stable and the second is an
+error. A reviewer found this before the release: with our correction, a program that had
+worked would have stopped compiling after a `cargo update`. The conditions are now nested,
+`cfg_attr(a, cfg_attr(b, ..))`, and keep their order.
+
+The second trap is the position of an attribute. One that the macro builds anew needs
+the position of the original, down to the `#`. Otherwise the compiler takes it for code
+of the macro, and many lints are silent about such code. A `#[deprecated]` on a clause,
+for example, has no effect, and the user would never hear of it.
 
 What did not change is that `shape.scale((3.0,))` takes a tuple. Without
 `call!`, the tuple shows. Chapter 12 explained why: a method is one item with

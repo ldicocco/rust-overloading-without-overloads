@@ -127,12 +127,12 @@ cargo run --example no_alloc --no-default-features
 ```
 
 Without an argument, `check.sh` runs all six steps. Three of them need something that
-the book does not need otherwise: Rust 1.85.0, a nightly toolchain, and the target
+the book does not need otherwise: Rust 1.94.0, a nightly toolchain, and the target
 `thumbv6m-none-eabi` for the pinned compiler. The script says what is missing and
 installs nothing itself. The commands are:
 
 ```sh
-rustup toolchain install 1.85.0 --profile minimal
+rustup toolchain install 1.94.0 --profile minimal
 rustup toolchain install nightly --profile minimal
 cd code && rustup target add thumbv6m-none-eabi
 ```

@@ -11,14 +11,14 @@ dependencies = [
 
 [[package]]
 name = "tupled"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "tupled-macros",
 ]
 
 [[package]]
 name = "tupled-macros"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "tupled",
 ]

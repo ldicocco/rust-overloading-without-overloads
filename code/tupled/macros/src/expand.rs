@@ -14,7 +14,7 @@
 
 use proc_macro::{Delimiter, Group, Span, TokenStream, TokenTree};
 
-use crate::attributes::{Attribute, first_of};
+use crate::attributes::{Attribute, Presence, one_of};
 use crate::parse::{ImplBlock, Item, Method, plain_name, split_body};
 use crate::tokens::{
     Error, angle, brace, code, comma_list, is_ident, is_punct, leaves, located_at,
@@ -94,7 +94,7 @@ pub(crate) fn overloads(
     let mut body = Group::new(Delimiter::Brace, methods);
     body.set_span(block.body.span());
     traits.extend(stream(block.header));
-    traits.extend([TokenTree::Group(body)]);
+    traits.extend([body]);
     Ok(traits)
 }
 
@@ -128,10 +128,8 @@ fn check(clause: &Method<'_>, first: &Method<'_>) -> Result<(), Error> {
         }
     }
     let receiver = leaves(stream(clause.receiver.as_deref().unwrap_or_default()));
-    let named_lifetime = receiver.windows(2).find(|pair| {
-        is_punct(&pair[0], '\'')
-            && !is_ident(&pair[1], "static")
-            && !is_ident(&pair[1], "_")
+    let named_lifetime = receiver.array_windows().find(|[tick, name]| {
+        is_punct(tick, '\'') && !is_ident(name, "static") && !is_ident(name, "_")
     });
     if let Some([tick, _]) = named_lifetime {
         let message = "the receiver of an overloaded method cannot name a lifetime";
@@ -160,20 +158,19 @@ fn check(clause: &Method<'_>, first: &Method<'_>) -> Result<(), Error> {
             .iter()
             .any(|word| is_ident(t, word))
     });
-    let borrow = output.windows(2).find(|pair| {
-        let lifetime = is_punct(&pair[1], '\'');
-        (is_punct(&pair[0], '&') && !lifetime)
-            || (is_punct(&pair[0], '\'') && is_ident(&pair[1], "_"))
+    let borrow = output.array_windows().find(|[start, next]| {
+        (is_punct(start, '&') && !is_punct(next, '\''))
+            || (is_punct(start, '\'') && is_ident(next, "_"))
     });
-    match borrow {
-        Some([start, _]) if !has_function => {
-            let message = "an overloaded method cannot return a borrow without a named \
-                           lifetime: name the lifetime of the argument it borrows from, \
-                           or return an owned value";
-            Err(Error::new(message, start.span()))
-        }
-        _ => Ok(()),
+    if let Some([start, _]) = borrow
+        && !has_function
+    {
+        let message = "an overloaded method cannot return a borrow without a named \
+                       lifetime: name the lifetime of the argument it borrows from, or \
+                       return an owned value";
+        return Err(Error::new(message, start.span()));
     }
+    Ok(())
 }
 
 /// An overloaded method.
@@ -241,7 +238,7 @@ impl OverloadSet<'_> {
         let (cfg, others_of_clause): (Vec<_>, Vec<_>) = clause
             .attributes
             .iter()
-            .filter(|attribute| !attribute.is("doc") && !attribute.is("must_use"))
+            .filter(|a| !a.is_documentation() && !a.is("must_use"))
             .partition(|attribute| attribute.is("cfg"));
         let body = TokenStream::from_iter([
             code("type Output ="),
@@ -282,13 +279,12 @@ impl OverloadSet<'_> {
     /// The method that the user sees and calls.
     fn method(&self) -> TokenStream {
         let receiver = self.first.plain_receiver();
-        // One of these on any clause is for the method, as long as the clause exists.
+        // One of these on any clause is for the method, as long as the clause is there.
         let of_any_clause = |name| {
-            let lists = self
-                .clauses
-                .iter()
-                .map(|clause| (&clause.attributes[..], &clause.conditions[..]));
-            first_of(name, lists)
+            one_of(
+                name,
+                self.clauses.iter().map(|clause| &clause.attributes[..]),
+            )
         };
         let clause_call = format!("<Self as {}<__Args>>", self.trait_name);
         TokenStream::from_iter([
@@ -315,17 +311,18 @@ impl OverloadSet<'_> {
         ])
     }
 
-    /// The documentation of the clauses that exist, each under its signature.
+    /// The documentation of the clauses that are there, each under its signature.
     fn documentation(&self) -> TokenStream {
         let introduction = Attribute::doc(
             " Overloaded: takes the arguments of one clause as a tuple.",
         );
         let clauses = self.clauses.iter().flat_map(|clause| {
+            let presence = Presence::of_item(&clause.attributes);
             let heading = ["", &heading(clause), ""].map(Attribute::doc);
             heading
                 .iter()
-                .chain(clause.attributes.iter().filter(|a| a.is("doc")))
-                .map(|line| line.to_tokens_if(&clause.conditions))
+                .chain(clause.attributes.iter().filter(|a| a.is_documentation()))
+                .map(|line| line.to_tokens_if(&presence))
                 .collect::<TokenStream>()
         });
         TokenStream::from_iter([introduction.to_tokens(), clauses.collect()])

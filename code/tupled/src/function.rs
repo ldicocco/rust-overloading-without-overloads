@@ -28,6 +28,9 @@ use crate::{Context, FromContext, private};
 /// assert_eq!(steps.iter().fold(0, |n, step| step.call_with((n,))), 128);
 /// ```
 ///
+/// Such an object is called with `call_with`, and is not a function itself. Where one is
+/// expected, wrap it in a closure: `|n: u8| steps[0].call_with((n,))`.
+///
 /// This trait is sealed: other crates can use it and cannot implement it.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a function that `tupled` can call",

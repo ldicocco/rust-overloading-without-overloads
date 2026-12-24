@@ -74,7 +74,7 @@ jobs:
           - step: bare
             target: thumbv6m-none-eabi
           - step: msrv
-            toolchain: 1.85.0
+            toolchain: 1.94.0
           - step: nightly
             toolchain: nightly
           - step: package

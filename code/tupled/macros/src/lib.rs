@@ -60,8 +60,9 @@ use proc_macro::TokenStream;
 /// Attributes go where they have an effect, also those inside of a
 /// `#[cfg_attr(..)]`. `#[cfg(..)]` works on a clause, and removes its documentation
 /// with it. `#[must_use]` and `#[track_caller]` on one clause apply to the method, and
-/// so to all of them. `#[allow(..)]`, `#[warn(..)]` and `#[deny(..)]` work on a clause
-/// and on the whole block, `#[expect(..)]` only on a clause.
+/// so to all of them. So does `#[doc(..)]` with a setting such as `hidden`, but not from
+/// inside of a `#[cfg_attr(..)]`. `#[allow(..)]`, `#[warn(..)]` and `#[deny(..)]` work
+/// on a clause and on the whole block, `#[expect(..)]` only on a clause.
 ///
 /// # Limitations
 ///
@@ -77,6 +78,9 @@ use proc_macro::TokenStream;
 /// - A lifetime in the type of an argument must be visible, as in `Formatter<'_>`.
 /// - Two methods with the same name are clauses, even if their `#[cfg(..)]`
 ///   attributes exclude each other.
+/// - If the conditions of the clauses have more than a thousand combinations,
+///   `#[must_use]`, `#[track_caller]` and documentation of a removed clause may stay on
+///   the method, and the first two may be missing if they are in a `#[cfg_attr(..)]`.
 /// - The generated items are named after the type and the method. Two `impl` blocks
 ///   for `Stack<u8>` and `Stack<u16>` in one module cannot overload the same name.
 #[proc_macro_attribute]

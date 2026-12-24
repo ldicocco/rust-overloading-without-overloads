@@ -4531,7 +4531,7 @@ we need neither.
 
 The impls in `src/nightly.rs` need no feature gate on that compiler any more.
 You could then compile them always, but this requires the new version of Rust,
-and thereby raises `rust-version`. By Decision 32 that is a minor release, 0.2.0
+and thereby raises `rust-version`. By Decision 32 that is a minor release, 0.3.0
 or later. The other possibility is to keep the feature. It would work on stable
 compilers from that version on, and users with an older one would not turn it
 on.
