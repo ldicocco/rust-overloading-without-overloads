@@ -327,7 +327,7 @@ file**:
 
 ### The crate of Part VII
 
-- `code/tupled/` is a crate to be published, and not frozen. Its rules are in its
+- `code/tupled/` is a published crate, and not frozen. Its rules are in its
   `CONTRIBUTING.md`: no `unsafe`, nothing from `std`, features only add, Rust 1.85.
   Run `./check.sh` after a change; its steps are independent and can run at the same
   time, each with its own `CARGO_TARGET_DIR`.

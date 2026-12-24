@@ -120,7 +120,7 @@ versions in [`code/ecosystem/Cargo.toml`](code/ecosystem/Cargo.toml).
 ## The libraries
 
 The book builds four small libraries and uses them in its examples, and a fifth
-one, `tupled`, to be published. They have no dependencies outside the standard
+one, `tupled`, which is published. They have no dependencies outside the standard
 library.
 
 | Crate | What it is |
@@ -129,7 +129,7 @@ library.
 | [`mini-bevy`](code/crates/mini-bevy/) | Bevy's ECS in miniature: `SystemParam` with its generic associated type, `Res`/`ResMut`/`Local`, `Query`, function systems with Bevy's markers and double higher-ranked bound, `IntoSystem`, `pipe`, schedules with run conditions and parallel batches |
 | [`overload-lab`](code/crates/overload-lab/) | named overload sets (`overload!`, `ov!`) and `extractor_framework!`, which generates the whole handler mechanism for any context type |
 | [`overload-macros`](code/crates/overload-macros/) | `all_tuples!`, `all_tuples_split!` and the `#[overloads]` attribute, procedural macros written without `syn` or `quote` |
-| [`tupled`](code/tupled/) | the crate of Part VII: handlers for any context and overload sets, `no_std`, with or without `alloc`; ready for crates.io, not published yet |
+| [`tupled`](code/tupled/) | the crate of Part VII: handlers for any context and overload sets, `no_std`, with or without `alloc`; on [crates.io](https://crates.io/crates/tupled) |
 
 ## Running the code
 
