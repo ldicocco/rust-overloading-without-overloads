@@ -181,6 +181,19 @@ pub struct ConditionalMustUse;
 /// }
 /// ```
 ///
+/// The same goes for one whose condition is invalid:
+///
+/// ```compile_fail,E0539
+/// struct Queue;
+/// #[tupled::overloads]
+/// impl Queue {
+///     #[cfg_attr(feature("std"), must_use)]
+///     fn pop(&self) -> u8 { 1 }
+///     #[must_use]
+///     fn pop(&self, _count: u8) -> u8 { 2 }
+/// }
+/// ```
+///
 /// Without these attributes, the program compiles:
 ///
 /// ```

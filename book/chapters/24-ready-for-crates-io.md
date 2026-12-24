@@ -101,7 +101,7 @@ macros = ["dep:tupled-macros"]
 nightly = []
 
 [dependencies]
-tupled-macros = { version = "=0.2.0", path = "macros", optional = true }
+tupled-macros = { version = "=0.2.1", path = "macros", optional = true }
 ```
 
 **Decision 37: users depend on `tupled` only, which re-exports the attribute and
@@ -530,6 +530,44 @@ stored anywhere, so none can leak. It must be configured for a crate that
 already exists, and therefore the first version needs an ordinary token.
 Afterwards, delete the token with `cargo logout` and on crates.io.
 
+The workflow is `.github/workflows/release.yml`. It starts when a tag such as
+`tupled-v0.2.1` is pushed. A first job runs `check.sh` once more. It also refuses a tag
+that does not match the version, a changelog without a date, and a commit that is not on
+`main`. Then this job publishes:
+
+```yaml
+publish:
+  name: Publish
+  needs: check
+  runs-on: ubuntu-latest
+  environment: release
+  permissions:
+    contents: read
+    id-token: write
+  steps:
+    # v7.0.1 and v1.0.6
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9
+      id: auth
+    - run: cargo publish --workspace
+      env:
+        CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+```
+
+`id-token: write` allows a job to prove its identity, and only this job has it. The one
+that runs the tests does not. The environment `release` belongs to the settings of the
+repository on GitHub. There it can be restricted to certain tags, and made to wait until
+a person approves the job. So line 7 of the checklist is still a decision, and no longer
+a command. Create the environment first: GitHub adds a missing one by itself, and that one
+waits for nobody. On crates.io, each of the two packages has to name the repository, the
+file of the workflow and the environment. The token is then valid for both.
+
+The two actions are named by the hash of a commit. A name such as `v1` can be moved to
+other code later, and in this job the code of an action could publish our crate.
+
+With the workflow, the tag comes before the upload, and lines 6 and 7 are done by
+GitHub. The other lines stay.
+
 ### How it went
 
 `tupled` 0.1.0 has been on crates.io since 24 December 2026. The list above looks
@@ -610,6 +648,50 @@ scopes. Nothing had been uploaded yet, and with a new token both packages went t
 This time the last line of the list had something new to show. In a project that declares
 `rust-version = "1.85"`, `cargo add tupled` chose version 0.1.0 and said why: 0.2.0
 requires Rust 1.94. So the higher minimum of Chapter 23 does not break such a project.
+
+### What was left open
+
+Version 0.2.0 went out with four points on a list. None of them gave a program a wrong
+meaning, so they did not hold up the release. Version 0.2.1 is about that list. Trusted
+publishing was one point, and the methods that come from the caller of a `macro_rules!`
+macro were another (Chapter 22). The other two concern the conditions once more.
+
+*The compile time.* The tree of decisions was right, but we wrote it down as a list: one
+attribute for each path through the tree, with all conditions of the path. The paths have
+most of their conditions in common, so the list grows much faster than the tree. A block
+with 400 clauses, each with a `#[cfg(..)]`, a `#[must_use]`, a `#[track_caller]` and three
+lines of documentation, took 13 seconds to compile. Now the expansion has the shape of
+the tree. A condition is written once for everything that depends on it, as in
+`cfg_attr(not(a), cfg_attr(b, ..), cfg_attr(not(b), ..))`. The same block takes 0.2
+seconds.
+
+**Decision 49: the expansion has a limit, and beyond it a simpler result.** A clause with
+several conditions can double the tree, and no notation helps against that. The macro
+therefore counts the conditions it looks at and the attributes it writes, and stops at
+262,144. Beyond it, `#[must_use]` and the documentation stay on the method even without
+their clause, as in 0.1.0. The documentation of the macro says so. An error would be more
+honest, but it would reject a correct program because of its documentation.
+
+Our first limit counted only what was written. The reviewer of this version found blocks
+that write little and look at much: a thousand clauses that are missing for the same
+reason, and sixteen more with two conditions each, kept the compiler busy for more than
+half a minute. A limit has to count the work, and not the result. With the present one,
+the same block takes about a second.
+
+*The error messages.* An invalid condition was reported twice. Chapter 22 shows the
+mistake and the single message that is left.
+
+**Decision 50: the macro repeats only conditions that it knows.** These are a name, a
+name with a text, `all`, `any` and `not`, and the two that are unstable today,
+`target(..)` and `version(..)`. If Rust gets another one, the macro will take it for a
+mistake until we add it. The clause itself will work, and only the attributes on the
+method will be those of 0.1.0. We could have accepted every name instead. That would help
+with conditions that do not exist yet, at the expense of everyone who writes
+`feature("std")` today.
+
+The script with the random conditions could be used again as it was, because it knows
+only what the compiler should see in the end, and not how the macro writes it. In 1,150
+new programs it found no difference.
 
 ### When something is wrong anyway
 
@@ -697,8 +779,10 @@ right for somebody.
 | 46 | a written scope | a "no" before the work | a "no" after the work |
 | 47 | AI's role is stated, its use welcome | openness and fairness | silence |
 | 48 | first releases by hand, then trusted publishing | no stored secrets | a permanent token |
+| 49 | a limit for the expansion of `#[overloads]` | no block may stop a build | an error, or no limit |
+| 50 | only known conditions are repeated | one error for one mistake | accepting every name |
 
-Forty-eight decisions, for a crate with about twelve hundred lines of code.
+Fifty decisions, for a crate with about thirteen hundred lines of code.
 None of them is about how the mechanism works. You knew that at the end of
 Chapter 7. They are about the people on the other side of the interface, and
 that is the difference between a lesson and a library.

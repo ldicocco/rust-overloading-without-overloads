@@ -636,10 +636,11 @@ change to the crate that reverses a decision changes both places.
 - `Fn` or `FnOnce + Clone`; `Into`; `Endpoint` and `bind`; which traits are sealed,
   and how; async without async support.
 - Overload sets as values of the crate's type `Set<S>`; `call!`; error messages of
-  macros.
+  macros; conditions, invalid conditions and `macro_rules!` input in `#[overloads]`.
 - Programs: `ch22_two_halves`, `ch22_clones`, `ch22_async`; compile-fail
   `ch22_two_frameworks`, `ch22_lab_wrong_argument`, `ch22_wrong_argument`,
-  `ch22_wrong_result`, `ch22_sealed`, `ch22_conflicting_clauses` and others.
+  `ch22_wrong_result`, `ch22_sealed`, `ch22_conflicting_clauses`,
+  `ch22_invalid_condition` and others.
 
 ### Chapter 23 · One Crate, Four Environments — `23-one-crate-four-environments.md`
 
@@ -657,7 +658,8 @@ change to the crate that reverses a decision changes both places.
 - Name, metadata, two packages, what is uploaded, licenses.
 - The README as documentation and test; tests for rejected programs; docs.rs.
 - Semantic versioning for a library of traits; contributors and AI; the dry run and
-  the checklist of a first release; the table of all decisions.
+  the checklist of a first release; the release workflow with trusted publishing; what
+  0.2.0 and 0.2.1 corrected; the table of all decisions.
 - Programs: `code/commands/ch24_package_list.sh`; compile-fail
   `ch24_semver_new_impl`.
 

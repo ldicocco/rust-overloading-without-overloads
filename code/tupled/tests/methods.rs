@@ -217,6 +217,56 @@ fn blocks_from_macros() {
     assert_eq!(call!(named.second("b", ())), "b");
 }
 
+/// Methods from the caller of a macro. Each `$item` arrives in an invisible group, and the
+/// `self` of the caller is not the `self` of the macro.
+macro_rules! impl_tally {
+    ({ $constant:item } { $($item:item)* } $($rest:tt)*) => {
+        #[overloads]
+        impl Tally {
+            $constant
+            fn next(&self, steps: u8, size: u8) -> u8 {
+                self.0 + steps * size
+            }
+            $($item)*
+            $($rest)*
+        }
+    };
+}
+
+struct Tally(u8);
+
+impl_tally! {
+    { const STEP: u8 = { 1 }; }
+    {
+        /// The number after this one.
+        #[must_use]
+        fn next(&self) -> u8 {
+            self.0 + Self::STEP
+        }
+        const DOUBLE: fn(u8) -> u8 = |number| number * 2;
+        fn next(&self, steps: u8) -> u8 {
+            self.0 + steps
+        }
+    }
+    fn into_double(mut self) -> u8 {
+        self.0 = Self::DOUBLE(self.0);
+        self.0
+    }
+    fn into_double(self, times: u8) -> u8 {
+        (0..times).fold(self.0, |number, _| Self::DOUBLE(number))
+    }
+}
+
+#[test]
+fn methods_from_the_caller_of_a_macro() {
+    let one = Tally(1);
+    assert_eq!(call!(one.next()), 2);
+    assert_eq!(call!(one.next(4)), 5);
+    assert_eq!(call!(one.next(2, 3)), 7);
+    assert_eq!(Tally(3).into_double(()), 6);
+    assert_eq!(Tally(3).into_double((3,)), 24);
+}
+
 /// Private methods, whose results are types as private as they are.
 mod counter {
     pub(crate) struct Counter;
@@ -281,6 +331,13 @@ mod conditions {
         #[must_use]
         pub(crate) fn dim(&self, level: u8, max: u8) -> u8 {
             level.min(max)
+        }
+
+        // The same conditions, written as raw identifiers.
+        #[cfg(r#not(r#all()))]
+        #[must_use]
+        pub(crate) fn toggle(&self, on: Missing) -> bool {
+            true
         }
 
         // Many conditions, and the only clause to be used is not there.

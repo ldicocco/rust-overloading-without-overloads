@@ -78,9 +78,10 @@ use proc_macro::TokenStream;
 /// - A lifetime in the type of an argument must be visible, as in `Formatter<'_>`.
 /// - Two methods with the same name are clauses, even if their `#[cfg(..)]`
 ///   attributes exclude each other.
-/// - If the conditions of the clauses have more than a thousand combinations,
-///   `#[must_use]`, `#[track_caller]` and documentation of a removed clause may stay on
-///   the method, and the first two may be missing if they are in a `#[cfg_attr(..)]`.
+/// - If the conditions of the clauses have very many combinations (tens of thousands, or a
+///   thousand together with long documentation or a hundred clauses), `#[must_use]`,
+///   `#[track_caller]` and documentation of a removed clause may stay on the method, and
+///   those in a `#[cfg_attr(..)]` may be missing.
 /// - The generated items are named after the type and the method. Two `impl` blocks
 ///   for `Stack<u8>` and `Stack<u16>` in one module cannot overload the same name.
 #[proc_macro_attribute]
