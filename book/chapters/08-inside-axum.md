@@ -1269,6 +1269,8 @@ error[E0308]: mismatched types
 note: method defined here
    --> crates/mini-axum/src/routing.rs:251:12
     |
+234 | impl<S> Router<S>
+...
 251 |     pub fn with_state<S2>(self, state: S) -> Router<S2> {
     |            ^^^^^^^^^^
 ```
@@ -1821,8 +1823,13 @@ error[E0277]: the trait bound `{closure@compile_fail/ch08_not_clone.rs:17:34: 17
    --> compile_fail/ch08_not_clone.rs:17:34
     |
  17 |     Router::new().route("/", get(move || async move { template.render() }))
-    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Handler<((),), ()>` is not implemented for closure `{closure@compile_fail/ch08_not_clone.rs:17:34: 17:41}`
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unsatisfied trait bound
     |
+help: the trait `Handler<((),), ()>` is not implemented for closure `{closure@compile_fail/ch08_not_clone.rs:17:34: 17:41}`
+   --> compile_fail/ch08_not_clone.rs:17:34
+    |
+ 17 |     Router::new().route("/", get(move || async move { template.render() }))
+    |                                  ^^^^^^^
     = note: every argument must be an extractor (`FromRequestParts`, and the last one may be `FromRequest`), the function must be `async` and return a type that implements `IntoResponse`, and it can take at most 16 arguments
 note: required by a bound in `mini_axum::get`
    --> crates/mini-axum/src/routing.rs:189:8

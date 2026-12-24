@@ -241,7 +241,7 @@ same kinds of arguments, through a trait called `Pattern`
 {{#include ../../code/output/ch02_std_pattern.txt:1:7}}
 ```
 
-In the 1.100 standard library, `str::find` is declared as
+In the 1.101 standard library, `str::find` is declared as
 `pub fn find<P: Pattern>(&self, pat: P) -> Option<usize>` (in
 `library/core/src/str/mod.rs`), and `library/core/src/str/pattern.rs` implements
 `Pattern` for `char`, `&str`, `&&str`, `[char; N]`, `&[char; N]`, `&[char]` and,
@@ -383,7 +383,7 @@ three different copies of the shell: for `&str`, `&String` and `String`. But
 `inner` is an ordinary function nested in the body, not a closure and not
 generic: it is compiled once. Each copy of the shell is a conversion,
 `text.as_ref()`, and a call (plus, here, the `println!` that shows which copy
-runs). In the 1.100 standard library, `std::fs::read` (in
+runs). In the 1.101 standard library, `std::fs::read` (in
 `library/std/src/fs.rs`) is written this way:
 
 ```rust,ignore

@@ -26,6 +26,11 @@ mini-bevy = { path = "crates/mini-bevy" }
 overload-lab = { path = "crates/overload-lab" }
 tupled = { path = "tupled" }
 
+# Cargo sees no use of the dependencies in `src/`. They are for the examples, and for
+# the programs in compile_fail/, which the harness compiles without Cargo.
+[lints.cargo]
+unused_dependencies = "allow"
+
 [workspace]
 members = ["crates/*"]
 # Workspaces of their own: the examples that need crates.io, and the crate that
@@ -39,6 +44,6 @@ resolver = "3"
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.100"
+rust-version = "1.101"
 license = "MIT OR Apache-2.0"
 publish = false

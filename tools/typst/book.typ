@@ -8,7 +8,7 @@
 #let book-subtitle = "How Axum and Bevy Accept Any Function: Traits, Tuples, Tags and Ad Hoc Polymorphism in Rust"
 #let book-author = "Luciano Di Cocco"
 #let book-kicker = "A hands-on guide"
-#let book-versions = "Rust 1.100 · edition 2024 · axum 0.8 · Bevy 0.20"
+#let book-versions = "Rust 1.101 · edition 2024 · axum 0.8 · Bevy 0.20"
 
 #let serif = ("Charter", "Libertinus Serif", "New Computer Modern")
 #let sans = ("Avenir Next", "Helvetica Neue", "Helvetica")

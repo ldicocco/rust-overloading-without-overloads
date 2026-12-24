@@ -161,7 +161,7 @@ the names `A1` to `A12`.
 
 The impls of `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Default` for tuples are
 written with a recursive macro too. Here are its first arms, quoted verbatim
-from `core/src/tuple.rs` in the source of Rust 1.100.1 (the rust-src component),
+from `core/src/tuple.rs` in the source of Rust 1.101.0 (the rust-src component),
 and its single invocation, at the end of the file:
 
 ```rust,ignore
@@ -239,7 +239,7 @@ this book's code relies on, each checked in the source of the version given:
 
 | Library (version) | What is implemented for tuples | Arities | How the impls are written |
 |---|---|---|---|
-| std (Rust 1.100.1) | `PartialEq`, `Ord`, `Default`, `Debug`, `Hash`, ... | up to 12 | recursive macros; `Hash` with one invocation per arity |
+| std (Rust 1.101.0) | `PartialEq`, `Ord`, `Default`, `Debug`, `Hash`, ... | up to 12 | recursive macros; `Hash` with one invocation per arity |
 | serde 1.0.230 (in `serde_core`) | `Serialize`, `Deserialize` | up to 16 | one invocation with a table: `16 => (0 T0 1 T1 ..)` |
 | axum 0.8.9 | `Handler` (arguments of a handler) | 0 to 16 | `all_the_tuples!`, written by hand |
 | bevy_ecs 0.20.1 | system functions; `SystemParam` | 0 to 16 | `all_tuples!` from `variadics_please` |

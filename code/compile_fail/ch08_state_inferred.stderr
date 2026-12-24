@@ -9,5 +9,7 @@ error[E0308]: mismatched types
 note: method defined here
    --> crates/mini-axum/src/routing.rs:251:12
     |
+234 | impl<S> Router<S>
+...
 251 |     pub fn with_state<S2>(self, state: S) -> Router<S2> {
     |            ^^^^^^^^^^

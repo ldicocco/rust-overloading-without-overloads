@@ -2,10 +2,15 @@ error[E0277]: the trait bound `{closure@compile_fail/ch15_curried_not_an_extract
   --> compile_fail/ch15_curried_not_an_extractor.rs:28:10
    |
 28 |     exec(|Int(a)| move |s: String| a + s.len() as i64);
-   |     ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Curried<_>` is not implemented for closure `{closure@compile_fail/ch15_curried_not_an_extractor.rs:28:10: 28:18}`
+   |     ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unsatisfied trait bound
    |     |
    |     required by a bound introduced by this call
    |
+help: the trait `Curried<_>` is not implemented for closure `{closure@compile_fail/ch15_curried_not_an_extractor.rs:28:10: 28:18}`
+  --> compile_fail/ch15_curried_not_an_extractor.rs:28:10
+   |
+28 |     exec(|Int(a)| move |s: String| a + s.len() as i64);
+   |          ^^^^^^^^
 note: required by a bound in `exec`
   --> compile_fail/ch15_curried_not_an_extractor.rs:24:15
    |

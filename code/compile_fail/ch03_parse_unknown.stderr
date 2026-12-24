@@ -7,11 +7,11 @@ error[E0284]: type annotations needed
      = note: cannot satisfy `<_ as FromStr>::Err == _`
      = note: the type must also implement `FromStr`
 note: required by a bound in `core::str::<impl str>::parse`
-    --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/str/mod.rs:2776:21
+    --> /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/str/mod.rs:2778:21
      |
  131 | impl str {
 ...
-2776 |     pub fn parse<F: FromStr>(&self) -> Result<F, F::Err> {
+2778 |     pub fn parse<F: FromStr>(&self) -> Result<F, F::Err> {
      |                     ^^^^^^^ required by this bound in `core::str::<impl str>::parse`
 help: consider giving `n` an explicit type
      |

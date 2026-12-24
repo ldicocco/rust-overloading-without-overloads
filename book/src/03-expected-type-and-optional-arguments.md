@@ -58,7 +58,7 @@ an `f64` (printed as `42.0`), a `u8`, and `"10.0.0.42"` an IP address. The last
 call failed with `PosOverflow`, an error that only makes sense for a bounded
 integer type: the parser that ran knew it was parsing a `u8`.
 
-How? Here is the signature, from `library/core/src/str/mod.rs` in Rust 1.100:
+How? Here is the signature, from `library/core/src/str/mod.rs` in Rust 1.101:
 
 ```rust,ignore
 pub fn parse<F: FromStr>(&self) -> Result<F, F::Err>
@@ -328,7 +328,7 @@ constraint on the type of `words` (it must implement `FromIterator<&str>`), but
 many types satisfy it, and nothing tells me which one you mean. `println!("{words:?}")`
 does not help: it adds "must implement `Debug`", which `Vec`, `BTreeSet`,
 `String` and many others all do. The `note` then shows where the bound comes
-from, the signature of `collect` in the standard library (line 2087), and the
+from, the signature of `collect` in the standard library (line 2073), and the
 help suggests the most common answer, `Vec<_>`.
 
 Above the signature, the note quotes line 42, `pub const trait Iterator {`, and
@@ -336,7 +336,7 @@ the `...` between them stands for the lines it skips: when the bound is on a
 method, rustc also shows the header of the trait or `impl` block that contains
 the method. (The `const` in that header is an unstable feature that the standard
 library uses internally; for your code, `Iterator` is an ordinary trait.) The
-path at the top of the note, `/rustc/0ef1bc38.../library/core/...`, is how rustc
+path at the top of the note, `/rustc/4fe83d83.../library/core/...`, is how rustc
 refers to the standard library's sources; the commit hash identifies the exact
 compiler. (The book's harness writes these paths in this portable form; on your
 machine, with the `rust-src` component installed, they point into your local
@@ -360,7 +360,7 @@ FromStr>::Err == _`". Recall that `parse` returns `Result<F, F::Err>`. Calling
 unknown `F`. The compiler got stuck on that projection first, and reports it,
 with a second note adding that "the type must also implement `FromStr`". The
 third note has the shape of the one in E0283: the bound `F: FromStr` in the
-signature of `parse` (line 2776), below the header of the block that contains
+signature of `parse` (line 2778), below the header of the block that contains
 it, `impl str {` (line 131). `parse` is an inherent method of `str`, which is
 why rustc names it `core::str::<impl str>::parse`. The cause is the same as for
 E0283: nothing says what `n` is. `println!("{n}")` only requires `Display`,
@@ -590,7 +590,7 @@ trait bounds and impls, not about what you meant.
 ### The standard library does it: `ToSocketAddrs`
 
 This design is in the standard library, in the signature of
-`TcpStream::connect`, which in Rust 1.100 is
+`TcpStream::connect`, which in Rust 1.101 is
 `pub fn connect<A: ToSocketAddrs>(addr: A) -> io::Result<TcpStream>`
 (`library/std/src/net/tcp.rs`). `ToSocketAddrs` is implemented, in
 `library/std/src/net/socket_addr.rs`, for `SocketAddr` and its V4 and V6

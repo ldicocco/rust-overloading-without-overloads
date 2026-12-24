@@ -13,7 +13,7 @@ stays available.
   their captured output in `outputs/`), its library (`src/lib.rs`) and
   procedural macros (`macros/`), and its compile-fail program.
 
-The book reworks all of this material for Rust 1.100, edition 2024, axum 0.8.9
+The book reworks all of this material for Rust 1.101, edition 2024, axum 0.8.9
 and Bevy 0.20.1. The miniature axum and Bevy of the paper became the libraries
 `code/crates/mini-axum` and `code/crates/mini-bevy`; its `overload!`,
 `extractor_framework!` and procedural macros became `code/crates/overload-lab`

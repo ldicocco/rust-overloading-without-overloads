@@ -29,10 +29,17 @@ error[E0277]: `{closure@compile_fail/ch15_thirteen_arguments.rs:32:17: 33:71}` i
   --> compile_fail/ch15_thirteen_arguments.rs:36:9
    |
 36 |     run(sum13, (1..=13).collect())
-   |     --- ^^^^^ the trait `NumbersHandler<_>` is not implemented for closure `{closure@compile_fail/ch15_thirteen_arguments.rs:32:17: 33:71}`
+   |     --- ^^^^^ unsatisfied trait bound
    |     |
    |     required by a bound introduced by this call
    |
+help: the trait `NumbersHandler<_>` is not implemented for closure `{closure@compile_fail/ch15_thirteen_arguments.rs:32:17: 33:71}`
+  --> compile_fail/ch15_thirteen_arguments.rs:32:17
+   |
+32 |       let sum13 = |N(a): N, N(b): N, N(c): N, N(d): N, N(e): N, N(f): N, N(g): N,
+   |  _________________^
+33 | |                  N(h): N, N(i): N, N(j): N, N(k): N, N(l): N, N(m): N| {
+   | |______________________________________________________________________^
    = note: every argument must implement the framework's extractor trait, the result must convert into its output type, and there can be at most twelve arguments
 note: required by a bound in `run`
   --> compile_fail/ch15_thirteen_arguments.rs:25:14
@@ -484,7 +491,7 @@ limit with `#![recursion_limit = "32"]` at the top of the crate. The last two
 notes say that the full type was too long to print and was written to a file
 (the book shows a fixed file name; yours will have a hash in it).
 
-With rustc 1.100.1, the largest curried handler that compiles is four arguments
+With rustc 1.101.0, the largest curried handler that compiles is four arguments
 below the limit: twelve with a limit of 16, and 124 with the default of 128.
 The program `code/examples/ch15_many_arguments.rs` builds a handler of 124
 arguments with a small macro (closures nest when you write them one after the
@@ -604,10 +611,15 @@ error[E0277]: the trait bound `{closure@compile_fail/ch15_curried_not_an_extract
   --> compile_fail/ch15_curried_not_an_extractor.rs:28:10
    |
 28 |     exec(|Int(a)| move |s: String| a + s.len() as i64);
-   |     ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Curried<_>` is not implemented for closure `{closure@compile_fail/ch15_curried_not_an_extractor.rs:28:10: 28:18}`
+   |     ---- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unsatisfied trait bound
    |     |
    |     required by a bound introduced by this call
    |
+help: the trait `Curried<_>` is not implemented for closure `{closure@compile_fail/ch15_curried_not_an_extractor.rs:28:10: 28:18}`
+  --> compile_fail/ch15_curried_not_an_extractor.rs:28:10
+   |
+28 |     exec(|Int(a)| move |s: String| a + s.len() as i64);
+   |          ^^^^^^^^
 note: required by a bound in `exec`
   --> compile_fail/ch15_curried_not_an_extractor.rs:24:15
    |
@@ -1303,7 +1315,7 @@ most sixteen elements, and `map` accepts functions of at most sixteen arguments.
   `More<(A, M)>` keep the two impls apart.
 - The inferred tag spells out the search: one `More` per extracted argument, in
   order, ending in `Done`.
-- The limit moves from the library to the compiler: with rustc 1.100.1 a curried
+- The limit moves from the library to the compiler: with rustc 1.101.0 a curried
   handler may have up to four arguments fewer than the recursion limit (124 by
   default); `#![recursion_limit]` raises it. Diagnostics report failures at the
   top of the search.

@@ -757,7 +757,7 @@ at all. The macro cannot decide a condition, but it can pass it on. A clause wit
 `#[cfg_attr(unix, must_use)]`, and the compiler decides later, as it would have
 done without us. The documentation of a clause takes the same way.
 
-This has three traps. The first is a clause with two conditions, `#[cfg(a)]` and
+This has four traps. The first is a clause with two conditions, `#[cfg(a)]` and
 `#[cfg(b)]`. We joined them in a `cfg_attr(all(a, b), ..)`, which looks like the same
 thing. But the compiler stops at the first `#[cfg]` that does not hold, while it checks
 everything inside of an `all`. If `b` is a condition that only a nightly compiler knows,
@@ -785,6 +785,26 @@ only the compiler's own message is left:
 
 ```text
 {{#include ../../code/compile_fail/ch22_invalid_condition.stderr}}
+```
+
+The fourth trap is a condition that disappears. Two clauses may have a `#[must_use]`, and
+the method can have only one, so the macro chooses. If one of them has no condition, the
+choice is easy. But what happens to the other one? In this block, somebody meant `unix`:
+
+```rust
+{{#include ../../code/compile_fail/ch22_misspelled_condition.rs:clauses}}
+```
+
+Cargo tells the compiler which conditions exist, and the compiler warns about all others.
+It can only warn about what it sees. In versions 0.2.0 and 0.2.1, the macro dropped the
+second attribute together with its condition, and this block compiled without a word. Now
+an attribute that moves to the method leaves its condition behind, on the clause. Here
+that is `#[cfg_attr(unix_like, cfg(true))]`, which has no effect, whether the condition
+holds or not. But the compiler has to look at it (the program makes the warning an error,
+with `#![deny(unexpected_cfgs)]`):
+
+```text
+{{#include ../../code/compile_fail/ch22_misspelled_condition.stderr}}
 ```
 
 What did not change is that `shape.scale((3.0,))` takes a tuple. Without

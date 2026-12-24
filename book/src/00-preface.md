@@ -84,7 +84,7 @@ every listing is included from those files when the book is built. Parts I to V
 use only the standard library. The programs of Part VI, which compares published
 crates, are in a second Cargo workspace, `code/ecosystem/`, with exact versions.
 The crate of Part VII is in a third, `code/tupled/`. The compiler is pinned to
-**Rust 1.100.1** with **edition 2024**; `tupled` is also tested with the oldest
+**Rust 1.101.0** with **edition 2024**; `tupled` is also tested with the oldest
 compiler it supports and with a nightly one.
 
 The book makes two kinds of claims about programs, and both are checked
@@ -235,7 +235,7 @@ exactly one candidate, and in diagnostics that need help.
 
 This book grew out of an earlier, much shorter paper, *Overloading Without
 Overloads*, which dissected axum 0.7 and Bevy 0.14–0.17 with miniatures compiled
-by rustc 1.75. Its material was rechecked against Rust 1.100 and the current
+by rustc 1.75. Its material was rechecked against Rust 1.101 and the current
 releases of every library it discusses, corrected where they had moved on, and
 rewritten and extended into the chapters that follow. The original paper and
 its code are kept in the repository's `reference/` directory.

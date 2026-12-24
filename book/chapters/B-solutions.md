@@ -401,7 +401,7 @@ error[E0283]: type annotations needed
                `Saturating<u16>` implements `Sum`
              and 88 others
 note: required by a bound in `std::iter::Iterator::sum`
-    --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/iter/traits/iterator.rs:3678:12
+    --> /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/iter/traits/iterator.rs:3678:12
      |
   42 | pub const trait Iterator {
 ...
@@ -633,7 +633,7 @@ to compile, somewhere else entirely.
 
 ### Exercise 5
 
-The impl, in `library/std/src/net/socket_addr.rs` of Rust 1.100, begins like this:
+The impl, in `library/std/src/net/socket_addr.rs` of Rust 1.101, begins like this:
 
 ```rust
 impl ToSocketAddrs for (&str, u16) {
@@ -2125,7 +2125,7 @@ error[E0618]: expected function, found `&mut Func`
 
 With a single bound there are not "multiple impls of `FnMut`" to choose from,
 and the direct call is rejected all the same; in `ch11_bound_on_func`, with two
-bounds written on `Func`, it is accepted. So with rustc 1.100.1 what decides is
+bounds written on `Func`, it is accepted. So with rustc 1.101.0 what decides is
 where the bound is written, not how many there are: the compiler does not use a
 `where` clause about `&'a mut Func` to treat a value of type `&mut Func` as
 callable. Bevy's comment says "potentially", and the experiments refine its
@@ -2278,11 +2278,11 @@ pub fn caller() -> [String; 2] {
 ```
 
 ```text
-error[E0277]: expected an `FnMut(&str)` closure, found `describe`
+error[E0277]: expected `FnMut(&str)` signature, found `describe`
    --> compile_fail/ch12_ex3_map_set.rs:14:20
     |
  14 |     ["a", "b"].map(describe)
-    |                --- ^^^^^^^^ expected an `FnMut(&str)` closure, found `describe`
+    |                --- ^^^^^^^^ expected `FnMut(&str)` signature, found `describe`
     |                |
     |                required by a bound introduced by this call
     |
@@ -2297,7 +2297,7 @@ help: the trait `FnMut(&str)` is not implemented for `describe`
     | |_^
 ```
 
-The message, "expected an `FnMut(&str)` closure, found `describe`", says
+The message, "expected `FnMut(&str)` signature, found `describe`", says
 exactly that. (The rest of the diagnostic, omitted, points at the bound on
 `map` in the standard library.) An adapter that picks one clause and wraps it
 in a closure bridges the two worlds (`code/examples/ch12_ex3_as_fn.rs`):

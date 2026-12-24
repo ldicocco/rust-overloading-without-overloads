@@ -246,7 +246,7 @@ really written with parentheses. `Fn(A, B) -> R` is a piece of syntax sugar that
 only these three traits are allowed to use. The real trait has one type
 parameter, and that parameter is a *tuple* of all the argument types. The
 declaration of `FnOnce` in the standard library's source (rust-src for Rust
-1.100.1, `library/core/src/ops/function.rs`) is:
+1.101.0, `library/core/src/ops/function.rs`) is:
 
 ```rust,ignore
 pub const trait FnOnce<Args: Tuple> {
@@ -546,7 +546,7 @@ The second line compares the two closures returned by `adder` with `TypeId`:
 same type. In `compose(str::len, |n: usize| n * 2)`, inference read `A = &str`
 and `B = usize` off `str::len`, then checked that the closure accepts a `usize`;
 had you passed `adder(2)`, which wants an `i32`, the compiler would have
-rejected the call with "expected an `Fn(usize)` closure, found
+rejected the call with "expected `Fn(usize)` signature, found
 `impl Fn(i32) -> i32`".
 
 Finally, a closure may itself return a closure. Then the arguments arrive one at

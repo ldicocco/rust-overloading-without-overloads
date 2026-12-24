@@ -325,9 +325,9 @@ A handler that shares a log of requests captures it in a closure. With a plain
 {{#include ../../code/compile_fail/ch18_non_clone_capture.stderr}}
 ```
 
-This time the tag in the label under the closure is complete,
-`Handler<(ViaRequest, String), ()>` (the first line abbreviates the marker to
-`_`, as in the opening error): the compiler found the arity and the marker. So
+This time the `help` shows the complete tag, `Handler<(ViaRequest, String), ()>`
+(the first line abbreviates the marker to `_`, as in the opening error): the
+compiler found the arity and the marker. So
 the arguments are fine, and the failing requirement is something else. The note
 lists the usual suspects but not the culprit, because `Clone` is a supertrait of
 `Handler`, not a rule about the arguments. Ask the specific question
@@ -673,7 +673,7 @@ argument tuple, exactly as `ov!(describe(..))` was in Chapter 12, but without
 the macro. It also explains, once more, why the stable blanket impls of
 Chapter 6 overlap: on nightly, one type *can* implement both `Fn(i32)` and
 `Fn(&str, usize)`. The declarations in the standard library show where the
-argument tuple lives: in rust-src for 1.100.1, `core/src/ops/function.rs`
+argument tuple lives: in rust-src for 1.101.0, `core/src/ops/function.rs`
 declares `pub const trait FnOnce<Args: Tuple>`, and `Tuple`
 (`core::marker::Tuple`) is itself unstable, behind the feature `tuple_trait`.
 

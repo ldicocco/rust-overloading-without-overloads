@@ -16,7 +16,7 @@ error[E0283]: type annotations needed
                `Saturating<u16>` implements `Sum`
              and 88 others
 note: required by a bound in `std::iter::Iterator::sum`
-    --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/iter/traits/iterator.rs:3678:12
+    --> /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/iter/traits/iterator.rs:3678:12
      |
   42 | pub const trait Iterator {
 ...
