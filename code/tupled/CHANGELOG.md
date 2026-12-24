@@ -4,6 +4,19 @@ All notable changes to `tupled` are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow
 [Semantic Versioning](https://semver.org/). The feature `nightly` is exempt.
 
+## [Unreleased]
+
+### Fixed
+
+- `#[overloads]`: clauses can come from the caller of a `macro_rules!` macro, as `$i:item`
+  or as single tokens. They were an error if they used `self`, or were not recognized as
+  clauses.
+- `#[overloads]`: an invalid condition in a `#[cfg(..)]` or `#[cfg_attr(..)]` is reported
+  once, where it was written.
+- `#[overloads]`: hundreds of clauses with a `#[cfg(..)]`, or long documentation on a clause
+  with many conditions, no longer take seconds or minutes to compile. The limit beyond
+  which attributes of a removed clause may stay on the method is higher in most cases.
+
 ## [0.2.0] - 2026-12-24
 
 ### Changed

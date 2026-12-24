@@ -94,16 +94,24 @@ pub(crate) fn leaves(tokens: TokenStream) -> Vec<TokenTree> {
         .collect()
 }
 
-/// The tokens without the invisible groups around the fragments of a `macro_rules!`
-/// macro, such as `$meta:meta`.
+/// The contents of the invisible group around a fragment of a `macro_rules!` macro, such
+/// as `$meta:meta`.
+pub(crate) fn invisible(token: &TokenTree) -> Option<TokenStream> {
+    match token {
+        TokenTree::Group(group) if group.delimiter() == Delimiter::None => {
+            Some(group.stream())
+        }
+        _ => None,
+    }
+}
+
+/// The tokens without the invisible groups around them.
 pub(crate) fn ungrouped(tokens: TokenStream) -> Vec<TokenTree> {
     tokens
         .into_iter()
-        .flat_map(|token| match token {
-            TokenTree::Group(group) if group.delimiter() == Delimiter::None => {
-                ungrouped(group.stream())
-            }
-            token => vec![token],
+        .flat_map(|token| match invisible(&token) {
+            Some(fragment) => ungrouped(fragment),
+            None => vec![token],
         })
         .collect()
 }

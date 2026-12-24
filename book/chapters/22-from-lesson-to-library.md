@@ -56,7 +56,7 @@ functions of your own. They belong together because they are one idea seen from
 two sides: in both, a tuple of argument types selects an impl. A user of one
 half pays almost nothing for the other: a trait that you do not use generates no
 code. The alternative, two crates, would have been defensible too. We preferred
-one name to remember and one version to keep track of, for about twelve hundred
+one name to remember and one version to keep track of, for about thirteen hundred
 lines of code.
 
 **Decision 2: leave out the router, the ready-made extractors and the helper
@@ -175,7 +175,7 @@ add 2    -> an argument is missing
 add 2 x  -> bad argument: x
 roll     -> rolling a die with 6 sides
 roll 20  -> rolling a die with 20 sides
-version  -> 0.2.0
+version  -> 0.2.1
 dance    -> unknown command
 ```
 
@@ -1780,7 +1780,7 @@ at all. The macro cannot decide a condition, but it can pass it on. A clause wit
 `#[cfg_attr(unix, must_use)]`, and the compiler decides later, as it would have
 done without us. The documentation of a clause takes the same way.
 
-This has two traps. The first is a clause with two conditions, `#[cfg(a)]` and
+This has three traps. The first is a clause with two conditions, `#[cfg(a)]` and
 `#[cfg(b)]`. We joined them in a `cfg_attr(all(a, b), ..)`, which looks like the same
 thing. But the compiler stops at the first `#[cfg]` that does not hold, while it checks
 everything inside of an `all`. If `b` is a condition that only a nightly compiler knows,
@@ -1793,6 +1793,41 @@ The second trap is the position of an attribute. One that the macro builds anew 
 the position of the original, down to the `#`. Otherwise the compiler takes it for code
 of the macro, and many lints are silent about such code. A `#[deprecated]` on a clause,
 for example, has no effect, and the user would never hear of it.
+
+The third trap is a condition that is no condition. Whoever writes `feature("bright")`
+for `feature = "bright"` gets an error from the compiler. If the macro repeats the
+mistake on the generated method, there is a second error, which points at
+`#[overloads]` and explains nothing. So the macro looks at the form of a condition
+before it repeats it. From this block
+
+```rust
+#[overloads]
+impl Lamp {
+    /// Full brightness.
+    #[cfg(feature("bright"))]
+    pub fn on(&self) {}
+    pub fn on(&self, _level: u8) {}
+}
+```
+
+only the compiler's own message is left:
+
+```text
+error[E0539]: malformed `cfg` attribute input
+  --> compile_fail/ch22_invalid_condition.rs:11:7
+   |
+11 |     #[cfg(feature("bright"))]
+   |       ^^^^-----------------^
+   |           |
+   |           valid arguments are `any`, `all`, `not` or `target`
+   |
+   = note: for more information, visit <https://doc.rust-lang.org/reference/conditional-compilation.html#the-cfg-attribute>
+help: must be of the form
+   |
+11 -     #[cfg(feature("bright"))]
+11 +     #[cfg(predicate)]
+   |
+```
 
 What did not change is that `shape.scale((3.0,))` takes a tuple. Without
 `call!`, the tuple shows. Chapter 12 explained why: a method is one item with
@@ -1816,6 +1851,16 @@ or misread more than ten of them: `mut self` as the receiver, a method called
 `macro_rules!` macro. No user had complained, because there were no users. The
 programs are now tests, in `code/tupled/tests/methods.rs`. If you write a parser,
 write such a list on the first day.
+
+The list was still too short. Two more programs turned up after the release of 0.2.0,
+both with a `macro_rules!` macro that puts methods of its caller into the block. In the
+first, they arrive as `$($item:item)*`. Each of them is then a single token, a group with
+invisible delimiters, and our macro did not look for a method in it. In the second, they
+arrive token by token, and the compiler could not find `self` (E0424). In a
+`macro_rules!` macro, a variable belongs to the place where it was written, so that names
+of the macro and names of its caller cannot be mixed up. `self` follows the same rule.
+The receiver came from the caller, and the `self` in our generated method from the macro:
+two variables that look alike. The generated method now uses the token of the receiver.
 
 ## Common confusions
 

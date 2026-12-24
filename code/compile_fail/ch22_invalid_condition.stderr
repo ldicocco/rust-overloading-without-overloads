@@ -1,0 +1,14 @@
+error[E0539]: malformed `cfg` attribute input
+  --> compile_fail/ch22_invalid_condition.rs:11:7
+   |
+11 |     #[cfg(feature("bright"))]
+   |       ^^^^-----------------^
+   |           |
+   |           valid arguments are `any`, `all`, `not` or `target`
+   |
+   = note: for more information, visit <https://doc.rust-lang.org/reference/conditional-compilation.html#the-cfg-attribute>
+help: must be of the form
+   |
+11 -     #[cfg(feature("bright"))]
+11 +     #[cfg(predicate)]
+   |

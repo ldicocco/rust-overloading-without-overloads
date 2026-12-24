@@ -4,7 +4,9 @@
 use proc_macro::{Delimiter, Group, Ident, Span, TokenStream, TokenTree};
 
 use crate::attributes::Attribute;
-use crate::tokens::{Angles, Error, is_ident, is_punct, split_colon, split_commas};
+use crate::tokens::{
+    Angles, Error, invisible, is_ident, is_punct, split_colon, split_commas, ungrouped,
+};
 
 /// An inherent `impl` block.
 pub(crate) struct ImplBlock<'a> {
@@ -79,6 +81,25 @@ fn trait_for(self_ty: &[TokenTree]) -> Option<&TokenTree> {
     }
 }
 
+/// The tokens of an `impl` block's body. A method that is a `$i:item` of a `macro_rules!`
+/// macro is taken out of its invisible group, to be a clause like the others.
+pub(crate) fn open_methods(body: TokenStream) -> Vec<TokenTree> {
+    body.into_iter()
+        .flat_map(|token| match invisible(&token) {
+            Some(item) if starts_method(item.clone()) => open_methods(item),
+            _ => vec![token],
+        })
+        .collect()
+}
+
+/// Is this a method, as far as its name? A type can start with `fn` too: `fn(u8)`.
+fn starts_method(tokens: TokenStream) -> bool {
+    let tokens = ungrouped(tokens);
+    let mut cursor = Cursor(&tokens);
+    cursor.before_fn();
+    matches!(cursor.0, [keyword, TokenTree::Ident(_), ..] if is_ident(keyword, "fn"))
+}
+
 /// Split the body of an `impl` block into the attributes at its start, such as
 /// `#![allow(..)]`, and its items.
 pub(crate) fn split_body(
@@ -111,7 +132,7 @@ impl<'a> Item<'a> {
         // becomes two items, which does no harm: they stay together.
         let end = start
             .iter()
-            .position(|t| is_punct(t, ';') || is_block(t))
+            .position(ends_item)
             .map_or(start.len(), |last| last + 1);
         Ok(Self::Other(cursor.split_to(end)))
     }
@@ -150,9 +171,7 @@ impl<'a> Method<'a> {
     /// `None` if the next item is not a function.
     fn parse(cursor: &mut Cursor<'a>) -> Result<Option<Self>, Error> {
         let start = cursor.0;
-        let attributes = cursor.attributes();
-        let visibility = cursor.visibility();
-        let qualifiers = cursor.qualifiers();
+        let [attributes, visibility, qualifiers] = cursor.before_fn();
         if cursor.next_if(|t| is_ident(t, "fn")).is_none() {
             return Ok(None);
         }
@@ -226,6 +245,15 @@ fn split_receiver(
     Ok((receiver.map(<[_]>::to_vec), arguments))
 }
 
+/// Is this `pub`, `pub(crate)`, ... or nothing?
+fn is_visibility(tokens: TokenStream) -> bool {
+    match ungrouped(tokens).as_slice() {
+        [] => true,
+        [public] | [public, TokenTree::Group(_)] => is_ident(public, "pub"),
+        _ => false,
+    }
+}
+
 /// The name without the `r#` of a raw identifier, to build another name from it.
 pub(crate) fn plain_name(name: &Ident) -> String {
     name.to_string().replace("r#", "")
@@ -238,20 +266,21 @@ fn split_where(tokens: &[TokenTree]) -> (&[TokenTree], &[TokenTree]) {
     (next(), next())
 }
 
-/// Is the token `{ ... }`? A `$body:block` of a `macro_rules!` macro is one too, in a
-/// group without delimiters.
+/// Is the token `{ ... }`? A `$body:block` of a `macro_rules!` macro is one too.
 fn is_block(token: &TokenTree) -> bool {
-    let TokenTree::Group(group) = token else {
-        return false;
-    };
-    match group.delimiter() {
-        Delimiter::Brace => true,
-        Delimiter::None => {
-            let mut inner = group.stream().into_iter();
-            inner.next().is_some_and(|t| is_block(&t)) && inner.next().is_none()
+    match (token, invisible(token)) {
+        (_, Some(fragment)) => {
+            matches!(Vec::from_iter(fragment).as_slice(), [only] if is_block(only))
         }
+        (TokenTree::Group(group), None) => group.delimiter() == Delimiter::Brace,
         _ => false,
     }
+}
+
+/// Can this be the last token of an item? A `$i:item` is all of one.
+fn ends_item(token: &TokenTree) -> bool {
+    let last = invisible(token).and_then(|fragment| fragment.into_iter().last());
+    is_punct(token, ';') || is_block(token) || last.is_some_and(|t| ends_item(&t))
 }
 
 /// The tokens that are not parsed yet.
@@ -311,6 +340,11 @@ impl<'a> Cursor<'a> {
         self.split_to(3 * count)
     }
 
+    /// The attributes, the visibility and the qualifiers of a function.
+    fn before_fn(&mut self) -> [&'a [TokenTree]; 3] {
+        [self.attributes(), self.visibility(), self.qualifiers()]
+    }
+
     /// `pub`, `pub(crate)`, ... or nothing.
     fn visibility(&mut self) -> &'a [TokenTree] {
         let len = match self.0 {
@@ -321,8 +355,9 @@ impl<'a> Cursor<'a> {
                 2
             }
             [public, ..] if is_ident(public, "pub") => 1,
-            // A `$vis:vis` of a `macro_rules!` macro, which may be empty.
-            [TokenTree::Group(any), ..] if any.delimiter() == Delimiter::None => 1,
+            // A `$vis:vis` of a `macro_rules!` macro, which may be empty, and not a
+            // `$i:item`.
+            [first, ..] if invisible(first).is_some_and(is_visibility) => 1,
             _ => 0,
         };
         self.split_to(len)

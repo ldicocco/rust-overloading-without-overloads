@@ -1,15 +1,18 @@
 //! Attributes, which the expansion has to distribute: some belong on the impl of a
 //! clause, some on its function, and some on the generated method.
+//!
+//! The macro cannot know whether a condition such as `unix` holds. It can only write
+//! attributes for both answers, and leave the choice to the compiler.
 
-use std::rc::Rc;
+use std::collections::HashMap;
+use std::slice;
 
 use proc_macro::{
     Delimiter, Group, Literal, Punct, Spacing, Span, TokenStream, TokenTree,
 };
 
-use crate::tokens::{
-    code, is_ident, located_at, paren, split_commas, stream, ungrouped,
-};
+use crate::parse::plain_name;
+use crate::tokens::{code, is_ident, is_punct, paren, split_commas, stream, ungrouped};
 
 /// One attribute and the conditions that it depends on. `#[cfg_attr(unix, inline,
 /// must_use)]` is two attributes, each with the condition `unix`.
@@ -18,10 +21,14 @@ pub(crate) struct Attribute {
     conditions: Vec<Condition>,
     /// The tokens between the brackets: `must_use = "reason"`.
     content: Vec<TokenTree>,
-    /// Where `#` and the brackets are. Lints about an attribute are silent if one of the
-    /// two comes from a macro.
-    spans: [Span; 2],
+    /// What it asks for if it is a `cfg`.
+    cfg: Option<Condition>,
+    spans: Spans,
 }
+
+/// Where the `#` and the brackets of an attribute are. Lints about an attribute are
+/// silent if one of the two comes from a macro.
+type Spans = [Span; 2];
 
 impl Attribute {
     /// The attributes in a list of `#[..]` and `#![..]`.
@@ -41,29 +48,33 @@ impl Attribute {
     fn parse(
         content: TokenStream,
         conditions: &[Condition],
-        spans: [Span; 2],
+        spans: Spans,
     ) -> Vec<Self> {
         let content = ungrouped(content);
-        if let [name, TokenTree::Group(list)] = content.as_slice()
-            && is_ident(name, "cfg_attr")
-        {
+        let mut cfg = None;
+        if let [name, TokenTree::Group(list)] = content.as_slice() {
             let list = Vec::from_iter(list.stream());
             let parts = Vec::from_iter(split_commas(&list));
-            // One without a condition or an attribute stays as it is. The compiler
-            // reports it.
+            // Without an attribute, or without a valid condition, a `cfg_attr` stays as
+            // it is. The compiler reports it.
             if let [condition, attributes @ ..] = parts.as_slice()
-                && !attributes.is_empty()
+                && let Some(condition) = Condition::parse(condition)
             {
-                let conditions = [conditions, &[Condition::new(condition)]].concat();
-                return attributes
-                    .iter()
-                    .flat_map(|part| Self::parse(stream(part), &conditions, spans))
-                    .collect();
+                if is_ident(name, "cfg") && attributes.is_empty() {
+                    cfg = Some(condition);
+                } else if is_ident(name, "cfg_attr") && !attributes.is_empty() {
+                    let conditions = [conditions, &[condition]].concat();
+                    return attributes
+                        .iter()
+                        .flat_map(|part| Self::parse(stream(part), &conditions, spans))
+                        .collect();
+                }
             }
         }
         vec![Self {
             conditions: conditions.to_vec(),
             content,
+            cfg,
             spans,
         }]
     }
@@ -74,6 +85,7 @@ impl Attribute {
         Self {
             conditions: Vec::new(),
             content: code("doc =").into_iter().chain([text]).collect(),
+            cfg: None,
             spans: [Span::call_site(); 2],
         }
     }
@@ -90,51 +102,42 @@ impl Attribute {
         self.is("doc") && (self.conditions.is_empty() || !setting)
     }
 
-    /// What the attribute asks for if it is a `cfg`.
-    fn as_cfg(&self) -> Option<Condition> {
-        if let [name, TokenTree::Group(list)] = self.content.as_slice()
-            && is_ident(name, "cfg")
-        {
-            let list = Vec::from_iter(list.stream());
-            return split_commas(&list).next().map(Condition::new);
-        }
-        None
-    }
-
     /// The attribute as it was written.
     pub(crate) fn to_tokens(&self) -> TokenStream {
-        self.to_tokens_if(&Presence::always())
+        self.written().to_tokens()
     }
 
-    /// The attribute, if what it belongs to is there.
-    pub(crate) fn to_tokens_if(&self, owner: &Presence) -> TokenStream {
-        let cases = Presence::from_cases(owner.there.clone()).only_if(&self.conditions);
-        self.to_tokens_in(&cases.there)
-    }
-
-    /// The attribute once for each case, in a `cfg_attr` for each condition of the case.
-    /// The compiler looks at the next condition only if the one before it holds.
-    fn to_tokens_in(&self, cases: &[Case]) -> TokenStream {
-        let content_in = |case: &Case| {
-            case.iter()
-                .rfold(stream(&self.content), |content, (condition, holds)| {
-                    let list = [condition.to_tokens(*holds), code(","), content];
-                    let nested =
-                        [code("cfg_attr"), paren(TokenStream::from_iter(list))];
-                    // An error in the condition is reported where the condition is.
-                    located_at(TokenStream::from_iter(nested), condition.span())
-                })
-        };
-        cases
+    fn written(&self) -> Written {
+        self.conditions
             .iter()
-            .flat_map(|case| {
-                let mut hash = Punct::new('#', Spacing::Alone);
-                let mut brackets = Group::new(Delimiter::Bracket, content_in(case));
-                hash.set_span(self.spans[0]);
-                brackets.set_span(self.spans[1]);
-                [TokenTree::from(hash), brackets.into()]
+            .rfold(self.unconditional(), |inside, condition| {
+                condition.answered(true, &[inside])
             })
-            .collect()
+    }
+
+    fn unconditional(&self) -> Written {
+        let content = stream(&self.content);
+        Written {
+            content,
+            spans: self.spans,
+        }
+    }
+}
+
+/// An attribute of the expansion.
+struct Written {
+    /// The tokens between the brackets.
+    content: TokenStream,
+    spans: Spans,
+}
+
+impl Written {
+    fn to_tokens(&self) -> TokenStream {
+        let mut hash = Punct::new('#', Spacing::Alone);
+        let mut brackets = Group::new(Delimiter::Bracket, self.content.clone());
+        hash.set_span(self.spans[0]);
+        brackets.set_span(self.spans[1]);
+        TokenStream::from_iter([TokenTree::from(hash), brackets.into()])
     }
 }
 
@@ -142,107 +145,168 @@ impl Attribute {
 #[derive(Clone)]
 struct Condition {
     tokens: TokenStream,
-    /// For comparing it with others.
-    text: Rc<str>,
+    /// Two conditions with the same text have the same answer.
+    text: String,
 }
 
 impl Condition {
-    fn new(tokens: &[TokenTree]) -> Self {
-        let tokens = stream(tokens);
-        let text = tokens.to_string().into();
-        Self { tokens, text }
-    }
-
-    fn to_tokens(&self, holds: bool) -> TokenStream {
-        let tokens = self.tokens.clone();
-        if holds {
-            tokens
-        } else {
-            TokenStream::from_iter([code("not"), paren(tokens)])
-        }
-    }
-
-    fn span(&self) -> Span {
-        let first = self.tokens.clone().into_iter().next();
-        first.map_or_else(Span::call_site, |token| token.span())
-    }
-}
-
-/// Conditions, in the order in which the compiler looks at them, and whether each holds.
-type Case = Vec<(Condition, bool)>;
-
-/// The cases with one more condition, without those that it contradicts.
-fn narrow(cases: &[Case], condition: &Condition, holds: bool) -> Vec<Case> {
-    cases
-        .iter()
-        .filter_map(|case| {
-            match case.iter().find(|(known, _)| known.text == condition.text) {
-                Some((_, known)) => (*known == holds).then(|| case.clone()),
-                None => Some([&case[..], &[(condition.clone(), holds)]].concat()),
+    /// `None` if this is not a valid condition. The compiler reports it where the user
+    /// wrote it, and would report it again wherever the macro repeats it.
+    fn parse(tokens: &[TokenTree]) -> Option<Self> {
+        fn is_condition(tokens: TokenStream) -> bool {
+            match ungrouped(tokens).as_slice() {
+                [TokenTree::Ident(_)] => true,
+                [TokenTree::Ident(_), equals, TokenTree::Literal(value)] => {
+                    // `"std"`, `r"std"` or `r#"std"#`
+                    is_punct(equals, '=') && value.to_string().starts_with(['"', 'r'])
+                }
+                [TokenTree::Ident(name), TokenTree::Group(list)] => {
+                    let list = Vec::from_iter(list.stream());
+                    let mut parts = split_commas(&list).map(stream);
+                    match plain_name(name).as_str() {
+                        "all" | "any" => parts.all(is_condition),
+                        "not" => {
+                            parts.next().is_some_and(is_condition)
+                                && parts.next().is_none()
+                        }
+                        // Both are unstable. An unknown one is treated as invalid.
+                        name => ["target", "version"].contains(&name),
+                    }
+                }
+                _ => false,
             }
-        })
-        .collect()
-}
-
-/// When something is there, and when not: the two kinds of leaves of a tree of
-/// decisions. Exactly one of all these cases applies.
-///
-/// The order of the conditions matters. The compiler stops at the first `#[cfg(..)]` that
-/// does not hold, and a later one may be an error on this platform or with this compiler.
-/// So conditions are never put together in one `all(..)`, which it would check as a whole.
-pub(crate) struct Presence {
-    there: Vec<Case>,
-    gone: Vec<Case>,
-}
-
-/// Each condition can double the cases. With more than this, `None` instead of a slow
-/// compiler.
-const MAX_CASES: usize = 1024;
-
-impl Presence {
-    fn always() -> Self {
-        Self::from_cases(vec![Case::new()])
-    }
-
-    fn from_cases(there: Vec<Case>) -> Self {
-        let gone = Vec::new();
-        Self { there, gone }
-    }
-
-    /// When an item with these attributes is there. Too many cases count as always.
-    pub(crate) fn of_item(attributes: &[Attribute]) -> Self {
-        Self::always()
-            .and_item(attributes)
-            .unwrap_or_else(Self::always)
-    }
-
-    fn is_always(&self) -> bool {
-        self.there.iter().any(Vec::is_empty)
-    }
-
-    /// Only where all these conditions hold, one after the other.
-    fn only_if(mut self, conditions: &[Condition]) -> Self {
-        for condition in conditions {
-            self.gone.extend(narrow(&self.there, condition, false));
-            self.there = narrow(&self.there, condition, true);
         }
-        self
+        let tokens = stream(tokens);
+        let text = TokenStream::from_iter(ungrouped(tokens.clone())).to_string();
+        is_condition(tokens.clone()).then_some(Self { tokens, text })
     }
 
-    /// Only where the `#[cfg(..)]` attributes of an item let it exist.
-    fn and_item(self, attributes: &[Attribute]) -> Option<Self> {
-        attributes
-            .iter()
-            .filter_map(|attribute| Some((&attribute.conditions, attribute.as_cfg()?)))
-            .try_fold(self, |Self { there, gone }, (conditions, cfg)| {
+    /// Attributes for one answer: `cfg_attr(unix, ..)`, or `cfg_attr(not(unix), ..)`.
+    fn answered(&self, holds: bool, inside: &[Written]) -> Written {
+        let mut list = self.tokens.clone();
+        if !holds {
+            list = TokenStream::from_iter([code("not"), paren(list)]);
+        }
+        list.extend(inside.iter().flat_map(|a| [code(","), a.content.clone()]));
+        Written {
+            content: TokenStream::from_iter([code("cfg_attr"), paren(list)]),
+            spans: inside.first().map_or([Span::call_site(); 2], |a| a.spans),
+        }
+    }
+}
+
+/// The answers to conditions on one way through a tree of decisions.
+///
+/// If an answer is missing, the methods return its condition as the error. They ask in
+/// the order of the compiler, which stops at the first `#[cfg(..)]` that does not hold: a
+/// later one may be an error on this platform or with this compiler. For the same reason
+/// conditions are never put together in one `all(..)`, which is checked as a whole.
+struct Answers<'a, 'b> {
+    known: HashMap<&'a str, bool>,
+    budget: &'b mut usize,
+}
+
+impl<'a, 'b> Answers<'a, 'b> {
+    fn new(budget: &'b mut usize) -> Self {
+        Self {
+            known: HashMap::new(),
+            budget,
+        }
+    }
+
+    fn spend(&mut self, cost: usize) {
+        *self.budget = self.budget.saturating_sub(cost);
+    }
+
+    fn all_hold(&mut self, conditions: &'a [Condition]) -> Result<bool, &'a Condition> {
+        for condition in conditions {
+            self.spend(1);
+            if !*self.known.get(&*condition.text).ok_or(condition)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    /// Do the `#[cfg(..)]` attributes of an item let it exist? Those that do are taken
+    /// off the list, so that nobody asks for them again.
+    fn is_there(&mut self, item: &mut &'a [Attribute]) -> Result<bool, &'a Condition> {
+        while let [attribute, rest @ ..] = *item {
+            if let Some(cfg) = &attribute.cfg
                 // `cfg_attr(a, cfg(b))` asks for `b` only where `a` holds.
-                let asked = Self::from_cases(there).only_if(conditions);
-                let mut answered = Self::from_cases(asked.there).only_if(&[cfg]);
-                answered.there.extend(asked.gone);
-                answered.gone.extend(gone);
-                let cases = answered.there.len() + answered.gone.len();
-                (cases <= MAX_CASES).then_some(answered)
-            })
+                && self.all_hold(&attribute.conditions)?
+                && !self.all_hold(slice::from_ref(cfg))?
+            {
+                return Ok(false);
+            }
+            *item = rest;
+        }
+        Ok(true)
+    }
+
+    /// The attributes that `choose` finds, for each combination of answers that it asks
+    /// for. It goes on with the `rest` that it left when it asked. `None` if the budget
+    /// is spent.
+    fn decide<Rest: Copy>(
+        &mut self,
+        mut rest: Rest,
+        choose: &impl Fn(&mut Self, &mut Rest) -> Result<Vec<Written>, &'a Condition>,
+    ) -> Option<Vec<Written>> {
+        let chosen = choose(self, &mut rest);
+        self.spend(chosen.as_ref().map_or(0, Vec::len));
+        if *self.budget == 0 {
+            return None;
+        }
+        let open = match chosen {
+            Ok(attributes) => return Some(attributes),
+            Err(condition) => condition,
+        };
+        let mut branches = Vec::new();
+        for holds in [true, false] {
+            self.known.insert(&open.text, holds);
+            let inside = self.decide(rest, choose)?;
+            if !inside.is_empty() {
+                branches.push(open.answered(holds, &inside));
+            }
+        }
+        self.known.remove(&*open.text);
+        Some(branches)
+    }
+}
+
+/// How many conditions the macro looks at, and how many attributes it writes, for one
+/// purpose. Every clause with several conditions can double both.
+pub(crate) const BUDGET: usize = 1 << 18;
+
+fn is_always_there(item: &[Attribute]) -> bool {
+    item.iter().all(|attribute| attribute.cfg.is_none())
+}
+
+/// These attributes for as long as `item` is there.
+pub(crate) fn while_there(
+    item: &[Attribute],
+    attributes: &[&Attribute],
+    budget: &mut usize,
+) -> TokenStream {
+    if is_always_there(item) {
+        return attributes.iter().map(|a| a.to_tokens()).collect();
+    }
+    let decided = Answers::new(budget).decide(item, &|answers, rest| {
+        Ok(if answers.is_there(rest)? {
+            attributes.iter().map(|a| a.written()).collect()
+        } else {
+            Vec::new()
+        })
+    });
+    match decided {
+        Some(decided) => decided.iter().map(Written::to_tokens).collect(),
+        // Without budget, they are there without the item too. That leaves out those with
+        // a condition of their own, which may be an error where the item is not there.
+        None => attributes
+            .iter()
+            .filter(|a| a.conditions.is_empty())
+            .map(|a| a.to_tokens())
+            .collect(),
     }
 }
 
@@ -258,27 +322,27 @@ pub(crate) fn one_of<'a>(
         .flat_map(|item| item.iter().map(move |attribute| (attribute, item)))
         .filter(|(attribute, _)| attribute.is(name))
         .collect();
-    let unconditional = || candidates.iter().filter(|(a, _)| a.conditions.is_empty());
-    let always = unconditional().find(|(_, item)| Presence::of_item(item).is_always());
-    if let Some((attribute, _)) = always {
+    let mut simple = candidates.iter().filter(|(a, _)| a.conditions.is_empty());
+    let first_simple = simple.clone().next();
+    if let Some((attribute, _)) = simple.find(|(_, item)| is_always_there(item)) {
         return attribute.to_tokens();
     }
-    // Each candidate is for the cases that the ones before it left open.
-    let mut tokens = TokenStream::new();
-    let mut open = Presence::always().there;
-    for (attribute, item) in &candidates {
-        let presence = Presence::from_cases(open)
-            .and_item(item)
-            .map(|presence| presence.only_if(&attribute.conditions))
-            .filter(|presence| presence.gone.len() <= MAX_CASES);
-        let Some(Presence { there, gone }) = presence else {
-            // Too many cases. The first attribute without conditions of its own applies,
-            // even if its clause is not there.
-            let first = unconditional().next();
-            return first.map(|(a, _)| a.to_tokens()).into_iter().collect();
-        };
-        tokens.extend(attribute.to_tokens_in(&there));
-        open = gone;
+    // The candidates that are left, and what is left to ask about the item of the first.
+    let start = (candidates.as_slice(), None);
+    let decided =
+        Answers::new(&mut { BUDGET }).decide(start, &|answers, (left, open)| {
+            while let [(attribute, item), others @ ..] = *left {
+                let item = open.get_or_insert(*item);
+                if answers.is_there(item)? && answers.all_hold(&attribute.conditions)? {
+                    return Ok(vec![attribute.unconditional()]);
+                }
+                (*left, *open) = (others, None);
+            }
+            Ok(Vec::new())
+        });
+    match decided {
+        Some(decided) => decided.iter().map(Written::to_tokens).collect(),
+        // The first one without a condition of its own, even if its clause is not there.
+        None => first_simple.map_or_else(TokenStream::new, |(a, _)| a.to_tokens()),
     }
-    tokens
 }

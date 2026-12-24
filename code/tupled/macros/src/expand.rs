@@ -14,8 +14,8 @@
 
 use proc_macro::{Delimiter, Group, Span, TokenStream, TokenTree};
 
-use crate::attributes::{Attribute, Presence, one_of};
-use crate::parse::{ImplBlock, Item, Method, plain_name, split_body};
+use crate::attributes::{Attribute, BUDGET, one_of, while_there};
+use crate::parse::{ImplBlock, Item, Method, open_methods, plain_name, split_body};
 use crate::tokens::{
     Error, angle, brace, code, comma_list, is_ident, is_punct, leaves, located_at,
     paren, split_commas, stream, ungrouped,
@@ -32,7 +32,7 @@ pub(crate) fn overloads(
     let item = Vec::from_iter(item);
     let block = ImplBlock::parse(&item)?;
     let type_name = block.type_name()?;
-    let body = Vec::from_iter(block.body.stream());
+    let body = open_methods(block.body.stream());
     let (inner_attributes, items) = split_body(&body)?;
     // Lint levels of the block are for its clauses too, which end up outside of it.
     let inner = Attribute::parse_all(inner_attributes);
@@ -287,6 +287,14 @@ impl OverloadSet<'_> {
             )
         };
         let clause_call = format!("<Self as {}<__Args>>", self.trait_name);
+        // The `self` of the receiver. If that comes from the caller of a `macro_rules!`
+        // macro, one of our own would be a different name.
+        let this = receiver
+            .and_then(|receiver| {
+                let mut tokens = leaves(stream(receiver)).into_iter();
+                tokens.find(|token| is_ident(token, "self"))
+            })
+            .map(|this| [this.into(), code(",")]);
         TokenStream::from_iter([
             self.documentation(),
             of_any_clause("must_use"),
@@ -302,11 +310,7 @@ impl OverloadSet<'_> {
             )),
             brace(TokenStream::from_iter([
                 code(&format!("{clause_call}::__call")),
-                paren(code(if receiver.is_some() {
-                    "self, args"
-                } else {
-                    "args"
-                })),
+                paren(this.into_iter().flatten().chain([code("args")]).collect()),
             ])),
         ])
     }
@@ -316,14 +320,12 @@ impl OverloadSet<'_> {
         let introduction = Attribute::doc(
             " Overloaded: takes the arguments of one clause as a tuple.",
         );
+        let mut budget = BUDGET;
         let clauses = self.clauses.iter().flat_map(|clause| {
-            let presence = Presence::of_item(&clause.attributes);
             let heading = ["", &heading(clause), ""].map(Attribute::doc);
-            heading
-                .iter()
-                .chain(clause.attributes.iter().filter(|a| a.is_documentation()))
-                .map(|line| line.to_tokens_if(&presence))
-                .collect::<TokenStream>()
+            let texts = clause.attributes.iter().filter(|a| a.is_documentation());
+            let lines = Vec::from_iter(heading.iter().chain(texts));
+            while_there(&clause.attributes, &lines, &mut budget)
         });
         TokenStream::from_iter([introduction.to_tokens(), clauses.collect()])
     }
