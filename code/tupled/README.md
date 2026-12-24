@@ -96,7 +96,7 @@ it. For a program without a heap:
 
 ```toml
 [dependencies]
-tupled = { version = "0.1", default-features = false }
+tupled = { version = "0.2", default-features = false }
 ```
 
 ## What it does not do
@@ -111,7 +111,7 @@ tupled = { version = "0.1", default-features = false }
 
 ## Compatibility
 
-The minimum supported Rust version is 1.85, and only a minor release raises it. The
+The minimum supported Rust version is 1.94, and only a minor release raises it. The
 `nightly` feature follows the compiler and is exempt from semantic versioning.
 
 ## Background

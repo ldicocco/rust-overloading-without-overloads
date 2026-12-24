@@ -4,9 +4,11 @@ All notable changes to `tupled` are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow
 [Semantic Versioning](https://semver.org/). The feature `nightly` is exempt.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-24
 
-Version 0.1.1.
+### Changed
+
+- The minimum supported Rust version is 1.94. It was 1.85.
 
 ### Added
 
@@ -15,13 +17,13 @@ Version 0.1.1.
 
 ### Fixed
 
-- `#[overloads]`: attributes inside of a `#[cfg_attr(..)]` on a clause are treated like
-  others. `#[cfg_attr(.., must_use)]` was lost, and `#[cfg_attr(.., cfg(..))]` was an
-  error.
+- `#[overloads]`: `#[cfg_attr(..)]` on a clause works for `must_use`, `track_caller`, `cfg`
+  and texts of documentation. `must_use` in one was lost, and a `cfg` in one that removed
+  the clause was an error.
 - `#[overloads]`: a clause that a `#[cfg(..)]` removes no longer leaves its
   `#[must_use]`, `#[track_caller]` and documentation on the method.
-- `#[overloads]`: lint levels written inside of the block, `#![allow(..)]`, reach the
-  clauses.
+- `#[overloads]`: lint levels written inside of the block, such as `#![allow(..)]`, reach
+  the clauses. A `#![deny(..)]` there can report problems that it missed before.
 
 ## [0.1.0] - 2026-12-24
 

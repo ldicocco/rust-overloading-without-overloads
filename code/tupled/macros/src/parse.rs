@@ -123,8 +123,6 @@ pub(crate) struct Method<'a> {
     pub(crate) tokens: &'a [TokenTree],
     /// Attributes, including doc comments.
     pub(crate) attributes: Vec<Attribute>,
-    /// What its `#[cfg(..)]` attributes ask for.
-    pub(crate) conditions: Vec<TokenStream>,
     pub(crate) visibility: &'a [TokenTree],
     /// `const`, `async`, `unsafe` and `extern "C"`.
     pub(crate) qualifiers: &'a [TokenTree],
@@ -181,11 +179,9 @@ impl<'a> Method<'a> {
             return Err(Error::new("expected the body of the method", name.span()));
         };
         let (arrow_and_output, predicates) = split_where(signature);
-        let attributes = Attribute::parse_all(attributes);
         Ok(Some(Self {
             tokens: &start[..start.len() - cursor.0.len()],
-            conditions: attributes.iter().filter_map(Attribute::as_cfg).collect(),
-            attributes,
+            attributes: Attribute::parse_all(attributes),
             visibility,
             qualifiers,
             name,
@@ -291,11 +287,11 @@ impl<'a> Cursor<'a> {
 
     /// `#[...]`, any number of times.
     fn attributes(&mut self) -> &'a [TokenTree] {
-        let count = self
-            .0
-            .chunks_exact(2)
-            .take_while(|pair| {
-                matches!(pair, [hash, TokenTree::Group(_)] if is_punct(hash, '#'))
+        let (pairs, _) = self.0.as_chunks();
+        let count = pairs
+            .iter()
+            .take_while(|[hash, group]| {
+                is_punct(hash, '#') && matches!(group, TokenTree::Group(_))
             })
             .count();
         self.split_to(2 * count)
@@ -303,12 +299,13 @@ impl<'a> Cursor<'a> {
 
     /// `#![...]`, any number of times.
     fn inner_attributes(&mut self) -> &'a [TokenTree] {
-        let count = self
-            .0
-            .chunks_exact(3)
-            .take_while(|three| {
-                matches!(three, [hash, bang, TokenTree::Group(_)]
-                    if is_punct(hash, '#') && is_punct(bang, '!'))
+        let (threes, _) = self.0.as_chunks();
+        let count = threes
+            .iter()
+            .take_while(|[hash, bang, group]| {
+                is_punct(hash, '#')
+                    && is_punct(bang, '!')
+                    && matches!(group, TokenTree::Group(_))
             })
             .count();
         self.split_to(3 * count)

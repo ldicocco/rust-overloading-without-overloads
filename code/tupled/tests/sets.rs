@@ -11,7 +11,7 @@ overload! {
         (a: i32, b: &str) -> (i32, usize) { (a, b.len()) }
         (_flag: bool) {}
         /// Not in this build.
-        #[cfg(any())]
+        #[cfg(false)]
         (n: i32) -> Missing { n }
     }
 }
@@ -25,7 +25,7 @@ mod shapes {
     }
     // The attribute has to reach the clauses, or their types are missing.
     tupled::overload! {
-        #[cfg(any())]
+        #[cfg(false)]
         pub fn absent {
             (n: Missing) -> Missing { n }
         }

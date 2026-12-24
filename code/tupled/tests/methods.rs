@@ -86,7 +86,7 @@ struct Platform;
 
 #[overloads]
 impl Platform {
-    #[cfg(any())]
+    #[cfg(false)]
     fn open(&self, path: MissingType) {}
     fn open(&self, port: u16) -> u16 {
         port
@@ -198,8 +198,8 @@ macro_rules! impl_named {
         }
     };
 }
-impl_named!(Named<u8>, 'a, #[cfg(any())] fn first(&str) -> u8 { 1 });
-impl_named!(Named<u8>, 'b, #[cfg(any())] pub(crate) fn second(&str) -> u8 { 2 });
+impl_named!(Named<u8>, 'a, #[cfg(false)] fn first(&str) -> u8 { 1 });
+impl_named!(Named<u8>, 'b, #[cfg(false)] pub(crate) fn second(&str) -> u8 { 2 });
 
 #[test]
 fn clauses_with_lifetimes() {
@@ -246,7 +246,7 @@ fn private_methods_with_private_types() {
     assert_eq!(counter::Counter.state((5,)).0, 5);
 }
 
-/// Attributes that depend on a condition: `all()` always holds, and `any()` never.
+/// Attributes that depend on a condition: those of Rust itself, `true` and `false`.
 mod conditions {
     #![deny(unused_attributes, unused_variables)]
 
@@ -257,19 +257,54 @@ mod conditions {
         #![allow(unused_variables)]
 
         // A `cfg` in a `cfg_attr` counts only if the condition of the latter holds.
-        #[cfg_attr(all(), cfg(any()))]
+        #[cfg_attr(true, cfg(false))]
         pub(crate) fn turn(&self, on: Missing) {}
-        #[cfg_attr(any(), cfg(any()))]
+        #[cfg_attr(false, cfg(false))]
         pub(crate) fn turn(&self, on: bool) -> bool {
             true
         }
         pub(crate) fn turn(&self, on: bool, dimmed: u8) {}
 
+        // The compiler does not look at a condition after one that does not hold. This
+        // one would be an error on stable.
+        #[cfg(false)]
+        #[cfg(version("1.94"))]
+        #[must_use]
+        pub(crate) fn dim(&self) {}
+        #[cfg_attr(false, cfg(version("1.94")))]
+        #[cfg_attr(true, must_use)]
+        pub(crate) fn dim(&self, level: u8) -> u8 {
+            level
+        }
+        #[cfg(true)]
+        #[cfg_attr(true, cfg(true))]
+        #[must_use]
+        pub(crate) fn dim(&self, level: u8, max: u8) -> u8 {
+            level.min(max)
+        }
+
+        // Many conditions, and the only clause to be used is not there.
+        #[cfg(false)]
+        #[cfg_attr(true, cfg(unix))]
+        #[cfg_attr(unix, cfg(target_pointer_width = "64"))]
+        #[cfg_attr(target_pointer_width = "64", cfg(target_endian = "little"))]
+        #[cfg_attr(target_endian = "little", cfg(target_has_atomic = "8"))]
+        #[cfg_attr(target_has_atomic = "8", must_use)]
+        pub(crate) fn toggle(&self) -> bool {
+            true
+        }
+        pub(crate) fn toggle(&self, on: bool) -> bool {
+            !on
+        }
+        pub(crate) fn toggle(&self, on: bool, times: u8) -> bool {
+            on == times.is_multiple_of(2)
+        }
+
         // The clause that is not there does not track the caller, and the other does.
-        #[cfg(any())]
+        #[cfg(false)]
         #[track_caller]
         pub(crate) fn line(&self, unit: Missing) {}
-        #[cfg_attr(all(), inline, track_caller)]
+        #[cfg_attr(true, inline, track_caller)]
         pub(crate) fn line(&self) -> u32 {
             std::panic::Location::caller().line()
         }
@@ -285,6 +320,12 @@ fn attributes_with_conditions() {
     use conditions::Switch;
     assert!(call!(Switch.turn(false)));
     call!(Switch.turn(true, 5));
+    assert_eq!(call!(Switch.dim(3)) + call!(Switch.dim(5, 4)), 7);
+    #[deny(unused_must_use)]
+    {
+        call!(Switch.toggle(true));
+    }
+    assert!(call!(Switch.toggle(true, 4)));
     assert_eq!(Switch.line(()), line!());
     assert_eq!(Switch.line((1,)), line!() + 1);
 }

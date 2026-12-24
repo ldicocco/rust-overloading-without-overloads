@@ -764,21 +764,22 @@ something you type.
 
 ## The oldest compiler
 
-The manifest says `rust-version = "1.85"`. With an older compiler, Cargo refuses
+The manifest says `rust-version = "1.94"`. With an older compiler, Cargo refuses
 with a clear message; without the line, users get a syntax error in somebody
 else's code. How do you choose the number?
 
 It is the answer to two questions. What is the oldest version that the code
 *needs*? And what do newer versions offer that is worth losing users for?
 
-**Decision 32: the minimum supported Rust version is 1.85, it is tested, and
-raising it is a minor release.** Rust 1.85 is the first version with edition
-2024, which this book uses throughout, so it is the floor. The code we moved
-over from the book needed one change to get there: the `if let` chains in
-the macro, stable since 1.88, became `match` expressions. Changes of the minimum are announced in the
-changelog. Treating them as minor releases is what the Cargo book recommends,
-and Cargo's resolver can choose an older version of a crate for an older
+**Decision 32: the minimum supported Rust version is the oldest one that has what the
+code uses, it is tested, and raising it is a minor release.** Changes of the minimum are
+announced in the changelog. Treating them as minor releases is what the Cargo book
+recommends, and Cargo's resolver can choose an older version of a crate for an older
 compiler.
+
+Version 0.1.0 of the crate said 1.85, the first version with edition 2024, which this
+book uses throughout. The code we moved over from the book needed one change to get
+there: the `if let` chains in the macro, stable since 1.88, became `match` expressions.
 
 Then came a test of the policy. While we were writing this chapter, on 24
 December 2026, Rust 1.101 was released. It is always tempting to require the
@@ -797,9 +798,27 @@ The last line is the interesting one. Until 1.100, an `extern "C" fn` did not
 implement the `Fn` traits, and `bind` rejected it: "is not a handler". With
 1.101 it does implement them, so our blanket impl applies, and the same source
 of `tupled` accepts one more kind of function. We compiled a small program with
-both versions to be sure. Users on 1.101 have the improvement, and users on 1.85
-lose nothing. **We did not raise the version.** The minimum is about what the
-crate cannot live without, and not about what is new.
+both versions to be sure. Users on 1.101 have the improvement, and users of older
+versions lose nothing. **We did not raise the version to 1.101.** The minimum is about
+what the crate uses, and not about what is new.
+
+And yet the number went up in the next release. The macro had to learn about attributes
+with conditions (Chapter 22), its code grew, and we missed what we had given up:
+
+| Used by the macro of 0.2.0 | Stable since |
+|---|---|
+| `if let` chains: a pattern and a condition in one `if` | 1.88 |
+| `slice::as_chunks`: a list of tokens as pairs, `#` and `[..]` | 1.88 |
+| `TokenStream::extend` with a `Group` | 1.92 |
+| `slice::array_windows`: neighbors as a pattern, instead of `pair[0]` and `pair[1]` | 1.94 |
+
+None of these is necessary. They make the code shorter and take out indexing, and for
+that alone we would not turn anyone away. But the second question is about losing users,
+and crates.io showed that 0.1.0 had not been downloaded once. The price of raising the
+minimum was zero, and will never be that low again. So 0.2.0 needs Rust 1.94, the first
+version with everything in the table, and not one more: `str::trim_prefix`, stable since
+1.100, would have simplified a single line. The same questions can have another answer
+when the circumstances change, and the next time there may be users to ask.
 
 An application is different: it has one compiler, chosen by its authors, and may
 use everything in it. The other code of this book is pinned to an exact version
@@ -909,8 +928,8 @@ else.
   because the impls are for the crate's own `Set<S>`. It is off by default, and
   exempt from version promises.
 - The minimum Rust version is what the crate needs. A new release is a reason to
-  raise it only if it offers something that the crate cannot do without. Ours
-  stayed at 1.85.
+  raise it only if it offers something that is worth the users you lose. Ours went from
+  1.85 to 1.94 while there was nobody to lose.
 - What the README promises, a script checks.
 
 ## Exercises

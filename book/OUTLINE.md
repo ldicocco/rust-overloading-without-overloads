@@ -22,7 +22,7 @@ section 1, for what this means for every chapter.
 
 **Versions.** Rust 1.100.1, edition 2024, standard library only, except Part VI,
 whose crates are pinned in `code/ecosystem/Cargo.toml`. The crate of Part VII
-supports Rust 1.85 (Rust 1.101, released on 2026-12-24, was examined and has
+supports Rust 1.94 (Rust 1.101, released on 2026-12-24, was examined and has
 nothing that it needs). The real
 libraries discussed were read at their latest versions (checked 2026-12-24):
 axum 0.8.9 and axum-core 0.5.6, bevy 0.20.1 (bevy_ecs 0.20.1), actix-web
