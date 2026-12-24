@@ -560,7 +560,8 @@ repository on GitHub. There it can be restricted to certain tags, and made to wa
 a person approves the job. So line 7 of the checklist is still a decision, and no longer
 a command. Create the environment first: GitHub adds a missing one by itself, and that one
 waits for nobody. On crates.io, each of the two packages has to name the repository, the
-file of the workflow and the environment. The token is then valid for both.
+file of the workflow and the environment. This is in the settings of the crate, and not
+in those of your account. The token is then valid for both.
 
 The two actions are named by the hash of a commit. A name such as `v1` can be moved to
 other code later, and in this job the code of an action could publish our crate.
@@ -692,6 +693,13 @@ with conditions that do not exist yet, at the expense of everyone who writes
 The script with the random conditions could be used again as it was, because it knows
 only what the compiler should see in the end, and not how the macro writes it. In 1,150
 new programs it found no difference.
+
+Version 0.2.1 was the first to be released by the workflow. The tag started it, the checks
+ran once more, and then the job waited until a person had approved it. Both packages were
+uploaded within a few seconds, and at the end the action gave its token back. Of the
+three releases, this was the first without a failed upload. A forgotten or a wrong token
+can no longer stop one. An error of the server between the two uploads still can, and
+then the second package has to be published by hand, as it was for 0.1.0.
 
 ### When something is wrong anyway
 
