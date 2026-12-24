@@ -122,7 +122,7 @@ pub trait Handler<C: Context, Args> {
     fn handle(&self, ctx: &mut C) -> C::Output;
 
     #[doc(hidden)]
-    fn __seal() -> private::Seal;
+    fn __seal(&self) -> private::Seal;
 }
 
 impl<C, Args, F> Handler<C, Args> for F
@@ -140,7 +140,7 @@ where
         }
     }
 
-    fn __seal() -> private::Seal {
+    fn __seal(&self) -> private::Seal {
         private::Seal
     }
 }

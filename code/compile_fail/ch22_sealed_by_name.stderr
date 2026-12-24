@@ -1,10 +1,10 @@
 error[E0603]: module `private` is private
-  --> compile_fail/ch22_sealed_by_name.rs:13:28
+  --> compile_fail/ch22_sealed_by_name.rs:13:33
    |
-13 |     fn __seal() -> tupled::private::Seal {
-   |                            ^^^^^^^  ---- struct `Seal` is not publicly re-exported
-   |                            |
-   |                            private module
+13 |     fn __seal(&self) -> tupled::private::Seal {
+   |                                 ^^^^^^^  ---- struct `Seal` is not publicly re-exported
+   |                                 |
+   |                                 private module
    |
 note: the module `private` is defined here
   --> tupled/src/lib.rs:34:1

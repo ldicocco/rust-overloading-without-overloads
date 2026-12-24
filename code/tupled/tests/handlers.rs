@@ -128,6 +128,18 @@ fn a_bound_handler_is_as_shareable_as_the_handler() {
 }
 // ANCHOR_END: auto_traits
 
+#[test]
+fn functions_and_handlers_as_trait_objects() {
+    let functions: [&dyn Function<(u8,), Output = u8>; 2] =
+        [&|n| n + 1, &u8::reverse_bits];
+    assert_eq!(functions.map(|f| f.call_with((1,))), [2, 128]);
+
+    let handlers: [&dyn Handler<Numbers, (N,)>; 2] =
+        [&|_: N| "one", &|N(n): N| n.to_string()];
+    let outputs = handlers.map(|handler| handler.handle(&mut Numbers::new([5])));
+    assert_eq!(outputs, ["one", "5"]);
+}
+
 // ANCHOR: borrowing
 /// A context that borrows, and an extractor that borrows from the same place.
 struct Line<'a>(&'a str);

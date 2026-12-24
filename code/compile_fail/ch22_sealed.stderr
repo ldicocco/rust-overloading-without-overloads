@@ -4,4 +4,4 @@ error[E0046]: not all trait items implemented, missing: `__seal`
 8 | impl Function<()> for Mine {
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `__seal` in implementation
   |
-  = help: implement the missing item: `fn __seal() -> tupled::private::Seal { todo!() }`
+  = help: implement the missing item: `fn __seal(&self) -> tupled::private::Seal { todo!() }`

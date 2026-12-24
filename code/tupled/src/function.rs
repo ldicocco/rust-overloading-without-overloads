@@ -18,6 +18,16 @@ use crate::{Context, FromContext, private};
 /// assert_eq!(apply(str::len, ("four",)), 4);
 /// ```
 ///
+/// Functions with the same arguments and the same result have a common type,
+/// `dyn Function`:
+///
+/// ```
+/// use tupled::Function;
+///
+/// let steps: [&dyn Function<(u8,), Output = u8>; 2] = [&|n| n + 1, &u8::reverse_bits];
+/// assert_eq!(steps.iter().fold(0, |n, step| step.call_with((n,))), 128);
+/// ```
+///
 /// This trait is sealed: other crates can use it and cannot implement it.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a function that `tupled` can call",
@@ -33,7 +43,7 @@ pub trait Function<Args> {
     fn call_with(&self, args: Args) -> Self::Output;
 
     #[doc(hidden)]
-    fn __seal() -> private::Seal;
+    fn __seal(&self) -> private::Seal;
 }
 // ANCHOR_END: function
 
@@ -54,7 +64,7 @@ macro_rules! arity {
                 self($($A),*)
             }
 
-            fn __seal() -> private::Seal {
+            fn __seal(&self) -> private::Seal {
                 private::Seal
             }
         }

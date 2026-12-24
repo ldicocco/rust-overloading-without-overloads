@@ -245,3 +245,46 @@ fn private_methods_with_private_types() {
     assert_eq!(counter::Counter.state(()).0, 1);
     assert_eq!(counter::Counter.state((5,)).0, 5);
 }
+
+/// Attributes that depend on a condition: `all()` always holds, and `any()` never.
+mod conditions {
+    #![deny(unused_attributes, unused_variables)]
+
+    pub(crate) struct Switch;
+
+    #[tupled::overloads]
+    impl Switch {
+        #![allow(unused_variables)]
+
+        // A `cfg` in a `cfg_attr` counts only if the condition of the latter holds.
+        #[cfg_attr(all(), cfg(any()))]
+        pub(crate) fn turn(&self, on: Missing) {}
+        #[cfg_attr(any(), cfg(any()))]
+        pub(crate) fn turn(&self, on: bool) -> bool {
+            true
+        }
+        pub(crate) fn turn(&self, on: bool, dimmed: u8) {}
+
+        // The clause that is not there does not track the caller, and the other does.
+        #[cfg(any())]
+        #[track_caller]
+        pub(crate) fn line(&self, unit: Missing) {}
+        #[cfg_attr(all(), inline, track_caller)]
+        pub(crate) fn line(&self) -> u32 {
+            std::panic::Location::caller().line()
+        }
+        #[track_caller]
+        pub(crate) fn line(&self, offset: u32) -> u32 {
+            std::panic::Location::caller().line() + offset
+        }
+    }
+}
+
+#[test]
+fn attributes_with_conditions() {
+    use conditions::Switch;
+    assert!(call!(Switch.turn(false)));
+    call!(Switch.turn(true, 5));
+    assert_eq!(Switch.line(()), line!());
+    assert_eq!(Switch.line((1,)), line!() + 1);
+}

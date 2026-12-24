@@ -76,8 +76,9 @@ user should not notice:
 ```
 
 **Decision 37: users depend on `tupled` only, which re-exports the attribute and
-requires exactly the matching version of the macro crate.** `version = "=0.1.0"`
-is the point. The code that the attribute generates and the library are one
+requires exactly the matching version of the macro crate.** The requirement is
+written with an equals sign, as in `version = "=0.1.0"`, and that sign is the point.
+The code that the attribute generates and the library are one
 design in two packages. With the ordinary requirement `"0.1.0"`, Cargo could
 combine an old library with a newer macro crate, and nobody has ever tested that
 pair. With the equals sign, the two are always released and used together. The
@@ -259,7 +260,7 @@ part.** This is what follows for `tupled`:
 | Change | Compatible? |
 |---|---|
 | a new function, type or trait | yes |
-| a new method on a sealed trait (`Function`, `Handler`) | yes: nobody else implements it |
+| a new method on a sealed trait (`Function`, `Handler`) | yes, if it takes `&self` and has no type parameters: nobody else implements the trait, but some use `dyn Function` |
 | a new *required* method on an open trait | no: every implementor lacks it |
 | a new blanket impl of an open trait | no: it may overlap with a user's impl |
 | `Sync` as a supertrait of `Endpoint` | no: some endpoints are not |
@@ -389,6 +390,13 @@ could be called from outside, through its hidden trait (Chapter 22). No test had
 asked that question, because we had not. That is why line 3 is in the list: whoever
 wrote the code tests what they thought of.
 
+The same review found four smaller things: a lost `#[must_use]`, one too many, a lint
+level that did not reach the clauses, and a `Function` that could not be used with
+`dyn` (Chapter 22). None of them was a hole, and all could be corrected in a
+compatible version. So they did not hold up the release: they belong to 0.1.1, and
+the changelog lists them. The private method could not wait. To close that hole later
+would have broken every program that had come to rely on it.
+
 *The token.* The first upload was refused with "403 Forbidden: authentication
 failed". A login from an earlier time was still stored, and crates.io no longer
 accepted it. The dry run does not notice such a thing, because it never talks to
@@ -450,7 +458,7 @@ right for somebody.
 | 13 | the method is named `handle` | `call` finds the unstable `Fn::call` | `call` |
 | 14 | `Endpoint` and a function `bind` | a type without the tag | a method on every closure |
 | 15 | seal `Function` and `Handler` only | inference and freedom to change | all open, or all sealed |
-| 16 | seal with an unnameable return type | a blanket impl defeats a supertrait | `private::Sealed` |
+| 16 | seal with an unnameable return type, on a method with `&self` | a blanket impl defeats a supertrait; `dyn` works | `private::Sealed` |
 | 17 | no async support; a future as output | no overlap, no opinion on `Send` | a second impl and a marker |
 
 ### Overload sets and macros
@@ -499,7 +507,7 @@ right for somebody.
 | 47 | AI's role is stated, its use welcome | openness and fairness | silence |
 | 48 | first release by hand, then trusted publishing | no stored secrets | a permanent token |
 
-Forty-eight decisions, for a crate with about a thousand lines of code.
+Forty-eight decisions, for a crate with about twelve hundred lines of code.
 None of them is about how the mechanism works. You knew that at the end of
 Chapter 7. They are about the people on the other side of the interface, and
 that is the difference between a lesson and a library.
@@ -561,7 +569,7 @@ that is the difference between a lesson and a library.
    `cargo test --doc` and `cargo +nightly test --doc` say? Restore it
    afterwards.
    *Hint:* what does the compiler do when only one impl can match?
-4. **Loosen the pin.** Replace `"=0.1.0"` by `"0.1.0"` in the dependency on
+4. **Loosen the pin.** Remove the equals sign from the version in the dependency on
    `tupled-macros`. Describe a sequence of two releases after which a user's
    build fails, although both releases passed all tests.
    *Hint:* the user updates one of the two crates.

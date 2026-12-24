@@ -3,7 +3,7 @@ members = ["macros", "bare-metal"]
 resolver = "3"
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT OR Apache-2.0"
@@ -43,7 +43,7 @@ macros = ["dep:tupled-macros"]
 nightly = []
 
 [dependencies]
-tupled-macros = { version = "=0.1.0", path = "macros", optional = true }
+tupled-macros = { version = "=0.1.1", path = "macros", optional = true }
 # ANCHOR_END: features
 
 [[example]]

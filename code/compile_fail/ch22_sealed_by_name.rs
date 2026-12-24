@@ -10,7 +10,7 @@ impl Function<()> for Mine {
     fn call_with(&self, _: ()) -> u8 {
         0
     }
-    fn __seal() -> tupled::private::Seal {
+    fn __seal(&self) -> tupled::private::Seal {
         loop {}
     }
 }

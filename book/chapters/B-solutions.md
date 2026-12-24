@@ -4577,12 +4577,12 @@ and then the error is about the missing impl.
 
 ### Exercise 4
 
-The library 0.1.1 gets a new hidden function, and the macro crate 0.1.1
-generates code that calls it. Both are tested together, and both pass. A user
-has a lock file with version 0.1.0 of both and runs
+The next version of the library gets a new hidden function, and the next version of
+the macro crate generates code that calls it. Both are tested together, and both
+pass. A user has a lock file with the versions of today and runs
 `cargo update -p tupled-macros`. Now the new macro generates calls to a function
 that the old library does not have. The error is in generated code, about a name
-that the user has never seen. With `=0.1.0`, Cargo refuses to combine them, and
+that the user has never seen. With the equals sign, Cargo refuses to combine them, and
 the two can only be updated together.
 
 ### Exercise 5

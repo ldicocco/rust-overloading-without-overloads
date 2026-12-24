@@ -56,7 +56,7 @@ functions of your own. They belong together because they are one idea seen from
 two sides: in both, a tuple of argument types selects an impl. A user of one
 half pays almost nothing for the other: a trait that you do not use generates no
 code. The alternative, two crates, would have been defensible too. We preferred
-one name to remember and one version to keep track of, for about a thousand
+one name to remember and one version to keep track of, for about twelve hundred
 lines of code.
 
 **Decision 2: leave out the router, the ready-made extractors and the helper
@@ -510,7 +510,7 @@ module `private` in `code/tupled/src/lib.rs` contains one struct:
 {{#include ../../code/tupled/src/lib.rs:private}}
 ```
 
-and the traits have a hidden method `__seal() -> private::Seal`. A user who
+and the traits have a hidden method `__seal(&self) -> private::Seal`. A user who
 tries to implement `Function` meets this (`code/compile_fail/ch22_sealed.rs`):
 
 ```rust
@@ -531,6 +531,18 @@ rest, as the next program does (`code/compile_fail/ch22_sealed_by_name.rs`):
 "The module `private` is private." The documentation of both traits says that
 they are sealed, and what to use instead, so that nobody has to find out this
 way.
+
+The method never uses its `&self`. In version 0.1.0 it had none, and that cost
+something that we had not noticed. A function without a receiver cannot be called
+through a trait object, so a trait that has one is not *dyn compatible*
+(Chapter 2), and `dyn Function<(u8,), Output = u8>` was an error. Yet it is a
+useful type: a table of functions that all take a `u8` needs neither a context nor
+`bind`. The usual advice is to add `where Self: Sized` to such a method, which takes
+it out of the trait object. Here that would break the seal. Current compilers let an
+impl for a type *without* a size leave out the methods that ask for one, and so
+`impl Function<()> for Mine` would compile if `Mine` contained a `[u8]`. With a
+receiver, the method belongs to every impl and to every trait object. The seal holds,
+and `dyn` works.
 
 ## Async, without async
 
@@ -734,6 +746,21 @@ The same check covers `impl Trait` in arguments and results. A `where` clause on
 the impl block, `#[cfg(..)]` on a clause, `#[must_use]` and `#[track_caller]` now
 work, and the documentation of all clauses is collected on the one method that the
 user sees.
+
+Attributes with conditions are harder than they look. When an attribute macro runs,
+the `#[cfg(..)]` and `#[cfg_attr(..)]` *inside* its item have not been decided yet.
+They are tokens like all others, and the macro cannot ask whether `unix` holds. In
+version 0.1.0, a `#[must_use]` on a clause went to the generated method even if a
+`#[cfg(..)]` removed the clause, and one inside of a `#[cfg_attr(..)]` was not found
+at all. The macro cannot decide a condition, but it can pass it on. A clause with
+`#[cfg(unix)]` and `#[must_use]` now gives the method a
+`#[cfg_attr(all(unix), must_use)]`, and the compiler decides later, as it would have
+done without us. The documentation of a clause takes the same way.
+
+This has a trap of its own. An attribute that the macro builds anew needs the position
+of the original, down to the `#`. Otherwise the compiler takes it for code of the
+macro, and many lints are silent about such code. A `#[deprecated]` on a clause, for
+example, has no effect, and the user would never hear of it.
 
 What did not change is that `shape.scale((3.0,))` takes a tuple. Without
 `call!`, the tuple shows. Chapter 12 explained why: a method is one item with
