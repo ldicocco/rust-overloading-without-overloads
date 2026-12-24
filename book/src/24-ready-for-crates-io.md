@@ -358,8 +358,10 @@ when it happens is for a person to decide. In order:
 5. **Run `./check.sh`** on the commit that will be released, and wait for the
    CI.
 6. **Get a token.** Log in to crates.io with a GitHub account, confirm an email
-   address, and create an API token that may publish new crates, with a short
-   lifetime. `cargo login` stores it.
+   address, and create an API token with a short lifetime. The scope `publish-new`
+   is for a crate that does not exist yet, and `publish-update` for a new version of
+   one that does. If you restrict the token to certain crates, name both packages.
+   `cargo login` stores it.
 7. **Publish.** Without `--allow-dirty`:
 
    ```sh
@@ -372,7 +374,7 @@ when it happens is for a person to decide. In order:
    new project with `cargo add tupled` that runs the first example of the
    README.
 
-**Decision 48: the first release is made by hand, and later ones by trusted
+**Decision 48: the first releases are made by hand, and later ones by trusted
 publishing.** With trusted publishing, a workflow on GitHub proves its identity
 to crates.io and gets a token that is valid for thirty minutes. No secret is
 stored anywhere, so none can leak. It must be configured for a crate that
@@ -449,6 +451,16 @@ was no difference.
 The number changed as well. While we corrected the correction, the minimum version of
 Rust went up (Chapter 23), and by the table above that is a minor release. So the version
 after 0.1.0 is 0.2.0.
+
+It was released on the same day as 0.1.0, and still by hand: trusted publishing has to be
+set up, and that had not been done. The token was in the way once more. crates.io
+answered "403 Forbidden: this token does not have the required permissions": a token that
+may only publish new crates cannot update an existing one, which is why line 6 names both
+scopes. Nothing had been uploaded yet, and with a new token both packages went through.
+
+This time the last line of the list had something new to show. In a project that declares
+`rust-version = "1.85"`, `cargo add tupled` chose version 0.1.0 and said why: 0.2.0
+requires Rust 1.94. So the higher minimum of Chapter 23 does not break such a project.
 
 ### When something is wrong anyway
 
@@ -535,7 +547,7 @@ right for somebody.
 | 45 | a written policy; blanket impls are breaking | users may have written the same impl | deciding each time |
 | 46 | a written scope | a "no" before the work | a "no" after the work |
 | 47 | AI's role is stated, its use welcome | openness and fairness | silence |
-| 48 | first release by hand, then trusted publishing | no stored secrets | a permanent token |
+| 48 | first releases by hand, then trusted publishing | no stored secrets | a permanent token |
 
 Forty-eight decisions, for a crate with about twelve hundred lines of code.
 None of them is about how the mechanism works. You knew that at the end of
@@ -575,7 +587,7 @@ that is the difference between a lesson and a library.
 - Write down the scope, the rules, and how the crate came about, including the
   part that AI had in it.
 - `cargo publish --workspace --dry-run` does everything except the upload. The
-  first release needs a token and a person; later ones need no stored token.
+  first release needs a token and a person; trusted publishing needs no stored token.
 - Before the release, let someone read the crate who has not seen it. If an upload
   fails, look at what crates.io has before you try again.
 
