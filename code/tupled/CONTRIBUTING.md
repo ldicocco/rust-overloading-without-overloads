@@ -83,9 +83,9 @@ Trusted publishing has to be set up once, in this order:
 1. On GitHub, create the environment `release` with a required reviewer and a rule that
    admits only tags named `tupled-v*`. If it does not exist, GitHub creates it when the
    workflow first runs, and then nobody is asked for approval.
-2. On crates.io, add a trusted publisher to each of the two packages (Settings, Trusted
-   Publishing), with this repository, the workflow `release.yml` and the environment
-   `release`.
+2. On crates.io, add a trusted publisher to each of the two packages, with this repository,
+   the workflow `release.yml` and the environment `release`. The form is on the page of the
+   crate, under Settings and Trusted Publishing, and not in the settings of the account.
 
 ## License
 
