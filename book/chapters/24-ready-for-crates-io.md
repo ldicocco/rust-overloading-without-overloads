@@ -611,7 +611,7 @@ right for somebody.
 | 47 | AI's role is stated, its use welcome | openness and fairness | silence |
 | 48 | first release by hand, then trusted publishing | no stored secrets | a permanent token |
 
-Forty-eight decisions, for a crate with fewer than a thousand lines of code.
+Forty-eight decisions, for a crate with about a thousand lines of code.
 None of them is about how the mechanism works. You knew that at the end of
 Chapter 7. They are about the people on the other side of the interface, and
 that is the difference between a lesson and a library.

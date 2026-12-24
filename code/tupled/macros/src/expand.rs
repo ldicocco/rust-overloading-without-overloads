@@ -2,13 +2,15 @@
 //! becomes a hidden trait, one impl of it per clause, and one generic method:
 //!
 //! ```text
-//! pub trait __overload_T_m<Args> { type Output; fn __call(&self, args: Args) -> .. }
+//! trait __overload_T_m<Args> { type Output; fn __call(&self, args: Args) -> .. }
 //! impl __overload_T_m<(A,)> for T { .. }
 //! impl __overload_T_m<(A, B)> for T { .. }
 //! impl T {
-//!     pub fn m<Args>(&self, args: Args) -> .. where Self: __overload_T_m<Args> { .. }
+//!     fn m<Args>(&self, args: Args) -> .. where Self: __overload_T_m<Args> { .. }
 //! }
 //! ```
+//!
+//! The trait and the method have the visibility of the clauses.
 
 use proc_macro::{Delimiter, Group, Literal, Span, TokenStream, TokenTree};
 
@@ -91,18 +93,25 @@ fn check(clause: &Method<'_>, first: &Method<'_>) -> Result<(), Error> {
         return Err(Error::new(message, qualifier.span()));
     }
 
-    let [here, there] = [clause, first].map(|method| {
-        method
-            .plain_receiver()
-            .map_or_else(|| "none".to_string(), |r| format!("`{}`", compact(r)))
-    });
-    if here != there {
-        let message = format!(
-            "all clauses of `{}` must have the same receiver ({here} here, {there} in \
-             the first)",
-            clause.name
-        );
-        return Err(Error::new(message, clause.name.span()));
+    // The generated method has one visibility and one receiver. Taking those of the
+    // first clause would make a private clause public without a word.
+    for (what, here, there) in [
+        ("visibility", clause.visibility, first.visibility),
+        (
+            "receiver",
+            clause.plain_receiver().unwrap_or_default(),
+            first.plain_receiver().unwrap_or_default(),
+        ),
+    ] {
+        let [here, there] = [here, there].map(|tokens| describe(stream(tokens)));
+        if here != there {
+            let message = format!(
+                "all clauses of `{}` must have the same {what} ({here} here, {there} in \
+                 the first)",
+                clause.name
+            );
+            return Err(Error::new(message, clause.name.span()));
+        }
     }
     let receiver = leaves(stream(clause.receiver.as_deref().unwrap_or_default()));
     let named_lifetime = receiver.windows(2).find(|pair| {
@@ -162,25 +171,31 @@ struct OverloadSet<'a> {
 }
 
 impl OverloadSet<'_> {
-    /// The hidden trait. Its parameter `Args` is the tuple of the argument types.
+    /// The hidden trait. Its parameter `Args` is the tuple of the argument types. It is
+    /// as visible as the method: a `pub` trait would let others call a private method
+    /// through it, and could not mention private types.
     fn trait_definition(&self) -> TokenStream {
-        let head = format!(
+        let attributes = format!(
             "#[doc(hidden)] #[allow(non_camel_case_types)] \
              #[diagnostic::on_unimplemented( \
                  message = \"no overload of `{name}` takes the arguments `{{Args}}`\", \
                  label = \"no overload of `{name}` takes these arguments\", \
                  note = \"the arguments of an overloaded method are one tuple: \
                          `{name}((a, b))`, or `call!` around `{name}(a, b)`\" \
-             )] pub trait {trait_name}<Args>",
+             )]",
             name = self.first.name,
-            trait_name = self.trait_name,
         );
         let body = TokenStream::from_iter([
             code("type Output; fn __call"),
             parameters(self.first.plain_receiver(), code("args: Args")),
             code("-> Self::Output;"),
         ]);
-        TokenStream::from_iter([code(&head), brace(body)])
+        TokenStream::from_iter([
+            code(&attributes),
+            stream(self.first.visibility),
+            code(&format!("trait {}<Args>", self.trait_name)),
+            brace(body),
+        ])
     }
 
     /// The impl of the trait for one clause.
@@ -201,7 +216,9 @@ impl OverloadSet<'_> {
         let (lifetimes, others): (Vec<_>, Vec<_>) = split_commas(self.block.generics)
             .chain(split_commas(clause.generics))
             .partition(|parameter| {
-                parameter.first().is_some_and(|t| is_punct(t, '\''))
+                leaves(stream(parameter))
+                    .first()
+                    .is_some_and(|t| is_punct(t, '\''))
             });
         let predicates =
             split_commas(self.block.predicates).chain(split_commas(clause.predicates));
@@ -330,15 +347,27 @@ fn attributes(
 ) -> impl Iterator<Item = &[TokenTree]> {
     list.chunks_exact(2).filter(move |attribute| {
         let name = match attribute {
-            [_, TokenTree::Group(group)] => group.stream().into_iter().next(),
+            // The name is in a group of its own in a `$meta:meta` of a macro.
+            [_, TokenTree::Group(group)] => leaves(group.stream()).into_iter().next(),
             _ => None,
         };
         name.is_some_and(|name| wanted(&name.to_string()))
     })
 }
 
-/// The tokens without spaces, except between two words: `mut self`.
-fn compact(tokens: &[TokenTree]) -> String {
+/// The tokens in backquotes for a message, or `none`.
+fn describe(tokens: TokenStream) -> String {
+    let text = compact(tokens);
+    if text.is_empty() {
+        "none".to_string()
+    } else {
+        format!("`{text}`")
+    }
+}
+
+/// The tokens without spaces, except between two words: `mut self`. The groups
+/// without delimiters around the fragments of a macro do not show.
+fn compact(tokens: TokenStream) -> String {
     let mut text = String::new();
     let mut after_word = false;
     for token in tokens {
@@ -346,8 +375,13 @@ fn compact(tokens: &[TokenTree]) -> String {
         if after_word && word {
             text.push(' ');
         }
-        text.push_str(&token.to_string());
         after_word = word;
+        match token {
+            TokenTree::Group(group) if group.delimiter() == Delimiter::None => {
+                text.push_str(&compact(group.stream()));
+            }
+            token => text.push_str(&token.to_string()),
+        }
     }
     text
 }

@@ -79,8 +79,9 @@ The attribute `#[overloads]` does the same for the methods of an `impl` block. T
 functions with two names are often the better choice; use a set when the names would
 only repeat the types.
 
-The types must be those of a clause. Nothing is converted on the way, so a `&String`
-does not match `&str`, and `area(3)` does not match `f64`.
+The types must be those of a clause. Where there is a choice of clauses, nothing is
+converted on the way: a `&String` does not match `&str`, and `area(3)` does not match
+`f64`.
 
 ## Features
 

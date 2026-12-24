@@ -23,9 +23,9 @@
 /// The macro defines two items with the name of the set: a type, which implements
 /// [`Overload`](crate::Overload) once per clause, and a constant, the
 /// [`Set`](crate::Set) that you call. `use shapes::area;` imports both. Doc
-/// comments, `#[cfg(..)]` and other attributes are allowed on the set and on each
-/// clause. To deprecate a set, add `#[allow(deprecated)]` to it as well, because its
-/// own definition uses its name.
+/// comments, `#[cfg(..)]` and lint levels such as `#[allow(..)]` are allowed on the
+/// set and on each clause. To deprecate a set, add `#[allow(deprecated)]` to it as
+/// well, because its own definition uses its name.
 ///
 /// # Limitations
 ///
