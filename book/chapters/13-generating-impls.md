@@ -230,7 +230,7 @@ the names `A1` to `A12`.
 
 The impls of `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Default` for tuples are
 written with a recursive macro too. Here are its first arms, quoted verbatim
-from `core/src/tuple.rs` in the source of Rust 1.100.0 (the rust-src component),
+from `core/src/tuple.rs` in the source of Rust 1.100.1 (the rust-src component),
 and its single invocation, at the end of the file:
 
 ```rust
@@ -337,8 +337,8 @@ this book's code relies on, each checked in the source of the version given:
 
 | Library (version) | What is implemented for tuples | Arities | How the impls are written |
 |---|---|---|---|
-| std (Rust 1.100.0) | `PartialEq`, `Ord`, `Default`, `Debug`, `Hash`, ... | up to 12 | recursive macros; `Hash` with one invocation per arity |
-| serde 1.0.229 (in `serde_core`) | `Serialize`, `Deserialize` | up to 16 | one invocation with a table: `16 => (0 T0 1 T1 ..)` |
+| std (Rust 1.100.1) | `PartialEq`, `Ord`, `Default`, `Debug`, `Hash`, ... | up to 12 | recursive macros; `Hash` with one invocation per arity |
+| serde 1.0.230 (in `serde_core`) | `Serialize`, `Deserialize` | up to 16 | one invocation with a table: `16 => (0 T0 1 T1 ..)` |
 | axum 0.8.9 | `Handler` (arguments of a handler) | 0 to 16 | `all_the_tuples!`, written by hand |
 | bevy_ecs 0.20.1 | system functions; `SystemParam` | 0 to 16 | `all_tuples!` from `variadics_please` |
 | bevy_ecs 0.20.1 | `QueryData`; `Bundle` | 0 to 15 | `all_tuples!`, `all_tuples_enumerated!` |
@@ -401,7 +401,7 @@ macro_rules! maybe_tuple_doc {
 `#[doc(fake_variadic)]` is an unstable rustdoc attribute (it needs the internal
 `rustdoc_internals` feature, which the standard library may use and you may
 not on stable Rust). It tells rustdoc to show the impl as if it were written
-for `(T₁, T₂, …, Tₙ)`. serde 1.0.229 uses it only when its documentation is
+for `(T₁, T₂, …, Tₙ)`. serde 1.0.230 uses it only when its documentation is
 built on docs.rs (`#[cfg_attr(docsrs, doc(fake_variadic))]`). Bevy writes it
 in front of the callback of `all_tuples!`, and `variadics_please` arranges the
 impls the way std does: the attribute and a sentence about the arity range on
@@ -797,6 +797,9 @@ The trade-off is the usual one between simple and powerful. A list of sixteen
 invocations is easy to read and needs no explanation; a recursive macro is
 shorter but must be understood; a procedural macro needs a separate crate, and
 its output is invisible until you print it, as we did with `show!`.
+
+Other crates describe "an impl for every tuple" as a template or as an attribute.
+Chapter 20 compares them on the handler impl.
 
 ## What the generated impls cost
 

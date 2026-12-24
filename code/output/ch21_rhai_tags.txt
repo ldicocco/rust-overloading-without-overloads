@@ -1,0 +1,4 @@
+add:    A = (i64, i64), N = 2, X = false, R = i64, F = false
+push:   A = (Mut<Vec<i64>>, i64), N = 2, X = false, R = (), F = false
+half:   A = (i64,), N = 1, X = false, R = i64, F = true
+whoami: A = (i64,), N = 1, X = true, R = String, F = false

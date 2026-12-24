@@ -45,6 +45,14 @@
 - [Effects, Order and Independence](17-effects-order-independence.md)
 - [Pitfalls, Diagnostics and Design Guidelines](18-pitfalls-and-design.md)
 
+# Part VI — The Ecosystem
+
+[Part VI](part-6.md)
+
+- [Overloading from a Crate](19-overloading-crates.md)
+- [Tuples and Lists from Crates](20-tuples-and-lists-from-crates.md)
+- [The Pattern in the Wild](21-the-pattern-in-the-wild.md)
+
 # Appendices
 
 [Appendices](part-appendices.md)

@@ -1,0 +1,2 @@
+HCons<Here, HCons<Here, HNil>>
+HCons<There<There<There<Here>>>, HCons<Here, HNil>>

@@ -1,0 +1,3 @@
+mini-bevy: ["run 1: total 3.5", "run 2: total 8.5"]
+bevy_ecs:  ["run 1: total 3.5", "run 2: total 8.5"]
+same: true

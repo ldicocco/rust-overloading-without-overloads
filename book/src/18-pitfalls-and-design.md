@@ -622,8 +622,8 @@ piece.
 ## Beyond stable Rust
 
 Three features would change this book's story. None is stable. What follows was
-checked with the nightly compiler of 2026-10-08
-(`rustc 1.101.0-nightly (a30aa9064 2026-10-08)`); the programs are shown as
+checked with the nightly compiler of 2026-12-22
+(`rustc 1.103.0-nightly (7e1da703d 2026-12-22)`); the programs are shown as
 written, not compiled by this book's harness, and their status may have changed
 by the time you read this.
 
@@ -673,7 +673,7 @@ argument tuple, exactly as `ov!(describe(..))` was in Chapter 12, but without
 the macro. It also explains, once more, why the stable blanket impls of
 Chapter 6 overlap: on nightly, one type *can* implement both `Fn(i32)` and
 `Fn(&str, usize)`. The declarations in the standard library show where the
-argument tuple lives: in rust-src for 1.100.0, `core/src/ops/function.rs`
+argument tuple lives: in rust-src for 1.100.1, `core/src/ops/function.rs`
 declares `pub const trait FnOnce<Args: Tuple>`, and `Tuple`
 (`core::marker::Tuple`) is itself unstable, behind the feature `tuple_trait`.
 
@@ -791,7 +791,7 @@ title of this book means.
   library can exploit; prefer traits, enums, builders or macros otherwise. Keep
   markers private, treat new impls as potential breaking changes, and prefer few,
   wide extractors.
-- On nightly (2026-10-08), `fn_traits` gives overloaded call syntax and
+- On nightly (2026-12-22), `fn_traits` gives overloaded call syntax and
   `specialization` gives bound-based overloading; variadic generics do not exist
   even as an unstable feature.
 

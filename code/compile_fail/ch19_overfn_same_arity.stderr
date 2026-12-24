@@ -1,0 +1,7 @@
+error: custom attribute panicked
+  --> compile_fail/ch19_overfn_same_arity.rs:11:1
+   |
+11 | #[overload]
+   | ^^^^^^^^^^^
+   |
+   = help: message: Function area with 1 arguments already exists

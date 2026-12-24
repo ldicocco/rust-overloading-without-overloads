@@ -14,7 +14,7 @@ stays available.
   procedural macros (`macros/`), and its compile-fail program.
 
 The book reworks all of this material for Rust 1.100, edition 2024, axum 0.8.9
-and Bevy 0.20.0. The miniature axum and Bevy of the paper became the libraries
+and Bevy 0.20.1. The miniature axum and Bevy of the paper became the libraries
 `code/crates/mini-axum` and `code/crates/mini-bevy`; its `overload!`,
 `extractor_framework!` and procedural macros became `code/crates/overload-lab`
 and `code/crates/overload-macros`, and the `#[overload]` attribute that the

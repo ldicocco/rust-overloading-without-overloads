@@ -1,8 +1,9 @@
 # Appendix A · Setting Up and Verifying the Examples
 
 All the code in this book lives in the `code/` directory of the book's
-repository: a Cargo workspace with no dependencies outside the standard library.
-It contains the book's runnable examples, the programs that must be rejected,
+repository: a Cargo workspace with no dependencies outside the standard library,
+and next to it a second one, `code/ecosystem/`, for the crates of Part VI. It
+contains the book's runnable examples, the programs that must be rejected,
 and four small libraries that the book builds and then uses. This appendix
 explains how to install the right compiler, run the examples, see the
 diagnostics of the rejected programs, run the libraries' tests, and use the
@@ -28,11 +29,11 @@ compiler in `code/rust-toolchain.toml`:
 # installed rustc quotes standard-library code in some notes, which the
 # diagnostic snapshots contain.
 [toolchain]
-channel = "1.100.0"
+channel = "1.100.1"
 components = ["rustfmt", "rust-src"]
 ```
 
-You do not need to install Rust 1.100.0 by hand: the first time you run `cargo`
+You do not need to install Rust 1.100.1 by hand: the first time you run `cargo`
 or `rustc` inside `code/`, rustup reads this file and installs the toolchain
 with the two listed components. `rust-src` is the source of the standard
 library. Editors need it to navigate into the standard library, and with it
@@ -41,8 +42,8 @@ book's diagnostics show. To check which compiler is active:
 
 ```sh
 cd code
-rustup show active-toolchain   # 1.100.0-... (overridden by '.../code/rust-toolchain.toml')
-rustc --version                # rustc 1.100.0 (0ef1bc386 2026-11-09)
+rustup show active-toolchain   # 1.100.1-... (overridden by '.../code/rust-toolchain.toml')
+rustc --version                # rustc 1.100.1 (20ddd0171 2026-11-25)
 ```
 
 If you use rust-analyzer, note that the workspace is one directory below the
@@ -63,6 +64,8 @@ code/
     mini-bevy/          Bevy's ECS in miniature
     overload-lab/       overload sets and the framework generator
     overload-macros/    all_tuples!, all_tuples_split!, #[overloads]
+  ecosystem/            a workspace of its own, with crates.io dependencies
+    examples/           the runnable examples of Part VI, ch19_* to ch21_*
 ```
 
 The four libraries are ordinary crates of the workspace. The examples use them
@@ -98,6 +101,23 @@ shows. Change them freely: they are small, and most of the exercises start from
 one. The solutions to the exercises (Appendix B) are examples too, named
 `chNN_exK_*.rs`.
 
+### The examples of Part VI
+
+Chapters 19 to 21 compare crates from crates.io. Their examples are in
+`code/ecosystem/`, and you run them from there:
+
+```sh
+cd code/ecosystem
+cargo run --example ch19_function_group
+```
+
+The first build downloads and compiles about 200 packages, wasmtime and Bevy's ECS
+among them, so it takes longer than anything else in the book and needs a network
+connection. It is a separate workspace so that the rest of the book needs neither.
+`Cargo.toml` asks for exact versions (`=0.8.9`), and `Cargo.lock` pins everything
+below them, because a diagnostic that quotes a crate's source would change with
+every release.
+
 ## Seeing the diagnostics of a rejected program
 
 The programs in `code/compile_fail/` are not part of the Cargo package (they
@@ -131,11 +151,15 @@ stops after type checking (no code is generated), and `-A warnings` hides
 warnings that are not part of the lesson, such as unused variables. A program
 with `extern=` needs the libraries it names: the script builds them with
 `cargo build --workspace --lib` and passes each one to `rustc` with
-`--extern name=path`, which is why `--show` is the simpler way.
+`--extern name=path`, which is why `--show` is the simpler way. The programs of
+Part VI also have `workspace=ecosystem` on the first line, and are linked with the
+crates of that workspace.
 
 The script makes the diagnostics independent of the machine they were captured
-on, in three ways, and only these: paths into the standard library's source are
-written as rustc's `/rustc/<commit>/library/...`; paths into the repository are
+on, in four ways, and only these: paths into the standard library's source are
+written as rustc's `/rustc/<commit>/library/...`; paths into the source of a
+downloaded crate are written as `$CARGO_REGISTRY/<crate>-<version>/...`; paths into
+the repository are
 relative to `code/` (`crates/mini-axum/src/routing.rs`); and when rustc writes a
 very long type name to a file, the name of that file, which depends on a
 temporary directory and a hash, is replaced by `<program>.long-type.txt`. The
@@ -150,7 +174,7 @@ of the repository:
 
 ```sh
 python3 tools/run_examples.py                  # every example and compile-fail program
-python3 tools/run_examples.py --only ch08      # one chapter
+python3 tools/run_examples.py --only ch08      # one chapter (ch19 to ch21 need crates.io)
 python3 tools/run_examples.py --rust           # only the runnable examples
 python3 tools/run_examples.py --compile-fail   # only the programs that must fail
 python3 tools/run_examples.py --tests          # also the libraries' tests and doctests
@@ -161,7 +185,7 @@ it, and compares its standard output with the snapshot in `code/output/`, which
 is what the book includes. For each compile-fail program, it compiles the file,
 checks that compilation fails with the declared codes or messages, and compares
 the complete diagnostics with the `.stderr` snapshot. With `--tests`, it also
-runs `cargo test` for every package of the workspace, which runs the unit tests
+runs `cargo test` for every package of both workspaces, which runs the unit tests
 and documentation examples of the four libraries. A line of output per program
 and a final count tell you whether everything matches:
 
@@ -231,7 +255,7 @@ rustc +nightly --edition 2024 --crate-type lib --emit=metadata -o /tmp/out.rmeta
 ```
 
 The book's statements about nightly behavior were checked with
-`rustc 1.101.0-nightly (2026-10-08)`. Nightly changes every day: if the result
+`rustc 1.103.0-nightly (2026-12-22)`. Nightly changes every day: if the result
 differs, check the status of the feature in its tracking issue.
 
 ## Reading the real libraries
@@ -262,7 +286,7 @@ python3 tools/build_book.py all     # diagrams, Markdown, PDFs, the README's con
 
 ## Summary
 
-- The compiler is pinned in `code/rust-toolchain.toml` (Rust 1.100.0, edition
+- The compiler is pinned in `code/rust-toolchain.toml` (Rust 1.100.1, edition
   2024); rustup installs it on first use.
 - Run an example with `cargo run --example chNN_name` from `code/`.
 - See the diagnostics of a rejected program with

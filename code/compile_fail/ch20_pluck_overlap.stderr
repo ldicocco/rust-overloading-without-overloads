@@ -1,0 +1,8 @@
+error[E0119]: conflicting implementations of trait `Pluck<_>` for type `HCons<_, _>`
+  --> compile_fail/ch20_pluck_overlap.rs:23:1
+   |
+15 | impl<Wanted, Tail> Pluck<Wanted> for HCons<Wanted, Tail> {
+   | -------------------------------------------------------- first implementation here
+...
+23 | impl<Head, Tail: Pluck<Wanted>, Wanted> Pluck<Wanted> for HCons<Head, Tail> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ conflicting implementation for `HCons<_, _>`

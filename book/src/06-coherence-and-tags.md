@@ -78,7 +78,7 @@ the `Fn` traits are traits, and nothing in the type system forbids a type from
 implementing one of them twice, for two different argument tuples. On stable
 Rust you cannot write such an impl, because implementing the `Fn` traits
 yourself is unstable. On nightly you can. This program was checked with
-`rustc 1.101.0-nightly (2026-10-08)`; it is not compiled by the book's harness:
+`rustc 1.103.0-nightly (2026-12-22)`; it is not compiled by the book's harness:
 
 ```rust,ignore
 #![feature(unboxed_closures, fn_traits)]
@@ -330,7 +330,7 @@ contents from the orphan rules": `Box<MyType>` counts as local, so you may write
 standard library promises never to add an impl of that trait for an existing
 type without it being a breaking change, so other crates may rely on a type
 *not* implementing it. The traits with this promise include `Sized` and the
-three `Fn` traits. In the standard library's source (rust-src for Rust 1.100.0,
+three `Fn` traits. In the standard library's source (rust-src for Rust 1.100.1,
 `library/core/src/ops/function.rs`), each `Fn` trait carries the attribute and a
 comment with the reason:
 

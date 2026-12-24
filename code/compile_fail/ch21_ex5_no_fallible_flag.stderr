@@ -1,0 +1,14 @@
+error[E0119]: conflicting implementations of trait `NativeFunc<(_,), _>`
+  --> compile_fail/ch21_ex5_no_fallible_flag.rs:20:1
+   |
+10 | / impl<Func, A, R> NativeFunc<(A,), R> for Func
+11 | | where
+12 | |     Func: Fn(A) -> R,
+13 | |     R: ToString,
+   | |________________- first implementation here
+...
+20 | / impl<Func, A, R> NativeFunc<(A,), R> for Func
+21 | | where
+22 | |     Func: Fn(A) -> Result<R, String>,
+23 | |     R: ToString,
+   | |________________^ conflicting implementation

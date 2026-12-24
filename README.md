@@ -20,15 +20,18 @@ miniature but faithful versions of both frameworks, turns the pattern into
 reusable tools (named overload sets, a framework generator, procedural macros,
 curried handlers with no limit on the number of arguments), and only then
 explains why it works: traits as a logic program, tags as proofs, and how Bevy
-turns function signatures into a schedule.
+turns function signatures into a schedule. The last part compares all of it with
+the crates that exist: for overloading, builders, specialization, tuples and
+heterogeneous lists, and five more libraries that accept any function.
 
 Every program in the book is a file in [`code/`](code/), compiled with a pinned
-**Rust 1.100.0** (edition 2024). Programs that the book says compile are run, and
+**Rust 1.100.1** (edition 2024). Programs that the book says compile are run, and
 their output is compared with the book; programs that the book says are rejected
 are compiled, and their diagnostics are compared, verbatim, with the book.
 Statements about real libraries were checked in the source of **axum 0.8.9**,
-**bevy_ecs 0.20.1**, **actix-web 4.20.0**, **warp 0.4.4**, **anyhow 1.0.105**
-and **clap_builder 4.6.10**.
+**bevy_ecs 0.20.1**, **actix-web 4.24.2**, **warp 0.4.4**, **anyhow 1.0.105**
+and **clap_builder 4.6.10**; the crates compared in Part VI are pinned to exact
+versions in [`code/ecosystem/Cargo.toml`](code/ecosystem/Cargo.toml).
 
 - **Read the whole book:** [`book/Overloading-Without-Overloads.pdf`](book/Overloading-Without-Overloads.pdf)
 - **Read chapter by chapter:** every chapter in Markdown, with the code inlined, in [`book/chapters/`](book/chapters/)
@@ -84,6 +87,14 @@ and **clap_builder 4.6.10**.
 | 17 | [Effects, Order and Independence](book/chapters/17-effects-order-independence.md) |
 | 18 | [Pitfalls, Diagnostics and Design Guidelines](book/chapters/18-pitfalls-and-design.md) |
 
+**Part VI — The Ecosystem**
+
+| | Chapter |
+|---|---|
+| 19 | [Overloading from a Crate](book/chapters/19-overloading-crates.md) |
+| 20 | [Tuples and Lists from Crates](book/chapters/20-tuples-and-lists-from-crates.md) |
+| 21 | [The Pattern in the Wild](book/chapters/21-the-pattern-in-the-wild.md) |
+
 **Appendices**
 
 | | Chapter |
@@ -110,7 +121,7 @@ no dependencies outside the standard library.
 
 ## Running the code
 
-The toolchain is pinned in `code/rust-toolchain.toml` (Rust 1.100.0 with
+The toolchain is pinned in `code/rust-toolchain.toml` (Rust 1.100.1 with
 `rustfmt` and `rust-src`); with [rustup](https://rustup.rs) installed, it is
 downloaded on first use. The workspace declares `rust-version = "1.100"`, so an
 older compiler is refused with a clear message instead of failing on newer
@@ -120,6 +131,14 @@ language features.
 cd code
 cargo run --example ch07_step3_tags     # runnable examples: examples/chNN_*.rs
 cargo test --workspace                 # the libraries' tests and doctests
+```
+
+The examples of Part VI (Chapters 19–21) use crates from crates.io, so they are in
+a separate workspace; the rest of the book builds without a network connection:
+
+```sh
+cd code/ecosystem
+cargo run --example ch21_two_axums
 ```
 
 To verify everything the book shows (every example and its output, every program
@@ -146,6 +165,7 @@ code/
   output/         snapshots of the examples' output, included in the book
   compile_fail/   programs that must be rejected, with their diagnostics (.stderr)
   crates/         mini-axum, mini-bevy, overload-lab, overload-macros
+  ecosystem/      a second workspace, with crates.io dependencies (Part VI)
   rust-toolchain.toml, Cargo.toml, rustfmt.toml
 tools/
   build_book.py   check / md / diagrams / pdf / readme / all

@@ -1,6 +1,6 @@
 // harness: run
 //! The largest curried handler that compiles with the default recursion limit
-//! (128) and rustc 1.100.0: 124 arguments.
+//! (128) and rustc 1.100.1: 124 arguments.
 //!
 //! Run with: `cargo run --example ch15_many_arguments`
 

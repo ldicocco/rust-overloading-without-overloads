@@ -280,7 +280,7 @@ order-sensitive in a way that its type does not show.
 ## Joined extraction: Actix Web
 
 Actix Web makes the opposite choice. The method of its extractor trait, in
-actix-web 4.20.0 (`src/extract.rs`), is
+actix-web 4.24.2 (`src/extract.rs`), is
 
 ```rust
 fn from_request(req: &HttpRequest, payload: &mut Payload) -> Self::Future;
@@ -511,7 +511,7 @@ body goes last"), and a diagnostic that does not state it directly.
 
 Actix Web gives every extractor `&mut Payload`, so any of them may take the
 body, in any position. The type system cannot tell which ones will. The rule is
-enforced by the payload itself: in actix-http 3.22.1, `Payload::take` is
+enforced by the payload itself: in actix-http 3.23.3, `Payload::take` is
 `mem::replace(self, Payload::None)`, so the first extractor that takes the
 payload leaves `None` behind. The program `code/examples/ch17_affine_body.rs`
 models it:
@@ -688,7 +688,7 @@ and `audit` only read. The figure shows the conflicts and the batches.
 > function becomes a description of its own resource usage, which a scheduler
 > can analyze without running it.
 
-Bevy 0.20.0 does the same with more machinery. Its `Access` type
+Bevy 0.20.1 does the same with more machinery. Its `Access` type
 (`src/query/access.rs`) keeps a set of `reads` (which, its comment notes, also
 includes the writes) and a set of `writes`, and `Access::is_compatible` decides
 compatibility in one line, quoted verbatim with its comment:

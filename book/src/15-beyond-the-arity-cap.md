@@ -313,7 +313,7 @@ limit with `#![recursion_limit = "32"]` at the top of the crate. The last two
 notes say that the full type was too long to print and was written to a file
 (the book shows a fixed file name; yours will have a hash in it).
 
-With rustc 1.100.0, the largest curried handler that compiles is four arguments
+With rustc 1.100.1, the largest curried handler that compiles is four arguments
 below the limit: twelve with a limit of 16, and 124 with the default of 128.
 The program `code/examples/ch15_many_arguments.rs` builds a handler of 124
 arguments with a small macro (closures nest when you write them one after the
@@ -593,6 +593,9 @@ second lists the impls that exist, for lengths one to six (the impl for the
 empty list, `HNil`, is not shown). The middle of the computation is unbounded;
 the edges, where lists meet tuples and function signatures, are not.
 
+The crate frunk offers these lists ready-made, and adds a way to find an element by
+its type. Chapter 20 builds a dependency injection container with it.
+
 ## A mini-warp
 
 Let us put the pieces together into a small filter library in the style of
@@ -722,7 +725,7 @@ most sixteen elements, and `map` accepts functions of at most sixteen arguments.
   `More<(A, M)>` keep the two impls apart.
 - The inferred tag spells out the search: one `More` per extracted argument, in
   order, ending in `Done`.
-- The limit moves from the library to the compiler: with rustc 1.100.0 a curried
+- The limit moves from the library to the compiler: with rustc 1.100.1 a curried
   handler may have up to four arguments fewer than the recursion limit (124 by
   default); `#![recursion_limit]` raises it. Diagnostics report failures at the
   top of the search.

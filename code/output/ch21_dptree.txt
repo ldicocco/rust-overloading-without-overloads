@@ -1,0 +1,14 @@
+Break("demo: 4 connections")
+dispatch: `ch21_dptree::Config` was requested, but not provided. Available types:
+    `ch21_dptree::Pool`
+
+type_check: Your handler accepts the following types:
+    `ch21_dptree::Config`
+    `ch21_dptree::Pool`
+But only the following values were given to it:
+    `ch21_dptree::Pool`
+The missing values are:
+    `ch21_dptree::Config` from examples/ch21_dptree.rs:32:10
+
+Make sure all the required values are provided to the handler. For more information, visit <https://docs.rs/dptree/latest/dptree>.
+

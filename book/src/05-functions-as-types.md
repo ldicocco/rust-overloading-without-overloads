@@ -246,7 +246,7 @@ really written with parentheses. `Fn(A, B) -> R` is a piece of syntax sugar that
 only these three traits are allowed to use. The real trait has one type
 parameter, and that parameter is a *tuple* of all the argument types. The
 declaration of `FnOnce` in the standard library's source (rust-src for Rust
-1.100.0, `library/core/src/ops/function.rs`) is:
+1.100.1, `library/core/src/ops/function.rs`) is:
 
 ```rust,ignore
 pub const trait FnOnce<Args: Tuple> {

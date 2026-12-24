@@ -580,6 +580,9 @@ extractor, which is local to the user's crate. Bevy does the same with
 `SystemParamFunction` and `SystemParam`. The tuple-keyed trait is closed, and
 the per-argument trait is open. Exercise 5 applies the same split to `area`.
 
+Chapter 19 compares this design with that of published crates, one of which swaps
+the two sides of the trait and gets a set that is partly open.
+
 ## Overload sets, C++ and Java
 
 It helps to put the constructions of this chapter next to the overloading of

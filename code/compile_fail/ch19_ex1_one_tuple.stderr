@@ -1,0 +1,31 @@
+error[E0277]: the trait bound `{float}: area` is not satisfied
+  --> compile_fail/ch19_ex1_one_tuple.rs:13:10
+   |
+13 |     area((3.0))
+   |     ---- ^^^^^ the trait `area` is not implemented for `{float}`
+   |     |
+   |     required by a bound introduced by this call
+   |
+help: the following other types implement trait `area`
+  --> compile_fail/ch19_ex1_one_tuple.rs:5:1
+   |
+ 5 | / function_group! {
+ 6 | |     fn area -> f64 {
+ 7 | |         (side: f64) { side * side }
+ 8 | |         (w: f64, h: f64) { w * h }
+ 9 | |     }
+10 | | }
+   | | ^
+   | | |
+   | |_`(f64, f64)`
+   |   `(f64,)`
+note: required by a bound in `area`
+  --> compile_fail/ch19_ex1_one_tuple.rs:6:8
+   |
+ 6 |     fn area -> f64 {
+   |        ^^^^ required by this bound in `area`
+   = note: this error originates in the macro `function_group` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: use a unary tuple instead
+   |
+13 |     area(((3.0),))
+   |          +     ++

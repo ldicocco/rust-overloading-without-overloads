@@ -7,7 +7,7 @@ error[E0284]: type annotations needed
      = note: cannot satisfy `<_ as FromStr>::Err == _`
      = note: the type must also implement `FromStr`
 note: required by a bound in `core::str::<impl str>::parse`
-    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/str/mod.rs:2776:21
+    --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/str/mod.rs:2776:21
      |
  131 | impl str {
 ...

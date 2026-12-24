@@ -16,7 +16,7 @@ help: the trait `FnMut(&str)` is not implemented for `describe`
  10 | | }
     | |_^
 note: required by a bound in `array::<impl [T; N]>::map`
-   --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/array/mod.rs:611:12
+   --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/array/mod.rs:611:12
     |
 537 | impl<T, const N: usize> [T; N] {
 ...

@@ -113,7 +113,7 @@ visits all three. The systems run in the order they were added, so `report` sees
 positions after `movement` and before `speed_up`.
 
 Everything in this program looks like Bevy, but it runs on `mini-bevy`. The
-miniature keeps the types and traits of `bevy_ecs` 0.20.0 that make the
+miniature keeps the types and traits of `bevy_ecs` 0.20.1 that make the
 overloading work and leaves out everything else:
 
 | | bevy_ecs 0.20.1 | mini-bevy |
@@ -124,7 +124,7 @@ overloading work and leaves out everything else:
 | execution | a multi-threaded executor | one system after the other; batches are only computed |
 | not in the miniature | change detection, commands, messages, observers, filters | |
 
-When the text says "Bevy", it means `bevy_ecs` 0.20.0, checked in its source;
+When the text says "Bevy", it means `bevy_ecs` 0.20.1, checked in its source;
 every difference that matters for a section is pointed out there.
 
 ## The world: resources, entities and components

@@ -1,0 +1,23 @@
+digraph G {
+  graph [bgcolor="white", fontname="Helvetica", fontsize=11, pad=0.2, nodesep=0.35, ranksep=0.45];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+         color="#475569", fillcolor="#f1f5f9", penwidth=1.2, margin="0.12,0.06"];
+  edge  [color="#475569", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+
+  g1 [label="[Config, Pool, Clock]\nhas a Clock at ?I", fillcolor="#dbeafe", color="#1d4ed8"];
+  g2 [label="[Pool, Clock]\nhas a Clock at ?J", fillcolor="#dbeafe", color="#1d4ed8"];
+  g3 [label="[Clock]\nhas a Clock at ?K", fillcolor="#dbeafe", color="#1d4ed8"];
+  h1 [label="Here: Config = Clock?", fillcolor="#fee2e2", color="#b91c1c"];
+  h2 [label="Here: Pool = Clock?", fillcolor="#fee2e2", color="#b91c1c"];
+  h3 [label="Here: Clock = Clock", fillcolor="#dcfce7", color="#15803d"];
+  t3 [label="There: the empty list\nhas a Clock?", fillcolor="#fee2e2", color="#b91c1c"];
+  r  [label="I = There<There<Here>>", fillcolor="#ffedd5", color="#c2410c"];
+
+  g1 -> h1;
+  g1 -> g2 [label="  ?I = There<?J>"];
+  g2 -> h2;
+  g2 -> g3 [label="  ?J = There<?K>"];
+  g3 -> h3 [label="  ?K = Here"];
+  g3 -> t3;
+  h3 -> r [style=dashed];
+}

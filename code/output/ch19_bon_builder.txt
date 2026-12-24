@@ -1,0 +1,4 @@
+example.org:8080 (no timeout)
+example.org:443 (no timeout)
+example.org:8080 (timeout 500 ms)
+example.org:8080 (no timeout)

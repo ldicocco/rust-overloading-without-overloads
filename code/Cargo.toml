@@ -6,7 +6,9 @@
 # - compile_fail/   programs that must be rejected, compiled on their own by
 #                   tools/run_examples.py (some link the libraries above)
 #
-# Everything uses the standard library only: no crates.io dependencies.
+# Everything here uses the standard library only: no crates.io dependencies. The
+# examples that compare published crates (Part VI) are in a workspace of their
+# own, ecosystem/.
 [package]
 name = "book-examples"
 version.workspace = true

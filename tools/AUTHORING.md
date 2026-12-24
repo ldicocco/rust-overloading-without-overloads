@@ -52,7 +52,7 @@ code.
 ## 2. Accuracy
 
 1. **Every Rust snippet that claims to be working code comes from a file that
-   compiles** with the pinned toolchain (Rust 1.100.0, edition 2024, see
+   compiles** with the pinned toolchain (Rust 1.100.1, edition 2024, see
    `code/rust-toolchain.toml`), included with `{{#include}}` (section 4). A
    fragment that is not compiled (pseudo-code, an expansion such as "the macro
    generates this", code from another crate, unstable syntax) uses the fence
@@ -71,19 +71,19 @@ code.
    source.** Most of them are unpacked in the local Cargo registry once a
    project has depended on them (`~/.cargo/registry/src/index.crates.io-*/`:
    axum-0.8.9, axum-core-0.5.6, bevy_ecs-0.20.1, bevy_app-0.20.1,
-   anyhow-1.0.105, clap_builder-4.6.10, variadics_please-2.0.0, serde-1.0.229,
+   anyhow-1.0.105, clap_builder-4.6.10, variadics_please-2.0.0, serde-1.0.230,
    tower-service-0.3.3, and older versions such as axum-0.7.9, axum-core-0.4.5
    and bevy_ecs-0.19.1). Crates that are not there can be downloaded from
    `https://static.crates.io/crates/<name>/<name>-<version>.crate` (a gzipped
-   tarball) into a scratch directory outside the repository; actix-web-4.20.0,
-   actix-http-3.22.1, warp-0.4.4 and sqlx-core-0.9.1 were checked this way.
+   tarball) into a scratch directory outside the repository; actix-web-4.24.2,
+   actix-http-3.23.3, warp-0.4.4 and sqlx-core-0.9.1 were checked this way.
    When a library releases a new version, diff the old and new sources and
    check every file the book cites before changing the version in the text.
    Name the version and the file when you describe a library's internals
    ("in bevy_ecs 0.20.1, `src/system/function_system.rs`"). Quote source code
    only verbatim, in a `rust,ignore` block, and keep quotes short.
 6. **Unstable features** are described as such, with the date of the nightly
-   you checked (`rustc +nightly --version`: 1.101.0-nightly, 2026-10-08), and
+   you checked (`rustc +nightly --version`: 1.103.0-nightly, 2026-12-22), and
    the reader is told to check the current status. Never claim a stabilization
    you have not verified.
 7. **Links.** Do not put URLs in chapters. Refer to documentation and papers by
@@ -107,6 +107,8 @@ code/compile_fail/chNN_*.rs         programs that must be rejected
 code/compile_fail/chNN_*.stderr     their diagnostics (generated, --bless)
 code/crates/*                       the libraries (mini-axum, mini-bevy,
                                     overload-lab, overload-macros)
+code/ecosystem/                     a second workspace, with crates.io
+                                    dependencies: the examples of Part VI
 ```
 
 `book/chapters/` (Markdown only), the book PDF, the `.txt` and `.stderr`
@@ -114,7 +116,8 @@ snapshots and the README's table of contents are generated: edit the sources and
 rebuild them. Per-chapter PDFs are previews: they are written to
 `book/.build/chapters/`, which is not part of the repository.
 
-- The workspace has **no crates.io dependencies**. Examples may use the
+- The workspace has **no crates.io dependencies**, except in Part VI, whose
+  examples are in `code/ecosystem/examples/` (see section 5). Examples may use the
   workspace libraries (`use mini_axum::...`, `use mini_bevy::...`,
   `use overload_lab::...`) or be self-contained. Self-contained is better when
   the point is a mechanism the reader should see whole.
@@ -297,6 +300,9 @@ file**:
   extern=mini_axum` (several: `extern=mini_bevy,overload_lab`). The harness
   builds the workspace libraries first. Spans inside the libraries appear in the
   diagnostics with paths relative to `code/`.
+- `workspace=ecosystem` links the crates of `code/ecosystem/` instead, by the names
+  in `extern=`, for example `workspace=ecosystem extern=frunk`. Paths into their
+  source are rewritten to `$CARGO_REGISTRY/<crate>-<version>/...`.
 - `edition=2021` compiles the file with an older edition, only where the book
   shows how an edition changed the rules.
 - Keep them tiny (5–30 lines) so the diagnostic is short and to the point.
@@ -305,6 +311,16 @@ file**:
   `/rustc/<hash>/...` form, and the file name in "the full name for the type
   has been written to ..." is normalized; such notes are noisy: include the
   snapshot with a line range that stops before them when they add nothing.
+
+### The ecosystem workspace
+
+- `code/ecosystem/Cargo.toml` asks for exact versions (`=x.y.z`) and its
+  `Cargo.lock` is committed: diagnostics quote the source of these crates.
+- To upgrade a crate, change its version, run `cargo update -p <crate>`, run the
+  harness with `--only ch19`, `ch20`, `ch21`, and read the differences before
+  blessing them. Then check the statements about its source in the text.
+- Outputs go to `code/output/` and compile-fail programs to `code/compile_fail/`,
+  like all others.
 
 ### Running the harness while other people work
 

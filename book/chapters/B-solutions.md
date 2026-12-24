@@ -401,13 +401,13 @@ error[E0283]: type annotations needed
                `Saturating<u16>` implements `Sum`
              and 88 others
 note: required by a bound in `std::iter::Iterator::sum`
-    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/iter/traits/iterator.rs:3692:12
+    --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/iter/traits/iterator.rs:3678:12
      |
   42 | pub const trait Iterator {
 ...
-3689 |     fn sum<S>(self) -> S
+3675 |     fn sum<S>(self) -> S
 ...
-3692 |         S: [const] Sum<Self::Item>,
+3678 |         S: [const] Sum<Self::Item>,
      |            ^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::sum`
 help: consider giving `total` an explicit type
      |
@@ -2125,7 +2125,7 @@ error[E0618]: expected function, found `&mut Func`
 
 With a single bound there are not "multiple impls of `FnMut`" to choose from,
 and the direct call is rejected all the same; in `ch11_bound_on_func`, with two
-bounds written on `Func`, it is accepted. So with rustc 1.100.0 what decides is
+bounds written on `Func`, it is accepted. So with rustc 1.100.1 what decides is
 where the bound is written, not how many there are: the compiler does not use a
 `where` clause about `&'a mut Func` to treat a value of type `&mut Func` as
 callable. Bevy's comment says "potentially", and the experiments refine its
@@ -3528,3 +3528,628 @@ Against the change:
 A useful way to decide: the pattern is worth it when *other people* will write
 extractors, and when the entry point is used often enough that the shorter
 callbacks matter more than the longer error messages.
+
+## Chapter 19 · Overloading from a Crate
+
+The programs of the last three chapters are in `code/ecosystem/`; run them from
+that directory.
+
+### Exercise 1
+
+`code/compile_fail/ch19_ex1_one_tuple.rs`:
+
+```rust
+//! `(3.0)` is a number in parentheses; the clause is for the tuple `(3.0,)`.
+use function_group::function_group;
+
+function_group! {
+    fn area -> f64 {
+        (side: f64) { side * side }
+        (w: f64, h: f64) { w * h }
+    }
+}
+
+pub fn caller() -> f64 {
+    area((3.0))
+}
+```
+
+```text
+error[E0277]: the trait bound `{float}: area` is not satisfied
+  --> compile_fail/ch19_ex1_one_tuple.rs:13:10
+   |
+13 |     area((3.0))
+   |     ---- ^^^^^ the trait `area` is not implemented for `{float}`
+   |     |
+   |     required by a bound introduced by this call
+   |
+help: the following other types implement trait `area`
+  --> compile_fail/ch19_ex1_one_tuple.rs:5:1
+   |
+ 5 | / function_group! {
+ 6 | |     fn area -> f64 {
+ 7 | |         (side: f64) { side * side }
+ 8 | |         (w: f64, h: f64) { w * h }
+ 9 | |     }
+10 | | }
+   | | ^
+   | | |
+   | |_`(f64, f64)`
+   |   `(f64,)`
+note: required by a bound in `area`
+  --> compile_fail/ch19_ex1_one_tuple.rs:6:8
+   |
+ 6 |     fn area -> f64 {
+   |        ^^^^ required by this bound in `area`
+   = note: this error originates in the macro `function_group` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: use a unary tuple instead
+   |
+13 |     area(((3.0),))
+   |          +     ++
+```
+
+E0277, about `{float}`: the parentheses around `3.0` do nothing, so the argument
+is a number and not a tuple. There is only one error this time, because the number
+of arguments is right. And the last `help`, which was misleading for two
+arguments, is now exactly what you need: a one-element tuple. The compiler gives
+the same advice in both cases. It cannot know which of the two you meant.
+
+### Exercise 2
+
+`code/ecosystem/examples/ch19_ex2_generic_sum.rs`:
+
+```rust
+struct Perimeter;
+
+// The tag is local, so any argument type is allowed, even a bare tuple.
+impl Invoke<Perimeter> for (f64, f64) {
+    type Output = f64;
+    fn invoke(self) -> f64 {
+        2.0 * (self.0 + self.1)
+    }
+}
+
+fn total_area<A: Invoke<Area, Output = f64>>(
+    shapes: impl IntoIterator<Item = A>,
+) -> f64 {
+    shapes.into_iter().map(area).sum()
+}
+```
+
+```text
+14
+11
+25
+```
+
+The impl for a bare tuple is allowed, because `Perimeter`, a parameter of the
+trait, is a local type. The orphan rules ask for one local type in the header, with
+no uncovered type parameter before it, and `(f64, f64)` contains none. Whoever owns the *set* may add any clause; whoever owns
+an *argument type* may add clauses for that type alone. The bound
+`Invoke<Area, Output = f64>` admits every argument of `area` whose clause returns
+an `f64`, and a list of tuples and a list of numbers both qualify.
+
+### Exercise 3
+
+`code/ecosystem/examples/ch19_ex3_bon_methods.rs`:
+
+```rust
+#[derive(Debug)]
+struct Rect {
+    w: f64,
+    h: f64,
+}
+
+#[bon]
+impl Rect {
+    #[builder]
+    fn new(w: f64, h: Option<f64>) -> Self {
+        Rect {
+            w,
+            h: h.unwrap_or(w),
+        } // a square unless told otherwise
+    }
+
+    #[builder]
+    fn scale(
+        &mut self,
+        #[builder(default = 1.0)] x: f64,
+        #[builder(default = 1.0)] y: f64,
+    ) {
+        self.w *= x;
+        self.h *= y;
+    }
+}
+```
+
+```text
+Rect { w: 2.0, h: 2.0 }
+Rect { w: 2.0, h: 6.0 }
+```
+
+A function named `new` gets the builder `Rect::builder()` with a final `build()`;
+any other method keeps its name and ends with `call()`. The two kinds of default
+differ in what they can see. `#[builder(default = 1.0)]` fills the parameter
+before the body runs. An `Option` reaches the body as it is, so there the default
+may depend on another argument.
+
+### Exercise 4
+
+`code/ecosystem/examples/ch19_ex4_spez_error.rs`:
+
+```rust
+macro_rules! describe {
+    ($value:expr) => {
+        spez! {
+            for v = &$value;
+            match<T: Error> &T -> String { format!("Error: {v}") }
+            match<T: Display> &T -> String { format!("Display: {v}") }
+            match<T: Debug> &T -> String { format!("Debug: {v:?}") }
+            match<T> T -> String { format!("a {}", std::any::type_name::<T>()) }
+        }
+    };
+}
+```
+
+```text
+Error: invalid digit found in string
+Display: 7
+Debug: Some(7)
+```
+
+`Error` has the supertraits `Debug` and `Display`, so every error also matches the
+second tier. If that came first, the tier for errors would never be reached. The
+rule is the one of Chapter 4, and of `match`: the more special case goes first.
+
+### Exercise 5
+
+Three arguments against:
+
+- **The documentation shows the machinery.** `describe` appears as
+  `pub fn describe<T: FnDescribe>(args: T) -> T::FnDescribeReturn`, with a public
+  trait next to it whose method is called `fn_describe`. A reader finds the
+  accepted arguments only in the trait's list of implementors, and nobody can
+  document one clause.
+- **It is a promise you did not intend.** The trait is public, so users can
+  implement it for their own types and call its method. Removing a clause, or
+  changing macro crates later, breaks them.
+- **Ownership is lost.** Callers give the arguments away, and the clauses receive
+  references. A clause that needs the value must clone it, and the caller pays for
+  a copy that an ordinary function would not make.
+
+One could add that a wrong call is reported as an unsatisfied `FnDescribe` bound,
+and that the crate is new and has one author.
+
+For the alternative, ask what the three cases have in common. If they are one
+operation on several types, write the trait yourself, `pub trait Describe`, with a
+documented method and a `#[diagnostic::on_unimplemented]` message. If the pair is a
+different operation, joining two things, give it a different name.
+
+## Chapter 20 · Tuples and Lists from Crates
+
+### Exercise 1
+
+`code/ecosystem/examples/ch20_ex1_indices.rs`:
+
+```rust
+fn indices_of<Ts, Is, L: Sculptor<Ts, Is>>(_: &L) -> String {
+    short_type_name::<Is>()
+}
+
+fn main() {
+    let list = hlist![1_u8, "two", 3.0_f64, '4'];
+    println!("{}", indices_of::<HList![u8, &str], _, _>(&list));
+    println!("{}", indices_of::<HList![char, u8], _, _>(&list));
+}
+```
+
+```text
+HCons<Here, HCons<Here, HNil>>
+HCons<There<There<There<Here>>>, HCons<Here, HNil>>
+```
+
+In the first line both indices are `Here`. The `u8` is the head, and once it is
+taken out the `&str` is the head of what is left. In the second line the `char` is
+the fourth element, three times `There` and then `Here`, and the `u8` is still the
+head of the rest.
+
+### Exercise 2
+
+`code/ecosystem/examples/ch20_ex2_total_size.rs`:
+
+```rust
+trait Encoded {
+    const BYTES: usize;
+    fn encode(&self, out: &mut Vec<u8>);
+}
+
+impl Encoded for u8 {
+    const BYTES: usize = 1;
+    fn encode(&self, out: &mut Vec<u8>) {
+        out.push(*self);
+    }
+}
+impl Encoded for u32 {
+    const BYTES: usize = 4;
+    fn encode(&self, out: &mut Vec<u8>) {
+        out.extend(self.to_be_bytes());
+    }
+}
+
+#[impl_for_tuples(1, 12)]
+impl Encoded for Tuple {
+    for_tuples!( const BYTES: usize = #( Tuple::BYTES )+*; );
+    fn encode(&self, out: &mut Vec<u8>) {
+        for_tuples!( #( Tuple.encode(out); )* );
+    }
+}
+```
+
+```text
+7 bytes: [1, 0, 0, 1, 2, 2, 3]
+```
+
+Nested tuples work without any extra code. The impl asks each element to be
+`Encoded`, and a tuple of `Encoded` elements is. The inner tuple adds two bytes to
+the outer constant. This is also the way around the cap: a tuple of twelve tuples
+of twelve has 144 values.
+
+### Exercise 3
+
+`code/ecosystem/examples/ch20_ex3_last_is_different.rs`:
+
+```rust
+trait FromParts {
+    fn from_parts(message: &Message) -> Self;
+}
+trait FromWhole {
+    fn from_whole(message: Message) -> Self;
+}
+trait Handler<Args> {
+    fn handle(&self, message: Message) -> String;
+}
+
+#[typle(Tuple for 1..=8)]
+impl<F, Args> Handler<Args> for F
+where
+    Args: Tuple,
+    Args<{ ..Args::LAST }>: FromParts, // all but the last
+    Args<{ Args::LAST }>: FromWhole,   // the last
+    F: Fn(typle!(i in .. => Args<{i}>)) -> String,
+{
+    #[allow(clippy::redundant_locals)]
+    fn handle(&self, message: Message) -> String {
+        self(
+            typle!(i in ..Args::LAST => Args::<{i}>::from_parts(&message)),
+            Args::<{ Args::LAST }>::from_whole(message),
+        )
+    }
+}
+```
+
+```text
+hello
+ada: hello
+```
+
+The two bounds on `Args<..>` are the two extractor traits of Chapter 8. In axum the
+macro needs a separate name for the last type, passed as `[$($ty:ident),*], $last:ident`;
+here the range `..Args::LAST` says the same with an index. Notice what is missing:
+this handler trait has no marker `M`, so a type cannot be used in both positions
+unless it implements both traits. axum closes that gap with the marker and a
+blanket impl.
+
+### Exercise 4
+
+`code/ecosystem/examples/ch20_ex4_newtypes.rs`:
+
+```rust
+struct Port(u32);
+struct TimeoutMs(u32);
+
+fn main() {
+    let settings = hlist![Port(8080), "example.org", TimeoutMs(500)];
+    let (TimeoutMs(timeout), rest) = settings.pluck();
+    let (Port(port), _) = rest.pluck();
+    println!("port {port}, timeout {timeout} ms");
+}
+```
+
+```text
+port 8080, timeout 500 ms
+```
+
+No annotation is necessary, because the patterns `TimeoutMs(..)` and `Port(..)`
+already say which type is wanted. The newtypes also document the list, and nobody
+can exchange the two numbers any more.
+
+### Exercise 5
+
+For `fn(&Config) -> String`, `Args` is `(&'a Config,)` for some lifetime `'a`, and
+`Args::Repr` is `HList![&'a Config]`. The list contains a `Config` and no
+`&Config`. These are different types, and `Plucker` compares types for equality,
+so the search ends at `HNil`.
+
+What has to change is the list that is searched: a list of references to the
+services. frunk's `to_ref` makes one, from `&'a HList![Config, Pool]` to
+`HList![&'a Config, &'a Pool]` (`code/ecosystem/examples/ch20_ex5_borrowed.rs`,
+with `CallWith` written by hand for two arities):
+
+```rust
+trait CallWith<Args> {
+    type Out;
+    fn call_with(&self, args: Args) -> Self::Out;
+}
+impl<F: Fn(A) -> Out, A, Out> CallWith<(A,)> for F {
+    type Out = Out;
+    fn call_with(&self, (a,): (A,)) -> Out {
+        self(a)
+    }
+}
+impl<F: Fn(A, B) -> Out, A, B, Out> CallWith<(A, B)> for F {
+    type Out = Out;
+    fn call_with(&self, (a, b): (A, B)) -> Out {
+        self(a, b)
+    }
+}
+
+fn inject<'a, F, Args, Deps, Indices>(f: F, deps: &'a Deps) -> F::Out
+where
+    F: CallWith<Args>,
+    Args: Generic,
+    Deps: ToRef<'a>, // HList![Config, Pool] -> HList![&Config, &Pool]
+    Deps::Output: HList + Sculptor<Args::Repr, Indices>,
+{
+    let (args, _unused) = deps.to_ref().sculpt();
+    f.call_with(Args::from(args))
+}
+
+fn banner(config: &Config) -> String {
+    format!("== {} ==", config.name)
+}
+fn report(pool: &Pool, config: &Config) -> String {
+    format!("{}: {} connections", config.name, pool.size)
+}
+```
+
+```text
+== demo ==
+demo: 4 connections
+```
+
+The services are neither cloned nor moved, and they no longer need to be `Clone`.
+The unused rest is a list of references, so nothing is thrown away. Now a handler
+cannot take a `Config` by value, for the same reason as before. A container that
+offers both needs an extractor trait between the list and the arguments, and that
+is the road to Chapter 14.
+
+## Chapter 21 · The Pattern in the Wild
+
+### Exercise 1
+
+`code/ecosystem/examples/ch21_ex1_rhai_tag.rs`:
+
+```rust
+fn now() -> i64 {
+    0
+}
+fn shout(text: &mut String) {
+    text.push('!');
+}
+fn load(
+    _: NativeCallContext,
+    name: String,
+    line: i64,
+) -> Result<String, Box<EvalAltResult>> {
+    Ok(format!("{name}:{line}"))
+}
+```
+
+```text
+now:   A = (), N = 0, X = false, R = i64, F = false
+shout: A = (Mut<String>,), N = 1, X = false, R = (), F = false
+load:  A = (String, i64), N = 2, X = true, R = String, F = true
+```
+
+`now` has the empty tuple and arity 0. `shout` has the marker `Mut<String>` in
+place of `&mut String`. For `load`, the context appears only as `X = true`. It is
+not an argument that a script passes, so it does not count in `N` either. `R` is
+the `String` inside the `Result`, and `F = true` records that there was one.
+
+### Exercise 2
+
+`code/ecosystem/examples/ch21_ex2_runtime_overloads.rs`, which uses the standard
+library only:
+
+```rust
+use std::any::{Any, TypeId};
+use std::collections::HashMap;
+
+type Value = Box<dyn Any>;
+type Erased = Box<dyn Fn(Vec<Value>) -> Value>;
+
+/// `Args` is the tag; `signature` is what is left of it after registration.
+trait NativeFn<Args> {
+    fn signature() -> Vec<TypeId>;
+    fn erase(self) -> Erased;
+}
+
+macro_rules! impl_native_fn {
+    ($($A:ident),*) => {
+        #[allow(non_snake_case)]
+        impl<Func, Out: Any, $($A: Any),*> NativeFn<($($A,)*)> for Func
+        where
+            Func: Fn($($A),*) -> Out + 'static,
+        {
+            fn signature() -> Vec<TypeId> {
+                vec![$(TypeId::of::<$A>()),*]
+            }
+            fn erase(self) -> Erased {
+                Box::new(move |args| {
+                    let mut args = args.into_iter();
+                    $(
+                        let $A = args.next().and_then(|arg| arg.downcast::<$A>().ok());
+                        let $A = *$A.expect("the engine compared the signature");
+                    )*
+                    Box::new(self($($A),*))
+                })
+            }
+        }
+    };
+}
+impl_native_fn!(A);
+impl_native_fn!(A, B);
+
+#[derive(Default)]
+struct Engine {
+    functions: HashMap<(&'static str, Vec<TypeId>), Erased>,
+}
+
+impl Engine {
+    fn register<Args, F: NativeFn<Args>>(&mut self, name: &'static str, f: F) {
+        self.functions.insert((name, F::signature()), f.erase());
+    }
+    fn call(&self, name: &'static str, args: Vec<Value>) -> Option<Value> {
+        // `(**arg)`: the type of the value, not of the box around it.
+        let signature = args.iter().map(|arg| (**arg).type_id()).collect();
+        self.functions.get(&(name, signature)).map(|f| f(args))
+    }
+}
+```
+
+```text
+Some(9.0)
+Some(10.0)
+Some(20.0)
+None
+```
+
+The four calls are `area(3.0)`, `area(2.0, 5.0)`, `area("a circle")` with a
+`String`, and `area(3)` with an `i32`, for which there is no function. The tag
+`Args` does its work twice. It keeps the two impls apart, and its `TypeId`s become
+the key of the table. After `register` it is gone, and what remains is a value
+that can be compared with the arguments of a call.
+
+Mind the `(**arg).type_id()`. A `Box<dyn Any>` is itself a type that implements
+`Any`, so `arg.type_id()` compiles as well and answers with the type of the box,
+the same for every argument.
+
+### Exercise 3
+
+`code/ecosystem/examples/ch21_ex3_api_key.rs`:
+
+```rust
+use axum::extract::FromRequestParts;
+use axum::http::{StatusCode, request::Parts};
+
+struct ApiKey(String);
+
+impl<S: Send + Sync> FromRequestParts<S> for ApiKey {
+    type Rejection = (StatusCode, &'static str);
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        _: &S,
+    ) -> Result<Self, Self::Rejection> {
+        let key = parts.headers.get("x-api-key");
+        match key.and_then(|value| value.to_str().ok()) {
+            Some(key) => Ok(ApiKey(key.to_string())),
+            None => Err((StatusCode::UNAUTHORIZED, "missing key")),
+        }
+    }
+}
+
+async fn admin(ApiKey(key): ApiKey) -> String {
+    format!("welcome, {key}")
+}
+```
+
+```text
+200 welcome, s3cret
+401 missing key
+```
+
+The trait is `FromRequestParts<S>`: the header is in the request's parts, and the
+body is not touched. So the argument may stand at any position, also last. The impl
+is generic over the state `S`, so `ApiKey` works in every router, and the bound
+`Send + Sync` is there because the returned future may hold `&S` across an
+`.await`. The `Rejection` can be anything that implements `IntoResponse`, and a pair
+of status and text does.
+
+### Exercise 4
+
+The bounds of the two impls, for one parameter, are
+
+```rust
+F: FnOnce(&S, T0) -> MaybeBoxFuture<'_, R>   // the method:   AsyncMethodAdapter<(T0,), R>
+F: FnOnce(T0) -> R                           // the function: SyncAdapter<(T0,), R>
+```
+
+With the tag `(T0,)` for both, these would be two impls of
+`CallToolHandler<S, (T0,)>` for a type parameter `F`, and that is E0119. Coherence
+compares the headers and does not know that no type implements both kinds of
+`FnOnce` (Chapter 6).
+
+Could one function satisfy two of the bounds? The two above, no: their numbers of
+parameters differ. But compare the two adapters for free functions. An `async fn`
+of one parameter satisfies `FnOnce(T0) -> Fut`, and also the synchronous
+`FnOnce(T0) -> R`, with `R` the future itself. What rules the second out is the
+other bound, `R: IntoCallToolResult`, which a future does not fulfill. That is the
+design of rhai's flag `F` again: different tags keep the impls apart, and a bound
+on the result makes the choice unique.
+
+### Exercise 5
+
+`code/compile_fail/ch21_ex5_no_fallible_flag.rs`:
+
+```rust
+pub trait NativeFunc<A, R> {
+    fn call(&self, a: A) -> Result<String, String>;
+}
+
+impl<Func, A, R> NativeFunc<(A,), R> for Func
+where
+    Func: Fn(A) -> R,
+    R: ToString,
+{
+    fn call(&self, (a,): (A,)) -> Result<String, String> {
+        Ok(self(a).to_string())
+    }
+}
+
+impl<Func, A, R> NativeFunc<(A,), R> for Func
+where
+    Func: Fn(A) -> Result<R, String>,
+    R: ToString,
+{
+    fn call(&self, (a,): (A,)) -> Result<String, String> {
+        self(a).map(|r| r.to_string())
+    }
+}
+```
+
+```text
+error[E0119]: conflicting implementations of trait `NativeFunc<(_,), _>`
+  --> compile_fail/ch21_ex5_no_fallible_flag.rs:20:1
+   |
+10 | / impl<Func, A, R> NativeFunc<(A,), R> for Func
+11 | | where
+12 | |     Func: Fn(A) -> R,
+13 | |     R: ToString,
+   | |________________- first implementation here
+...
+20 | / impl<Func, A, R> NativeFunc<(A,), R> for Func
+21 | | where
+22 | |     Func: Fn(A) -> Result<R, String>,
+23 | |     R: ToString,
+   | |________________^ conflicting implementation
+```
+
+E0119: the two headers are the same. You could object that no function matches both
+impls, because with one `R` it would have to return `R` and `Result<R, String>`.
+The compiler does not draw that conclusion. `Func` is any type, so what it returns
+is unknown, and coherence decides on the headers (Chapter 6). The bound
+`R: ToString` cannot help either: both impls have it, for the same `R`. With a `const FALLIBLE: bool` in the trait,
+the first impl is for `NativeFunc<(A,), R, false>`, the second for
+`NativeFunc<(A,), R, true>`, and the bound that did not help coherence now does its
+real job: it leaves one candidate for inference.

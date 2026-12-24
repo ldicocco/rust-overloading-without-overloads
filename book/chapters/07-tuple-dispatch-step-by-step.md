@@ -415,7 +415,7 @@ matched by the one-argument impl with tag `((User, Text),)`. Two different
 functions, two different tags, no ambiguity.
 
 This is the second job of the tag: it keeps the impls for different arities
-apart, *syntactically*. Actix Web uses exactly these tags (in actix-web 4.20.0,
+apart, *syntactically*. Actix Web uses exactly these tags (in actix-web 4.24.2,
 `src/handler.rs`, the macro `factory_tuple!` implements `Handler<(A,)>`,
 `Handler<(A, B)>` and so on). Axum's arity-zero impl uses the tag `((),)`, a
 one-element tuple, so that it can never collide with its other tags, which all
@@ -1328,8 +1328,8 @@ it:
 |---|---|---|---|
 | this chapter | `Handler<T>` | `(A, B)` | 7 |
 | axum 0.8.9 | `Handler<T, S>` | `(M, A, B)`, where `M` says how `B` is extracted | 8 |
-| Actix Web 4.17.0 | `Handler<Args>` | `(A, B)` | 9 |
-| Bevy 0.20.0 | `SystemParamFunction<Marker>` | `fn(A, B) -> Out` | 11 |
+| Actix Web 4.24.2 | `Handler<Args>` | `(A, B)` | 9 |
+| Bevy 0.20.1 | `SystemParamFunction<Marker>` | `fn(A, B) -> Out` | 11 |
 | the curried variant | `Curried<M>` | a nested chain, one link per argument | 15 |
 
 Axum adds a *marker* `M` to its tags because its last argument can be extracted

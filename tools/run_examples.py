@@ -3,7 +3,8 @@
 
 Two kinds of artifacts are checked:
 
-Rust examples (code/examples/*.rs and code/crates/*/examples/*.rs)
+Rust examples (code/examples/*.rs, code/crates/*/examples/*.rs and, for the
+chapters about crates.io libraries, code/ecosystem/examples/*.rs)
     carry a directive on one of their first lines:
         // harness: run [timeout=SECONDS] [args="..."]   must exit with code 0
         // harness: build-only                            only compiled
@@ -23,11 +24,14 @@ Rust programs that must NOT compile (code/compile_fail/*.rs)
     library, with the edition of the workspace (2024) unless `edition=` says
     otherwise; `extern=` lists the workspace libraries (crate names, comma
     separated) the program may use, which are built first and passed to rustc
-    with --extern. The diagnostics are compared with
+    with --extern. `workspace=ecosystem` takes them from the workspace
+    code/ecosystem (its library and its dependencies) instead of the main one.
+    The diagnostics are compared with
     code/compile_fail/<name>.stderr (included by the book). `--bless` rewrites
     those files. `--codes-only` checks only the codes and texts. Diagnostics are
     made machine-independent: paths into the local copy of the standard
     library's source are written as rustc's /rustc/<commit-hash>/library/... ,
+    paths into Cargo's registry as $CARGO_REGISTRY/<crate>-<version>/... ,
     paths into this repository are relative to code/, and the name of the file
     that rustc writes very long type names to is replaced by a fixed one.
 
@@ -64,6 +68,10 @@ ROOT = Path(__file__).resolve().parent.parent
 RUST = ROOT / "code"
 OUTPUT = RUST / "output"
 COMPILE_FAIL = RUST / "compile_fail"
+# The programs that use crates from crates.io: a workspace of its own, so that
+# the main one has no dependencies.
+ECOSYSTEM = RUST / "ecosystem"
+WORKSPACES = {"main": RUST, "ecosystem": ECOSYSTEM}
 HARNESS_RE = re.compile(r"^\s*//\s*harness:\s*(\S+)(.*)$")
 ERROR_CODE_RE = re.compile(r"E\d{4}")
 
@@ -84,6 +92,7 @@ class Program:
     opts: dict = field(default_factory=dict)
     path: Path = Path()
     root_package: bool = False
+    workspace: Path = RUST
 
 
 @dataclass
@@ -120,13 +129,13 @@ def package_name(crate_dir: Path) -> str:
 
 def discover_rust() -> list[Program]:
     progs: list[Program] = []
-    dirs = [(RUST / "examples", package_name(RUST), True)]
+    dirs = [(ws / "examples", package_name(ws), True, ws) for ws in WORKSPACES.values()]
     crates = RUST / "crates"
     if crates.is_dir():
         for crate in sorted(crates.iterdir()):
             if (crate / "Cargo.toml").exists() and (crate / "examples").is_dir():
-                dirs.append((crate / "examples", package_name(crate), False))
-    for ex_dir, pkg, is_root in dirs:
+                dirs.append((crate / "examples", package_name(crate), False, RUST))
+    for ex_dir, pkg, is_root, workspace in dirs:
         if not ex_dir.is_dir():
             continue
         for p in sorted(ex_dir.iterdir()):
@@ -138,7 +147,7 @@ def discover_rust() -> list[Program]:
             if d is None:
                 print(f"warning: {src.relative_to(ROOT)} has no harness directive; skipped")
                 continue
-            progs.append(Program(name, pkg, d[0], d[2], src, is_root))
+            progs.append(Program(name, pkg, d[0], d[2], src, is_root, workspace))
     return progs
 
 
@@ -153,14 +162,14 @@ def run_rust(prog: Program, bless: bool) -> Result:
     pkg_args = [] if prog.root_package else ["-p", prog.package]
     if prog.mode == "build-only":
         cmd = ["cargo", "build", "-q", *pkg_args, "--example", prog.name]
-        res = subprocess.run(cmd, cwd=RUST, capture_output=True, text=True, env=cargo_env())
+        res = subprocess.run(cmd, cwd=prog.workspace, capture_output=True, text=True, env=cargo_env())
         ok = res.returncode == 0
         return Result("rust", prog.name, ok, "" if ok else res.stderr[-3000:], time.time() - t0)
     if prog.mode != "run":
         return Result("rust", prog.name, False, f"unknown harness mode '{prog.mode}'")
     build = subprocess.run(
         ["cargo", "build", "-q", *pkg_args, "--example", prog.name],
-        cwd=RUST, capture_output=True, text=True, env=cargo_env(),
+        cwd=prog.workspace, capture_output=True, text=True, env=cargo_env(),
     )
     if build.returncode != 0:
         return Result("rust", prog.name, False, build.stderr[-3000:], time.time() - t0)
@@ -171,7 +180,7 @@ def run_rust(prog: Program, bless: bool) -> Result:
     args = shlex.split(prog.opts.get("args", ""))
     cmd = ["cargo", "run", "-q", *pkg_args, "--example", prog.name, "--", *args]
     try:
-        res = subprocess.run(cmd, cwd=RUST, capture_output=True, text=True,
+        res = subprocess.run(cmd, cwd=prog.workspace, capture_output=True, text=True,
                              env=cargo_env(), timeout=timeout)
     except subprocess.TimeoutExpired:
         return Result("rust", prog.name, False, f"timed out after {timeout:.0f}s", time.time() - t0)
@@ -222,20 +231,22 @@ def std_source_paths() -> tuple[str, str]:
 
 
 @functools.cache
-def workspace_libraries() -> dict[str, tuple[str, str]]:
-    """Build the libraries of the workspace once.
+def workspace_libraries(workspace: Path) -> tuple[dict[str, str], list[str]]:
+    """Build the libraries of a workspace once.
 
-    Returns, for every library crate name (`mini_axum`), the path of its
-    artifact (the .rlib, or the dynamic library of a procedural macro) and the
-    directory of its dependencies.
+    Returns the path of the artifact (the .rlib, or the dynamic library of a
+    procedural macro) of every library crate name (`mini_axum`), and the
+    directories that hold them all: Cargo gives each crate its own, and rustc
+    needs those of the indirect dependencies too.
     """
     res = subprocess.run(
         ["cargo", "build", "--workspace", "--lib", "--message-format=json-render-diagnostics"],
-        cwd=RUST, capture_output=True, text=True, env=cargo_env(),
+        cwd=workspace, capture_output=True, text=True, env=cargo_env(),
     )
     if res.returncode != 0:
         raise SystemExit("building the workspace libraries failed:\n" + res.stderr[-3000:])
-    libs: dict[str, tuple[str, str]] = {}
+    libs: dict[str, str] = {}
+    dirs: dict[str, None] = {}  # an ordered set
     for line in res.stdout.splitlines():
         try:
             msg = json.loads(line)
@@ -251,10 +262,12 @@ def workspace_libraries() -> dict[str, tuple[str, str]]:
         if not files:
             continue
         name = target["name"].replace("-", "_")
-        libs[name] = (files[0], str(Path(files[0]).parent))
-    return libs
+        libs[name] = files[0]
+        dirs[str(Path(files[0]).parent)] = None
+    return libs, list(dirs)
 
 
+REGISTRY_RE = re.compile(r"/[^\s:]*/registry/src/index\.crates\.io-[0-9a-f]+/")
 LONG_TYPE_RE = re.compile(r"'[^']*?([A-Za-z0-9_]+)\.long-type-\d+\.txt'")
 
 
@@ -263,6 +276,8 @@ def normalize_stderr(text: str) -> str:
     text = text.replace(local, portable)
     # Paths into this repository (spans in the workspace libraries).
     text = text.replace(str(RUST) + os.sep, "")
+    # Paths into the sources that Cargo downloaded from crates.io.
+    text = REGISTRY_RE.sub("$CARGO_REGISTRY/", text)
     # rustc writes very long type names to a file whose name depends on the
     # output directory and on a hash; keep only the crate name.
     text = LONG_TYPE_RE.sub(lambda m: f"'{m.group(1)}.long-type.txt'", text)
@@ -285,14 +300,18 @@ def run_compile_fail(path: Path, bless: bool, codes_only: bool, show: bool = Fal
     texts = [w for w in d[1] if not ERROR_CODE_RE.fullmatch(w)]
     edition = d[2].get("edition", default_edition())
     externs: list[str] = []
+    workspace = d[2].get("workspace", "main")
+    if workspace not in WORKSPACES:
+        return Result("compile-fail", path.stem, False, f"unknown workspace '{workspace}'")
     for name in filter(None, d[2].get("extern", "").split(",")):
-        libs = workspace_libraries()
+        libs, dirs = workspace_libraries(WORKSPACES[workspace])
         if name not in libs:
             return Result("compile-fail", path.stem, False,
                           f"extern={name}: no such library in the workspace "
-                          f"(known: {', '.join(sorted(libs))})")
-        artifact, deps = libs[name]
-        externs += ["--extern", f"{name}={artifact}", "-L", f"dependency={deps}"]
+                          f"({len(libs)} libraries known)")
+        externs += ["--extern", f"{name}={libs[name]}"]
+    if externs:
+        externs += [arg for d in dirs for arg in ("-L", f"dependency={d}")]
     with tempfile.TemporaryDirectory() as tmp:
         cmd = ["rustc", "--edition", edition, "--crate-type", "lib", "--emit=metadata",
                "--color", "never", "-A", "warnings", "--crate-name", path.stem,
@@ -329,13 +348,14 @@ def run_compile_fail(path: Path, bless: bool, codes_only: bool, show: bool = Fal
 
 def run_tests() -> list[Result]:
     results = []
-    pkgs = [package_name(RUST)]
+    pkgs = [(package_name(ws), ws) for ws in WORKSPACES.values()]
     crates = RUST / "crates"
     if crates.is_dir():
-        pkgs += [package_name(c) for c in sorted(crates.iterdir()) if (c / "Cargo.toml").exists()]
-    for pkg in pkgs:
+        pkgs += [(package_name(c), RUST) for c in sorted(crates.iterdir())
+                 if (c / "Cargo.toml").exists()]
+    for pkg, workspace in pkgs:
         t0 = time.time()
-        res = subprocess.run(["cargo", "test", "-q", "-p", pkg], cwd=RUST,
+        res = subprocess.run(["cargo", "test", "-q", "-p", pkg], cwd=workspace,
                              capture_output=True, text=True, env=cargo_env())
         ok = res.returncode == 0
         results.append(Result("test", pkg, ok, "" if ok else (res.stdout + res.stderr)[-3000:],

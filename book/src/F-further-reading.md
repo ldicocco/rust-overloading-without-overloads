@@ -1,6 +1,6 @@
 # Further Reading
 
-Every link below was opened and checked on 2026-11-30. Documentation moves;
+Every link below was opened and checked on 2026-12-24. Documentation moves;
 when a link breaks, search for the title.
 
 ## The language
@@ -84,11 +84,33 @@ The book describes these versions; the documentation links are pinned to them.
   repository and site: <https://github.com/bevyengine/bevy>, <https://bevy.org/>
 - variadics_please 2.0.0, the `all_tuples!` macro that Bevy uses:
   <https://docs.rs/variadics_please/2.0.0/variadics_please/>
-- actix-web 4.20.0: <https://docs.rs/actix-web/4.20.0/actix_web/>; the
+- actix-web 4.24.2: <https://docs.rs/actix-web/4.24.2/actix_web/>; the
   repository: <https://github.com/actix/actix-web>
 - warp 0.4.4: <https://docs.rs/warp/0.4.4/warp/>; the repository:
   <https://github.com/seanmonstar/warp>
 - anyhow 1.0.105: <https://docs.rs/anyhow/1.0.105/anyhow/>
+
+## The crates of Part VI
+
+- Overload sets: function_group 0.2.4
+  <https://docs.rs/function_group/0.2.4/function_group/>, function_overloading
+  1.0.0 <https://docs.rs/function_overloading/1.0.0/function_overloading/>, invoke
+  0.1.0 <https://docs.rs/invoke/0.1.0/invoke/>, overfn 0.1.2
+  <https://docs.rs/overfn/0.1.2/overfn/>
+- Builders and specialization: bon 3.11.0 <https://docs.rs/bon/3.11.0/bon/>, spez
+  0.1.2 <https://docs.rs/spez/0.1.2/spez/>, castaway 0.2.4
+  <https://docs.rs/castaway/0.2.4/castaway/>
+- Tuples and lists: impl-trait-for-tuples 0.2.3
+  <https://docs.rs/impl-trait-for-tuples/0.2.3/impl_trait_for_tuples/>, fortuples
+  0.9.1 <https://docs.rs/fortuples/0.9.1/fortuples/>, typle 0.13.0
+  <https://docs.rs/typle/0.13.0/typle/>, frunk 0.5.0
+  <https://docs.rs/frunk/0.5.0/frunk/>
+- Libraries that accept any function: rhai 1.27.0
+  <https://docs.rs/rhai/1.27.0/rhai/>, wasmtime 52.0.1
+  <https://docs.rs/wasmtime/52.0.1/wasmtime/>, mlua 0.12.3
+  <https://docs.rs/mlua/0.12.3/mlua/>, dptree 0.5.1
+  <https://docs.rs/dptree/0.5.1/dptree/>, rmcp 3.17.0
+  <https://docs.rs/rmcp/3.17.0/rmcp/>
 
 ## Articles
 

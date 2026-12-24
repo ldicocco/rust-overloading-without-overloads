@@ -20,13 +20,14 @@ states the general rule. The theory (Part V) comes after the reader has built
 and used the machinery, and is told through programs too. See `tools/AUTHORING.md`,
 section 1, for what this means for every chapter.
 
-**Versions.** Rust 1.100.0, edition 2024, standard library only. The real
-libraries discussed were read at their latest versions (checked 2026-11-30):
+**Versions.** Rust 1.100.1, edition 2024, standard library only, except Part VI,
+whose crates are pinned in `code/ecosystem/Cargo.toml`. The real
+libraries discussed were read at their latest versions (checked 2026-12-24):
 axum 0.8.9 and axum-core 0.5.6, bevy 0.20.1 (bevy_ecs 0.20.1), actix-web
-4.17.0, warp 0.4.4, anyhow 1.0.105, clap_builder 4.6.10, variadics_please 2.0.0,
-serde 1.0.229, sqlx-core 0.9.1, tower-service 0.3.3. Nightly-only features are
+4.24.2, warp 0.4.4, anyhow 1.0.105, clap_builder 4.6.10, variadics_please 2.0.0,
+serde 1.0.230, sqlx-core 0.9.1, tower-service 0.3.3. Nightly-only features are
 described as such, with the date of the nightly that was checked
-(1.101.0-nightly, 2026-10-08).
+(1.103.0-nightly, 2026-12-22).
 
 **Origin.** The book grew out of a 28-page paper, *Overloading Without
 Overloads* (rustc 1.75, edition 2021, axum 0.7.9, Bevy 0.14–0.17), kept in
@@ -38,7 +39,7 @@ are new.
 
 **Method.** Every statement about what the compiler accepts or rejects is backed
 by a program: an example that compiles (its output is shown) or a program that is
-rejected (its diagnostics are shown, captured from rustc 1.100.0). Every statement
+rejected (its diagnostics are shown, captured from rustc 1.100.1). Every statement
 about a real library names the version and the file it was checked in.
 
 ## The code
@@ -64,6 +65,9 @@ code/crates/overload-lab     Overload<Args>, overload!, ov!, extractor_framework
                              re-exports the macros below.
 code/crates/overload-macros  all_tuples!, all_tuples_split!, #[overloads]
                              (procedural macros with no dependencies).
+code/ecosystem               a second workspace, with crates.io dependencies:
+                             the examples of Part VI and a small library with
+                             an open overload set.
 ```
 
 The libraries are **frozen** for chapter authors (see `tools/AUTHORING.md`):
@@ -97,7 +101,8 @@ exist, and build anything else they need in their own example files.
 - **A small simulation** on `mini-bevy` (Ch. 1, 10, 11, 17): entities with
   `Position` and `Velocity`, resources `Time`, `Score` and a `Log`, systems
   that move, count and report.
-- **Text and geometry** for Part I and Chapter 12: finding patterns in strings,
+- **Services by type** (`Config`, `Pool`, `Clock`) for Chapters 20 and 21.
+- **Text and geometry** for Part I and Chapters 12 and 19: finding patterns in strings,
   `area` and `scale` of shapes, connecting to a host with optional arguments.
 - **A chat bot** that Chapter 7 builds from scratch: a `Message` context,
   extractors `User`, `Text`, `Arg<T>`, handlers registered by command.
@@ -224,7 +229,7 @@ acknowledgment of the original paper.
   from its declared bounds: show it); visibility of the tier traits.
 - Autoderef-based specialization for more tiers.
 - Real specialization (`specialization`, `min_specialization`) is unstable;
-  what it would look like (`rust,ignore`, checked on the 2026-10-08 nightly)
+  what it would look like (`rust,ignore`, checked on the 2026-12-22 nightly)
   and, in one paragraph, why it is hard.
 - Programs: `ch04_method_lookup_order`, `ch04_describe_tiers`,
   `ch04_generic_limit`, `ch04_autoderef_tiers`, `ch04_anyhow_style`;
@@ -262,7 +267,7 @@ acknowledgment of the original paper.
   `impl<F: Fn(u8)> Handler for F` and `impl<F: Fn(u8, u8)> Handler for F`
   overlap (E0119) although no closure implements both: nothing in the type
   system forbids a type from implementing both (on nightly with `fn_traits` one
-  can: `rust,ignore`, checked on the 2026-10-08 nightly).
+  can: `rust,ignore`, checked on the 2026-12-22 nightly).
 - The fix: a trait type parameter that differs, `Handler<(u8,)>` and
   `Handler<(u8, u8)>`: the impl heads no longer unify.
 - How the compiler finds `T` for a call: it tries the impls, only one can
@@ -351,7 +356,7 @@ acknowledgment of the original paper.
 - Async extractors: `-> impl Future<Output = ..> + Send` in the trait, `async fn`
   in the impls; why the trait cannot just say `async fn` (check axum-core 0.5.6).
 - Async closures (stable since 1.85; verify) as handlers: what works.
-- Actix Web 4.17.0: `Handler<Args>` with `call(&self, args)`, the tag is the
+- Actix Web 4.24.2: `Handler<Args>` with `call(&self, args)`, the tag is the
   argument tuple, `factory_tuple!`; `FromRequest` for tuples of extractors
   (extraction as one extractor that joins the futures); the payload taken once
   at run time instead of a type rule. Build a mini-actix (self-contained).
@@ -548,7 +553,7 @@ acknowledgment of the original paper.
   a macro is better; tags are public API; adding blanket impls is a semver
   hazard; compile-time cost.
 - Beyond stable Rust: overloaded call syntax with `fn_traits` and
-  `unboxed_closures` (tested on the 2026-10-08 nightly, shown as `rust,ignore`),
+  `unboxed_closures` (tested on the 2026-12-22 nightly, shown as `rust,ignore`),
   specialization, variadic generics (state only what you verified).
 - Other languages (C++, Haskell's `printf`, Swift, Scala, Julia, TypeScript),
   described conservatively.
@@ -556,6 +561,55 @@ acknowledgment of the original paper.
   `ch18_arc_capture`, `ch18_diagnostic_attributes`, `ch18_closure_params`;
   compile-fail `ch18_borrowed_param`, `ch18_captured_local_borrow`,
   `ch18_non_clone_capture`, `ch18_with_do_not_recommend`.
+
+## Part VI — The Ecosystem
+
+Published crates, explained by the trait they generate and compared with what the
+book built by hand. Every crate is compiled and run; the text says when a crate
+was last released, and does not rank them.
+
+### Chapter 19 · Overloading from a Crate — `19-overloading-crates.md`
+
+- Two families of overloading crates: the `Fn` traits on nightly (overloadable,
+  overloading, overloadf, fn_overloads; `rust,ignore`), a trait over tuples or a
+  macro on stable (function_group, function_overloading, polimorphism, invoke,
+  overfn). Who implements what; what the wrong call looks like.
+- invoke's swapped roles: a set open to other crates for single local types.
+- bon: named, optional and default arguments, and a missing one as a compile
+  error (typestate).
+- spez (traits, concrete types only) against castaway (exact types, in generics).
+- When to use a crate, own code, or neither.
+- Programs: `ch19_function_group`, `ch19_function_overloading`, `ch19_overfn`,
+  `ch19_open_set`, `ch19_bon_builder`, `ch19_spez_describe`,
+  `ch19_castaway_generic`; compile-fail `ch19_function_group_no_tuple`,
+  `ch19_function_group_no_clause`, `ch19_overfn_same_arity`, `ch19_foreign_tuple`,
+  `ch19_bon_missing`.
+
+### Chapter 20 · Tuples and Lists from Crates — `20-tuples-and-lists-from-crates.md`
+
+- The book's `all_tuples!` against variadics_please; impl-trait-for-tuples (the
+  tuple as the implementing type), fortuples and typle (the tuple as a parameter),
+  all on Chapter 7's handler.
+- `pluck` built by hand (E0119, then an index tag), then frunk's `pluck` and
+  `sculpt`; the index tag as a proof with a position; missing
+  (E0277 at `HNil`) and duplicated (E0284) elements.
+- Dependency injection checked by the compiler, against Chapter 14's `TypeId` map.
+- Programs: `ch20_all_tuples`, `ch20_impl_for_tuples`, `ch20_fortuples_handler`,
+  `ch20_typle_handler`, `ch20_pluck_by_hand`, `ch20_frunk_pluck`, `ch20_static_injection`; compile-fail
+  `ch20_impl_for_tuples_handler`, `ch20_pluck_overlap`, `ch20_frunk_missing`, `ch20_frunk_duplicate`,
+  `ch20_static_injection_missing`.
+
+### Chapter 21 · The Pattern in the Wild — `21-the-pattern-in-the-wild.md`
+
+- The same handlers and systems on the miniatures and on the real axum and Bevy;
+  the real tags, printed.
+- rhai (five parameters, overloads chosen at run time), wasmtime (a signature as
+  a value, `typed`), mlua (with and without the pattern), dptree (`Asyncify`, a
+  check at startup), rmcp (four adapter tags).
+- One table of all the libraries, and five questions for reading an unfamiliar API.
+- Programs: `ch21_two_axums`, `ch21_two_bevys`, `ch21_real_tags`, `ch21_rhai`,
+  `ch21_rhai_tags`, `ch21_wasmtime`, `ch21_dptree`; compile-fail
+  `ch21_axum_body_not_last`, `ch21_bevy_not_a_system`, `ch21_wasmtime_string`.
 
 ## Appendices
 

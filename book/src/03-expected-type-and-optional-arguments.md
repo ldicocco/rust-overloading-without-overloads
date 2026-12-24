@@ -515,6 +515,9 @@ fields together (`tls()` also switches to port 443), validate, or convert its
 argument. The price is more code in the library. Many crates offer both, a
 `Default` options struct for the simple cases and a builder on top.
 
+Writing the builder is mechanical, and there are crates that do it. Chapter 19
+uses one that also turns a missing argument into a compile error.
+
 ## Overloading on the number of arguments
 
 Here is the last form of optional argument, and the one this book is really

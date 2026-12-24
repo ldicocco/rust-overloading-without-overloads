@@ -1,0 +1,4 @@
+Some(9.0)
+Some(10.0)
+Some(20.0)
+None

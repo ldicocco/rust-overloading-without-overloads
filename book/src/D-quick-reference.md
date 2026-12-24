@@ -70,7 +70,28 @@ fn register<T: 'static, H: Handler<T>>(h: H) -> Box<dyn Fn(&mut Ctx) -> Out> {
 | Bevy 0.20 | the same, with input | `(HasSystemInput, fn(In<I>, A, B) -> Out)` | that the first argument is the input |
 | Bevy 0.20 | `IntoSystem<In, Out, Marker>` | `(IsFunctionSystem, M)` | which impl applied (`()`: already a system) |
 | Bevy 0.20 | `IntoScheduleConfigs<.., Marker>` | `(ScheduleConfigTupleMarker, M1, M2)` | the tags of the elements of a tuple |
+| rhai 1.27 | `RhaiNativeFunc<A, N, X, R, F>` | `(A, B)`, `2`, `false`, `R`, `false` | arity, whether the call context comes first, result, whether it is fallible |
+| wasmtime 52 | `IntoFunc<T, Params, Results>` | `(A, B)` or `(Caller<'_, T>, A, B)` | whether the caller's context comes first |
+| mlua 0.12 | `LuaNativeFn<A>` | `(A, B)` | the argument tuple itself |
+| dptree 0.5 | `Injectable<Output, FnArgs>` | `(A, B)` | the argument tuple; sync functions are wrapped in `Asyncify` |
+| rmcp 3.17 | `CallToolHandler<S, A>` | `SyncAdapter<(A, B), R>` and three more | sync or async, method or function |
 | curried (Ch. 15) | `Curried<M>` | `More<(A, More<(B, Done)>)>` | the chain of steps |
+
+## Crates
+
+The crates of Part VI, at the versions the book uses. Whether to depend on one is
+discussed at the end of Chapter 19.
+
+| To get | Crate | Chapter |
+|---|---|---|
+| named, optional and default arguments | bon | 19 |
+| autoref specialization, written for you | spez | 19 |
+| a special case for one concrete type in generic code | castaway | 19 |
+| named overload sets on stable Rust | function_group, function_overloading, invoke | 19 |
+| one macro call per arity | variadics_please | 13, 20 |
+| `impl Trait for (A, B, ..)` | impl-trait-for-tuples | 20 |
+| `impl Trait<(A, B, ..)> for F` | fortuples, typle | 20 |
+| heterogeneous lists, access by type | frunk | 15, 20 |
 
 ## Markers in structs
 

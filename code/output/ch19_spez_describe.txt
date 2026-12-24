@@ -1,0 +1,4 @@
+Display: 7
+Debug: [1, 2]
+a &ch19_spez_describe::Opaque
+Debug: 7

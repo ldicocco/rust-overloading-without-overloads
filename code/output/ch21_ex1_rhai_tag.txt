@@ -1,0 +1,3 @@
+now:   A = (), N = 0, X = false, R = i64, F = false
+shout: A = (Mut<String>,), N = 1, X = false, R = (), F = false
+load:  A = (String, i64), N = 2, X = true, R = String, F = true

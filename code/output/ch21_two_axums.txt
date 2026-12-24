@@ -1,0 +1,6 @@
+/health   same: 200 ok
+/notes    same: 201 note 0
+/notes    same: 201 note 1
+/notes    same: 200 buy milk, call Ada
+/notes/1  same: 200 call Ada
+/notes/7  same: 404 no such note

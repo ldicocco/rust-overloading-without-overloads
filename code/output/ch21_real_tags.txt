@@ -1,0 +1,7 @@
+hello -> ((),)
+note  -> (ViaParts, Path<u32>)
+echo  -> (ViaRequest, Method, String)
+admin -> (ViaParts, State<AppState>, Method)
+tick  -> (IsFunctionSystem, fn(ResMut<'_, Time>))
+award -> (IsFunctionSystem, fn(ResMut<'_, Score>, Res<'_, Time>))
+setup -> (IsFunctionSystem, fn(&mut World))

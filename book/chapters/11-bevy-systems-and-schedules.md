@@ -476,7 +476,7 @@ A plain function satisfies both because it is generic over its lifetimes: one of
 its instances is the parameter type with whatever lifetimes inference chose,
 another is the item type for any run. The original study this book grew out of
 reported the same two failures with rustc 1.75; they reproduce unchanged with
-rustc 1.100.0.
+rustc 1.100.1.
 
 ## Two curiosities: `call_inner` and `&'a mut Func`
 

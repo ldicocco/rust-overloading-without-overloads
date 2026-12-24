@@ -1192,6 +1192,9 @@ clones a pointer. Bevy's resources are this idea grown up: `Res<T>` is an
 injected service, borrowed instead of cloned, and the access sets of Chapter 10
 record which systems borrow what. Exercise 3 removes the `Clone` requirement.
 
+A missing service is a run-time error here, because the type of the container does
+not say what is in it. Chapter 20 builds a container whose type does.
+
 ## Design questions
 
 The macro takes care of the mechanism; the design of a framework is in the

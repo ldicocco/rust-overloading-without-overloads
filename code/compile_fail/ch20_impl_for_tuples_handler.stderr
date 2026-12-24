@@ -1,0 +1,16 @@
+error[E0425]: cannot find type `Tuple` in this scope
+  --> compile_fail/ch20_impl_for_tuples_handler.rs:11:38
+   |
+11 | impl<F: Fn(Tuple) -> String> Handler<Tuple> for F {
+   |                                      ^^^^^ not found in this scope
+   |
+help: you might be missing a type parameter
+   |
+11 | impl<F: Fn(Tuple) -> String> Handler<Tuple>, Tuple for F {
+   |                                            +++++++
+
+error[E0425]: cannot find type `Tuple` in this scope
+  --> compile_fail/ch20_impl_for_tuples_handler.rs:11:12
+   |
+11 | impl<F: Fn(Tuple) -> String> Handler<Tuple> for F {
+   |            ^^^^^ not found in this scope

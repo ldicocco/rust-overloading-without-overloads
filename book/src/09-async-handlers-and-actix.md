@@ -38,7 +38,7 @@ shows that these are real trade-offs and not accidents.
   `-> impl Future + Send` instead of `async fn`
 - which handler shapes work: `async fn`, closures returning async blocks, and
   async closures (stable since Rust 1.85)
-- how Actix Web 4.17.0 implements the same pattern with a different tag, and
+- how Actix Web 4.24.2 implements the same pattern with a different tag, and
   what that changes for the body and for `Send`
 - the difference between extracting arguments one after the other and all
   together, observed in a program
@@ -516,7 +516,7 @@ shows what happens when it is not.
 Actix Web solves the same problem as axum (accept any async function whose
 arguments can be extracted) with the same pattern (a handler trait with a tag,
 one impl per arity), and yet the details differ in almost every respect. Here
-is its trait, from actix-web 4.20.0, `src/handler.rs` (quoted, not compiled):
+is its trait, from actix-web 4.24.2, `src/handler.rs` (quoted, not compiled):
 
 ```rust,ignore
 pub trait Handler<Args>: Clone + 'static {
@@ -568,7 +568,7 @@ Compare with axum, one point at a time:
 
 Where did extraction go? To the code that serves a request, which extracts the
 whole argument tuple as *one* extractor and then calls the handler. In
-actix-web 4.20.0 that is `handler_service`, also in `src/handler.rs`: its core
+actix-web 4.24.2 that is `handler_service`, also in `src/handler.rs`: its core
 is `Args::from_request(&req, &mut payload).await`, followed by
 `handler.call(data).await`. For that to work, a tuple of extractors must itself
 be an extractor, and it is: `src/extract.rs` implements `FromRequest` for `()`
@@ -596,10 +596,10 @@ empty:
 {{#include ../../code/examples/ch09_mini_actix.rs:body}}
 ```
 
-The real one works the same way. actix-web 4.20.0's documentation of
+The real one works the same way. actix-web 4.24.2's documentation of
 `FromRequest` says: "Note that the request payload can only be consumed by one
 extractor." Its body extractors take the payload with `payload.take()` (in
-`src/types/payload.rs`), and in actix-http 3.22.1 `Payload::take` replaces it
+`src/types/payload.rs`), and in actix-http 3.23.3 `Payload::take` replaces it
 with `Payload::None`, a stream that yields no data.
 
 Next, tuples. A tuple's `from_request` starts every element's extraction right
@@ -658,7 +658,7 @@ All five compile, and each line of output tells part of the story:
   the types into the values.
 - `not_send` holds an `Rc` across an `.await`, the handler that axum rejected at
   the start of the chapter. Actix accepts it, because nothing asks for `Send`.
-  This is not carelessness: in actix-web 4.20.0, `HttpServer::new` takes a
+  This is not carelessness: in actix-web 4.24.2, `HttpServer::new` takes a
   factory closure that must be `Send` (`src/server.rs`), and the documentation
   of `HttpServer::workers` says that this factory "will be instantiated at least
   once per worker". Each worker thread builds its own `App`, with its own
@@ -671,7 +671,7 @@ All five compile, and each line of output tells part of the story:
 
 Here is the comparison in one place:
 
-| | axum 0.8.9 | Actix Web 4.17.0 |
+| | axum 0.8.9 | Actix Web 4.24.2 |
 |---|---|---|
 | tag | `(M, T1, .., Tn)`, marker `M` | `(T1, .., Tn)` |
 | extractor traits | two: parts, and whole request | one, `FromRequest` |

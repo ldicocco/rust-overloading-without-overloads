@@ -1,0 +1,26 @@
+error[E0277]: the trait bound `HNil: Plucker<Clock, _>` is not satisfied
+   --> compile_fail/ch20_frunk_missing.rs:12:39
+    |
+ 12 |     let (clock, _): (Clock, _) = deps.pluck();
+    |                                       ^^^^^ the trait `Plucker<Clock, _>` is not implemented for `HNil`
+    |
+help: the following other types implement trait `Plucker<Target, Index>`
+   --> $CARGO_REGISTRY/frunk_core-0.5.0/src/hlist.rs:932:1
+    |
+932 |   impl<T, Tail> Plucker<T, Here> for HCons<T, Tail> {
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `HCons<T, Tail>` implements `Plucker<T, Here>`
+...
+941 | / impl<Head, Tail, FromTail, TailIndex> Plucker<FromTail, There<TailIndex>> for HCons<Head, Tail>
+942 | | where
+943 | |     Tail: Plucker<FromTail, TailIndex>,
+    | |_______________________________________^ `HCons<Head, Tail>` implements `Plucker<FromTail, There<TailIndex>>`
+...
+963 |   impl<'a, T, Tail: ToRef<'a>> Plucker<&'a T, Here> for &'a HCons<T, Tail> {
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `&'a HCons<T, Tail>` implements `Plucker<&'a T, Here>`
+...
+972 | / impl<'a, Head, Tail, FromTail, TailIndex> Plucker<&'a FromTail, There<TailIndex>>
+973 | |     for &'a HCons<Head, Tail>
+974 | | where
+975 | |     &'a Tail: Plucker<&'a FromTail, TailIndex>,
+    | |_______________________________________________^ `&'a HCons<Head, Tail>` implements `Plucker<&'a FromTail, There<TailIndex>>`
+    = note: required for `HCons<Pool, HNil>` to implement `Plucker<Clock, There<_>>`

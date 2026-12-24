@@ -79,10 +79,11 @@ verified program.
 
 ## How this book is verified
 
-Every program in this book is a file in the accompanying `code/` directory, a
-Cargo workspace that uses only the standard library, and every listing is
-included from those files when the book is built. The compiler is pinned to
-**Rust 1.100.0** with **edition 2024**.
+Every program in this book is a file in the accompanying `code/` directory, and
+every listing is included from those files when the book is built. Parts I to V
+use only the standard library. The programs of Part VI, which compares published
+crates, are in a second Cargo workspace, `code/ecosystem/`, with exact versions. The compiler is pinned to
+**Rust 1.100.1** with **edition 2024**.
 
 The book makes two kinds of claims about programs, and both are checked
 mechanically:
@@ -107,9 +108,10 @@ The book also makes claims about real libraries: what a trait in axum looks
 like, which tag Bevy uses for a tuple of systems. Each of those was checked in
 the source of the latest release at the time of writing, and the text names the
 version and the file. The main ones are **axum 0.8.9** (with axum-core 0.5.6),
-**bevy_ecs 0.20.1**, **actix-web 4.20.0**, **warp 0.4.4**, **anyhow 1.0.105**
+**bevy_ecs 0.20.1**, **actix-web 4.24.2**, **warp 0.4.4**, **anyhow 1.0.105**
 and **clap_builder 4.6.10**; a few others (serde, sqlx-core, variadics_please)
-appear in passing. These libraries change their surface between versions far
+appear in passing. The crates of Part VI are named with their versions there.
+These libraries change their surface between versions far
 more often than the language changes; the patterns underneath have been stable
 for years. When you read their source, read the version you use.
 
@@ -129,6 +131,9 @@ Listings come in four kinds:
 | `rust` from `code/compile_fail/` | a program that must be rejected | does not compile; the diagnostics follow |
 | `rust` from `code/crates/` | one of the book's libraries | compiles, and is tested |
 | `rust` marked as not compiled | written in the text | an expansion ("the macro generates this"), code from another crate, or unstable syntax |
+
+The programs of Part VI are in `code/ecosystem/examples/` and are treated in the
+same way.
 
 The first time a listing appears, the text names its file. Listings often show
 only part of a file (the part that matters); the line numbers in a diagnostic
@@ -198,6 +203,12 @@ works, reading traits as a small logic program and tags as the proofs the
 compiler finds; looks at what the order of extraction means and how Bevy decides
 which systems may run together; and collects the pitfalls, the diagnostics and
 the design questions.
+
+**Part VI, The Ecosystem** (Chapters 19–21), looks at what others have published:
+crates for overloading, builders and specialization, for impls over tuples and for
+heterogeneous lists, compared with what you built by hand; the miniatures of
+Part III next to the real axum and Bevy; and the same pattern in five unrelated
+libraries.
 
 The **appendices** are for reference: setting up and verifying the examples,
 solutions to the exercises, a catalogue of the compiler errors in the book, a

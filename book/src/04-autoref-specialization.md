@@ -633,12 +633,15 @@ The original write-up of the two-level technique is David Tolnay's case study
 Autoref-Based Specialization* extends it to more levels. Both are listed in
 Appendix F.
 
+Chapter 19 shows a crate that writes the tiers for you, and another that works
+inside generic functions, for exact types.
+
 ## Real specialization, on nightly
 
 The feature that would make all of this unnecessary is *specialization*: impls
 that overlap, where the more specific one wins. It has been available on nightly
 Rust for years, in two forms, and is not stable. The following was checked with
-`rustc 1.101.0-nightly (2026-10-08)`; it is not compiled by the book's harness,
+`rustc 1.103.0-nightly (2026-12-22)`; it is not compiled by the book's harness,
 which uses the stable compiler.
 
 With the full `specialization` feature, the opening wish can be written almost

@@ -21,7 +21,7 @@ jobs:
     name: Book sources
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Check includes, anchors and image links
         run: python3 tools/build_book.py check
       - name: Check that the generated Markdown and README are up to date
@@ -36,16 +36,19 @@ jobs:
     env:
       RUSTFLAGS: -D warnings
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # The toolchain is pinned in code/rust-toolchain.toml; rustup on the
       # runner installs it on first use.
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: code
+          workspaces: |
+            code
+            code/ecosystem
       - name: Formatting
         working-directory: code
         run: |
           cargo fmt --all --check
           rustfmt --edition 2024 --check compile_fail/*.rs
+          cargo fmt --manifest-path ecosystem/Cargo.toml --check
       - name: Examples (outputs), compile-fail programs (diagnostics) and library tests
         run: python3 tools/run_examples.py --rust --compile-fail --tests

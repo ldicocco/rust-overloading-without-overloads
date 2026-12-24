@@ -1,0 +1,6 @@
+add:   (type (func (param i32 i32) (result i32)))
+scale: (type (func (param f64 i32) (result f64)))
+count: (type (func (param i32) (result i32)))
+2 + 3 = 5
+count = 7
+refused: type mismatch with parameters: type mismatch: expected i32, found f32

@@ -1,0 +1,4 @@
+u8   Here
+&str There<Here>
+f64  There<There<Here>>
+took "seven", left HCons(7, HCons(7.0, HNil))

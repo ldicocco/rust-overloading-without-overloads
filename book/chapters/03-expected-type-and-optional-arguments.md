@@ -520,11 +520,11 @@ error[E0283]: type annotations needed
      |
      = note: the type must implement `FromIterator<&str>`
 note: required by a bound in `collect`
-    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/iter/traits/iterator.rs:2087:19
+    --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/iter/traits/iterator.rs:2073:19
      |
   42 | pub const trait Iterator {
 ...
-2087 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
+2073 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
      |                   ^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::collect`
 help: consider giving `words` an explicit type
      |
@@ -573,7 +573,7 @@ error[E0284]: type annotations needed
      = note: cannot satisfy `<_ as FromStr>::Err == _`
      = note: the type must also implement `FromStr`
 note: required by a bound in `core::str::<impl str>::parse`
-    --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/str/mod.rs:2776:21
+    --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/str/mod.rs:2776:21
      |
  131 | impl str {
 ...
@@ -863,6 +863,9 @@ A builder can do what a struct literal cannot: a method can change several
 fields together (`tls()` also switches to port 443), validate, or convert its
 argument. The price is more code in the library. Many crates offer both, a
 `Default` options struct for the simple cases and a builder on top.
+
+Writing the builder is mechanical, and there are crates that do it. Chapter 19
+uses one that also turns a missing argument into a compile error.
 
 ## Overloading on the number of arguments
 

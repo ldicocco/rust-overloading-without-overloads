@@ -1,0 +1,44 @@
+# The programs of Part VI of *Overloading Without Overloads*: the same problems
+# as in the rest of the book, solved with crates from crates.io.
+#
+# This is a workspace of its own, so that the main workspace (../Cargo.toml)
+# keeps building offline with the standard library only. Every version is exact
+# (`=`), and Cargo.lock pins the rest: the book quotes these crates' output and
+# diagnostics.
+[package]
+name = "ecosystem-examples"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# Chapter 19: overload sets, optional arguments, specialization
+bon = "=3.11.0"
+castaway = "=0.2.4"
+function_group = "=0.2.4"
+function_overloading = "=1.0.0"
+invoke = "=0.1.0"
+overfn = "=0.1.2"
+spez = "=0.1.2"
+# Chapter 20: tuples and lists
+fortuples = "=0.9.1"
+frunk = "=0.5.0"
+impl-trait-for-tuples = "=0.2.3"
+typle = "=0.13.0"
+variadics_please = "=2.0.0"
+# Chapter 21: the pattern in real libraries
+axum = { version = "=0.8.9", default-features = false }
+bevy_ecs = { version = "=0.20.1", default-features = false, features = ["std"] }
+dptree = "=0.5.1"
+rhai = { version = "=1.27.0", default-features = false, features = ["std"] }
+wasmtime = { version = "=52.0.1", default-features = false, features = ["runtime", "std"] }
+tower = { version = "=0.5.3", default-features = false, features = ["util"] }
+# The miniatures, for side-by-side comparisons
+mini-axum = { path = "../crates/mini-axum" }
+mini-bevy = { path = "../crates/mini-bevy" }
+overload-lab = { path = "../crates/overload-lab" }
+
+[workspace]
+resolver = "3"
