@@ -107,18 +107,24 @@ impl Attribute {
         self.written().to_tokens()
     }
 
-    /// What an attribute that moves to the method leaves on its clause. From
-    /// `cfg_attr(unix, must_use)` this is `cfg_attr(unix, cfg(true))`, which has no effect.
-    ///
-    /// The method gets one `must_use` at most, and none of the other conditions. A
-    /// mistake in those would never be reported.
-    pub(crate) fn left_on_clause(&self) -> TokenStream {
-        if self.conditions.is_empty() {
+    pub(crate) fn is_conditional(&self) -> bool {
+        !self.conditions.is_empty()
+    }
+
+    /// Only what the compiler decides about the attribute: a `cfg` as it is, and
+    /// `cfg_attr(unix, cfg(true))` for `cfg_attr(unix, must_use)`.
+    pub(crate) fn decision(&self) -> TokenStream {
+        if self.cfg.is_some() {
+            return self.to_tokens();
+        }
+        if !self.is_conditional() {
             return TokenStream::new();
         }
+        // With the spans of the original, Clippy would complain about a blank line after
+        // it.
         let no_effect = Written {
             content: code("cfg(true)"),
-            spans: self.spans,
+            spans: [Span::call_site(); 2],
         };
         self.with_conditions(no_effect).to_tokens()
     }

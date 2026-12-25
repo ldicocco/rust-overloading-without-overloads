@@ -372,6 +372,31 @@ mod conditions {
     }
 }
 
+/// An `expect` on the block holds for the conditions that its method repeats. `check.sh
+/// lint` fails if a warning escapes it. (Rust 1.94 ignores this `expect`, and warns.)
+mod expected_condition {
+    pub(crate) struct Lamp;
+
+    #[tupled::overloads]
+    #[expect(unexpected_cfgs)]
+    impl Lamp {
+        #[cfg_attr(unix_like, must_use, doc = "Between 0 and 10.")]
+        pub(crate) fn level(&self) -> u8 {
+            10
+        }
+        #[cfg_attr(unix_like, must_use)]
+        pub(crate) fn level(&self, max: u8) -> u8 {
+            max.min(10)
+        }
+    }
+}
+
+#[test]
+fn condition_with_an_expected_lint() {
+    use expected_condition::Lamp;
+    assert_eq!(Lamp.level(()) + Lamp.level((5,)), 15);
+}
+
 #[test]
 fn attributes_with_conditions() {
     use conditions::Switch;

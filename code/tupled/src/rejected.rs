@@ -209,7 +209,21 @@ pub struct ConditionalMustUse;
 /// }
 /// ```
 ///
-/// With a condition that exists, the same program compiles:
+/// So is one on a clause that is not there, if it comes before the `#[cfg(..)]`:
+///
+/// ```compile_fail
+/// #![deny(unexpected_cfgs)]
+/// struct Queue;
+/// #[tupled::overloads]
+/// impl Queue {
+///     #[cfg_attr(unix_like, inline)]
+///     #[cfg(false)]
+///     fn pop(&self) -> u8 { 1 }
+///     fn pop(&self, _count: u8) -> u8 { 2 }
+/// }
+/// ```
+///
+/// With a condition that exists, the first of the two programs compiles:
 ///
 /// ```
 /// #![deny(unexpected_cfgs)]

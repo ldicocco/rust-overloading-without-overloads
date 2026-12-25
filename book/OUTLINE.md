@@ -660,7 +660,7 @@ change to the crate that reverses a decision changes both places.
 - The README as documentation and test; tests for rejected programs; docs.rs.
 - Semantic versioning for a library of traits; contributors and AI; the dry run and
   the checklist of a first release; the release workflow with trusted publishing; what
-  0.2.0 and 0.2.1 corrected, and what the next version will; the table of all decisions.
+  0.2.0, 0.2.1 and 0.2.2 corrected; the table of all decisions.
 - Programs: `code/commands/ch24_package_list.sh`; compile-fail
   `ch24_semver_new_impl`.
 
