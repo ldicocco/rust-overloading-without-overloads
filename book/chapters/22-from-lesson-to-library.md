@@ -175,7 +175,7 @@ add 2    -> an argument is missing
 add 2 x  -> bad argument: x
 roll     -> rolling a die with 6 sides
 roll 20  -> rolling a die with 20 sides
-version  -> 0.2.1
+version  -> 0.2.2
 dance    -> unknown command
 ```
 
@@ -1855,10 +1855,11 @@ impl Lamp {
 Cargo tells the compiler which conditions exist, and the compiler warns about all others.
 It can only warn about what it sees. In versions 0.2.0 and 0.2.1, the macro dropped the
 second attribute together with its condition, and this block compiled without a word. Now
-an attribute that moves to the method leaves its condition behind, on the clause. Here
-that is `#[cfg_attr(unix_like, cfg(true))]`, which has no effect, whether the condition
-holds or not. But the compiler has to look at it (the program makes the warning an error,
-with `#![deny(unexpected_cfgs)]`):
+the body of the generated method begins with an empty constant for each such clause. The
+constant has all the conditions of the clause, in their order, and none of the
+attributes. Here that is `#[cfg_attr(unix_like, cfg(true))]`, which has no effect, whether
+the condition holds or not. But the compiler has to look at it (the program makes the
+warning an error, with `#![deny(unexpected_cfgs)]`):
 
 ```text
 error: unexpected `cfg` condition name: `unix_like`

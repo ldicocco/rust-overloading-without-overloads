@@ -70,8 +70,8 @@ and publishes both packages by trusted publishing, without a stored token.
    requires of `tupled-macros`.
 2. In `CHANGELOG.md`, replace `[Unreleased]` with the version and the date.
 3. Run `./check.sh`, merge into `main`, and wait for the continuous integration.
-4. Tag that commit and push the tag: `git tag tupled-v0.2.1`, then
-   `git push origin tupled-v0.2.1`.
+4. Tag that commit and push the tag, with the new version for `X.Y.Z`:
+   `git tag tupled-vX.Y.Z`, then `git push origin tupled-vX.Y.Z`.
 5. Approve the job `Publish` on GitHub.
 
 If only `tupled-macros` was uploaded, the workflow cannot be repeated, because that

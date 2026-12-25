@@ -238,19 +238,16 @@ impl OverloadSet<'_> {
         let (cfg, others_of_clause): (Vec<_>, Vec<_>) = clause
             .attributes
             .iter()
+            .filter(|a| !a.is_documentation() && !a.is("must_use"))
             .partition(|attribute| attribute.is("cfg"));
-        let attributes = others_of_clause.into_iter().map(|attribute| {
-            if attribute.is_documentation() || attribute.is("must_use") {
-                attribute.left_on_clause()
-            } else {
-                attribute.to_tokens()
-            }
-        });
         let body = TokenStream::from_iter([
             code("type Output ="),
             output.clone(),
             code(";"),
-            attributes.collect(),
+            others_of_clause
+                .into_iter()
+                .map(Attribute::to_tokens)
+                .collect(),
             code("fn __call"),
             parameters(
                 clause.receiver.as_deref(),
@@ -312,10 +309,28 @@ impl OverloadSet<'_> {
                 self.trait_name
             )),
             brace(TokenStream::from_iter([
+                self.decisions(),
                 code(&format!("{clause_call}::__call")),
                 paren(this.into_iter().flatten().chain([code("args")]).collect()),
             ])),
         ])
+    }
+
+    /// For each clause with a `cfg_attr`, an empty constant with all its conditions.
+    ///
+    /// Not every condition reaches the method: that gets one `must_use` at most. Without
+    /// the constant, nobody would hear of a mistake in the others. The body of the method
+    /// is the place for it, because the lint levels of the block hold there.
+    fn decisions(&self) -> TokenStream {
+        self.clauses
+            .iter()
+            .map(|clause| &clause.attributes)
+            .filter(|attributes| attributes.iter().any(Attribute::is_conditional))
+            .flat_map(|attributes| {
+                let conditions = attributes.iter().map(Attribute::decision);
+                conditions.chain([code("const _: () = ();")])
+            })
+            .collect()
     }
 
     /// The documentation of the clauses that are there, each under its signature.
